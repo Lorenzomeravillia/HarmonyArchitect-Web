@@ -238,9 +238,10 @@
     }
 
     function getCorrectAnswerBtn() {
-        if (!window.correctAnswerText) return null;
+        const answer = window.cvChallenge && window.cvChallenge.answer;
+        if (!answer) return null;
         const btns = Array.from(document.querySelectorAll('.answer-btn'));
-        return btns.find(b => b.dataset.answer === window.correctAnswerText); // dataset.answer instead of text
+        return btns.find(b => b.dataset.answer === answer); // dataset.answer instead of text
     }
 
     async function startSimulation() {

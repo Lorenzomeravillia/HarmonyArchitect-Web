@@ -40,7 +40,7 @@
     <meta name="description" content="Ear training reimagined. Different instruments for each voice make chords transparent. No timers, no pressure — learn at your pace.">
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=25">
+    <link rel="stylesheet" href="css/style.css?v=26">
 
     <!-- WebAudioFontPlayer (cross-browser, iOS-compatible) -->
     <script src="https://surikov.github.io/webaudiofont/npm/dist/WebAudioFontPlayer.js"></script>
@@ -278,7 +278,7 @@
     <div id="start_overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg-main);z-index:9999;display:flex;align-items:center;justify-content:center;color:var(--text-primary);flex-direction:column;gap:28px;">
         <img src="assets/icons/cv-app-icon.png" alt="ClearVoicing" width="80" height="80" style="border-radius: 18px; box-shadow: 0 4px 24px rgba(46, 196, 182, 0.2);" loading="eager">
         <img src="assets/logos/cv-logo-full.svg" alt="ClearVoicing" height="32" style="margin-top: 16px;">
-        <p style="color:var(--cyan);font-size:12px;margin-top:-20px;font-family:monospace;">BUILD 2026-11-19 · v137 — Smart Practice attiva, risposte eque</p>
+        <p style="color:var(--cyan);font-size:12px;margin-top:-20px;font-family:monospace;">BUILD 2026-11-19 · v138 — Percorso a tappe, più progressioni jazz</p>
         <p style="color:var(--text-muted);font-size:15px;margin:0;text-align:center;">Start hearing every single voice.</p>
         <button style="background:linear-gradient(135deg,var(--start-from),var(--start-to));color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:18px 44px;cursor:pointer;letter-spacing:0.04em;box-shadow:0 0 24px rgba(74,101,165,0.5);margin-top:12px;">▶ START TRAINING</button>
         
@@ -309,9 +309,14 @@
             <label class="sheet-row" id="row_mode">
                 <span class="sheet-label">Tipo di esercizio</span>
                 <select id="play_mode_menu" class="dropdown sheet-control purple-btn">
-                    <option>Single Chord</option>
-                    <option>Progression</option>
+                    <option value="Path">Percorso a tappe</option>
+                    <option value="Single Chord">Single Chord</option>
+                    <option value="Progression">Progression</option>
                 </select>
+            </label>
+            <label class="sheet-row" id="row_path" hidden>
+                <span class="sheet-label">Percorso</span>
+                <select id="path_menu" class="dropdown sheet-control"></select>
             </label>
             <label class="sheet-row" id="row_style">
                 <span class="sheet-label">Stile</span>
@@ -325,6 +330,7 @@
                 <span class="sheet-label">Tonalità</span>
                 <select id="key_select" class="dropdown sheet-control" title="Tonalità / Key"></select>
             </label>
+            <div class="path-units" id="path_units" hidden></div>
             <button id="exercise_done" class="sheet-done">Fatto</button>
         </div>
     </div>
@@ -363,11 +369,15 @@
          This bridge is a no-op in Safari/PWA/desktop and keeps those paths unchanged. -->
     <script src="js/native_audio_bridge.js?v=127"></script>
     <script src="js/audio_engine.js?v=136"></script>
-    <script src="js/music_engine.js?v=133"></script>
-    <script src="js/content.js?v=137"></script>
-    <script src="js/gui.js?v=136"></script>
+    <script src="js/music_engine.js?v=138"></script>
+    <script src="js/content.js?v=138"></script>
+    <script src="js/exercises/common.js?v=138"></script>
+    <script src="js/exercises/chord.js?v=138"></script>
+    <script src="js/exercises/progression.js?v=138"></script>
+    <script src="js/curriculum.js?v=138"></script>
+    <script src="js/gui.js?v=138"></script>
     <script src="js/coach.js?v=120"></script>
-    <script src="js/main.js?v=137"></script>
+    <script src="js/main.js?v=138"></script>
 
 </body>
 </html>

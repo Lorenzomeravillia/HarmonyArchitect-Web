@@ -115,23 +115,42 @@ const PROG_STYLES = {
             "Romanesca I–V–vi–iii|C|G|Am|Em"
         ]
     },
+    // Four progressions of each length per level, so every wrong answer comes
+    // from the same level (with fewer, the missing ones were borrowed from
+    // other levels and could never be right, which gave the answer away).
+    // Most new ones differ from an existing one by a single chord, which is
+    // what the ear has to catch: ii–V–I vs II7–V7–I, I–vi–ii–V vs I–VI7–ii–V,
+    // V13 vs V7b9, subV7 vs the backdoor bVII7.
     "Jazz": {
         "1: ii–V–I": [
             "iim7 - V7 - Imaj7|Dm7|G7|Cmaj7",
             "iiø7 - V7 - im7|Dm7b5|G7|Cm7",
+            "iim7 - V7 - vim7|Dm7|G7|Am7",
+            "II7 - V7 - Imaj7|D7|G7|Cmaj7",
             "Imaj7 - vim7 - iim7 - V7|Cmaj7|Am7|Dm7|G7",
-            "im7 - ivm7 - VII7 - IIImaj7|Cm7|Fm7|Bb7|Ebmaj7"
+            "im7 - ivm7 - VII7 - IIImaj7|Cm7|Fm7|Bb7|Ebmaj7",
+            "Imaj7 - VI7 - iim7 - V7|Cmaj7|A7|Dm7|G7",
+            "iiim7 - VI7 - iim7 - V7|Em7|A7|Dm7|G7"
         ],
         "2: Extensions": [
             "iim9 - V13 - Imaj9|Dm9|G13|Cmaj9",
             "iiø7 - V7alt - im9|Dm7b5|G7alt|Cm9",
+            "iim9 - V7b9 - Imaj9|Dm9|G7b9|Cmaj9",
+            "iiø7 - V7b9 - im9|Dm7b5|G7b9|Cm9",
             "Imaj9 - VI7alt - iim9 - V13|Cmaj9|A7alt|Dm9|G13",
-            "im9 - bVImaj9 - iiø7 - V7alt|Cm9|Abmaj9|Dm7b5|G7alt"
+            "im9 - bVImaj9 - iiø7 - V7alt|Cm9|Abmaj9|Dm7b5|G7alt",
+            "Imaj9 - VI7b9 - iim9 - V13|Cmaj9|A7b9|Dm9|G13",
+            "iiim7 - VI7b9 - iim9 - V13|Em7|A7b9|Dm9|G13"
         ],
         "3: Advanced": [
             "iim7 - subV7 - Imaj7|Dm7|Db7|Cmaj7",
+            "Backdoor ivm7 - bVII7 - Imaj7|Fm7|Bb7|Cmaj7",
+            "bVImaj7 - bVII7 - Imaj7|Abmaj7|Bb7|Cmaj7",
+            "iiim7 - subV7/ii - iim7|Em7|Eb7|Dm7",
             "V7/ii - iim7 - V7 - Imaj7|A7|Dm7|G7|Cmaj7",
-            "Imaj7 - bIII7 - bVImaj7 - subV7|Cmaj7|Eb7|Abmaj7|Db7"
+            "Imaj7 - bIII7 - bVImaj7 - subV7|Cmaj7|Eb7|Abmaj7|Db7",
+            "Lady Bird Imaj7 - bIIImaj7 - bVImaj7 - bIImaj7|Cmaj7|Ebmaj7|Abmaj7|Dbmaj7",
+            "iiim7 - subV7/ii - iim7 - subV7|Em7|Eb7|Dm7|Db7"
         ]
     },
     "Pop": {

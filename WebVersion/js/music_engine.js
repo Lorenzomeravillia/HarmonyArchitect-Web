@@ -180,7 +180,11 @@ class MusicEngine {
         }
     }
 
-    generateVoicing(symbol, baseOctave="C4", drop2=true, prevVoicing=null) {
+    // keyContext ({ root, isMajor }, or null for a chord on its own) is the key
+    // the chord is heard in: it decides how notes outside the chord's own
+    // spelling are written. It is passed in, not read from a global, so the
+    // same chord always comes out the same way for the same key.
+    generateVoicing(symbol, baseOctave="C4", drop2=true, prevVoicing=null, keyContext=null) {
         let match = symbol.match(/^([A-G][b#]?)(.*)/);
         if(!match) return [];
         let rootStr = match[1];
@@ -464,13 +468,13 @@ class MusicEngine {
         let diatonicPCs = null;
         let globalPreferSharp = useSharp;
 
-        // Se siamo all'interno di una progressione con un KeyContext definito
-        if (typeof window !== 'undefined' && window.currentKeyContext && window.currentKeyContext.root) {
-            let keySig = this.getKeySignature(window.currentKeyContext.root, window.currentKeyContext.isMajor);
+        // Se siamo all'interno di una progressione con una tonalità definita
+        if (keyContext && keyContext.root) {
+            let keySig = this.getKeySignature(keyContext.root, keyContext.isMajor);
             diatonicPCs = {};
             
             // Imposta la preferenza globale (flat/sharp) basata sulla tonalità
-            let contextSpell = this.getSpellingForRoot(window.currentKeyContext.root);
+            let contextSpell = this.getSpellingForRoot(keyContext.root);
             if (contextSpell === 'flat') globalPreferSharp = false;
             else if (contextSpell === 'sharp') globalPreferSharp = true;
             

@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (eng && eng.ready) {
                     clearInterval(_audioWatch);
                     const pb = document.getElementById('play_btn');
-                    if (pb && !window.hasPlayedCurrentChallenge) pb.click();
+                    if (pb && !(window.cvChallenge && window.cvChallenge.played)) pb.click();
                 } else if (_audioWaited >= 4000) {
                     clearInterval(_audioWatch);
                     showAudioTrouble(eng ? eng.getAudioStatus() : 'audio engine missing');
@@ -434,6 +434,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         isMinorTemplate, LEVEL_POOLS_SINGLE, PROG_STYLES, getProgPool, transposeChord
     } = window.CVContent;
     const CVContent = window.CVContent;
+    const CVExercises = window.CVExercises;
+    const CVCurriculum = window.CVCurriculum;
+    // The question on screen (see js/exercises/common.js for its shape).
+    window.cvChallenge = null;
+    const curVoicings = () => (window.cvChallenge ? window.cvChallenge.voicings : null);
 
     // ── Notation (global) ───────────────────────────────────────────────────
     // Italian students read fixed-do names (Do, Re, Mi), not letter names.
@@ -481,6 +486,40 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const PROG_STYLE_KEY = 'cv_prog_style';
     const LEVEL_KEY      = 'cv_level';
+    const PLAY_MODE_KEY  = 'cv_play_mode';
+
+    // 'path' (the step-by-step Percorso), 'chord' or 'progression' (free practice).
+    function getPlayMode() {
+        const v = document.getElementById('play_mode_menu')?.value || '';
+        return v === 'Path' ? 'path' : v.includes('Progression') ? 'progression' : 'chord';
+    }
+
+    function isOptimizedVoicing() {
+        return document.getElementById('voice_leading_menu').value.includes('Optimized');
+    }
+
+    // What the next question is built from: the current step of the path, or
+    // the free selection (type and level, plus the style for progressions).
+    //   { type, config, guitar, level, pathId?, unitId? }
+    function currentPlan() {
+        const mode = getPlayMode();
+        if (mode === 'path') {
+            const pathId = CVCurriculum.currentPathId();
+            const unitId = CVCurriculum.currentUnitId(pathId);
+            const unit = CVCurriculum.unitById(unitId);
+            return { type: unit.type, config: CVCurriculum.unitConfig(unit), guitar: !!CVCurriculum.getPath(pathId).guitar,
+                     level: CVCurriculum.unitNumber(pathId, unitId), pathId, unitId };
+        }
+        const level = document.getElementById('level_select').value;
+        if (mode === 'progression') {
+            const style = getProgStyle();
+            return { type: 'progression', config: { style, level, pool: getProgPool(style, level) },
+                     guitar: style === GUITAR_PROG_STYLE, level: parseInt(level) || 1 };
+        }
+        const pool = LEVEL_POOLS_SINGLE[level] || LEVEL_POOLS_SINGLE["1: Basic Triads"];
+        return { type: 'chord', config: { qualities: CVContent.qualitiesOf(pool), size: 4 },
+                 guitar: level === GUITAR_SINGLE_LEVEL, level: parseInt(level) || 1 };
+    }
     function getProgStyle() {
         const sel = document.getElementById('style_menu');
         if (sel && sel.value && PROG_STYLES[sel.value]) return sel.value;
@@ -599,7 +638,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Critical-note comparison is offered only on a wrong answer in single-chord
         // mode, where both the correct and the chosen chord are plain symbols we can
         // voice. Opt-in: the user can compare or just move on — never forced.
-        const canCompare = !correct && !revealed && !window.currentProgression && !!window._lastWrongSymbol;
+        const ch = window.cvChallenge;
+        const canCompare = !correct && !revealed && !!ch && ch.type === 'chord' && !!ch.lastWrong;
 
         if (status) {
             if (revealed) {
@@ -638,12 +678,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     function freqToPc(freq) { return ((Math.round(69 + 12 * Math.log2(freq / 440)) % 12) + 12) % 12; }
 
     function playCriticalNotes() {
-        if (!window.currentVoicings || window.currentProgression) return;
-        const correctV = window.currentVoicings[0];
-        const wrongSym = window._lastWrongSymbol;
+        const ch = window.cvChallenge;
+        if (!ch || ch.type !== 'chord') return;
+        const correctV = ch.voicings[0];
+        const wrongSym = ch.lastWrong;
         if (!correctV || !wrongSym) return;
 
-        const isOpt   = document.getElementById('voice_leading_menu').value.includes('Optimized');
+        const isOpt   = isOptimizedVoicing();
         const wrongV  = window.musicEngine.generateVoicing(wrongSym, 'C3', isOpt) || [];
         const wrongPCs = new Set(wrongV.map(n => freqToPc(n.frequency)));
 
@@ -675,8 +716,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                  user_id: window.dbClient.getUserId(),
                  started_at: currentSessionStart.toISOString(),
                  completed_at: new Date().toISOString(),
-                 level: parseInt(document.getElementById("level_select").value.charAt(0)) || 1,
-                 mode: document.getElementById("play_mode_menu").value,
+                 level: (window.cvChallenge && window.cvChallenge.level) || 1,
+                 mode: getPlayMode() === 'path' && window.cvChallenge ? 'Path ' + window.cvChallenge.unitId : document.getElementById("play_mode_menu").value,
                  timbre_preset: document.querySelector('.preset-btn.active')?.textContent || 'default',
                  tempo: (document.getElementById("tempo_menu") || {}).value || '1560',
                  voice_leading: document.getElementById("voice_leading_menu").value,
@@ -788,7 +829,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // the chosen progression Style. Keeps the same menu the user already knows
     // (no extra control) while staying idiom-coherent.
     function repopulateLevels() {
-        const isProg = document.getElementById("play_mode_menu").value.includes("Progression");
+        if (getPlayMode() === 'path') return; // the path lists its own steps
+        const isProg = getPlayMode() === 'progression';
         const keys = isProg
             ? Object.keys(PROG_STYLES[getProgStyle()] || {})
             : Object.keys(LEVEL_POOLS_SINGLE);
@@ -810,9 +852,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Style only applies to progressions — hide the whole labelled row in the
     // sheet, not just the control, or an orphan label is left behind.
     function syncStyleVisibility() {
-        const isProg = document.getElementById("play_mode_menu").value.includes("Progression");
-        const row = document.getElementById("row_style");
-        if (row) row.hidden = !isProg;
+        const mode = getPlayMode();
+        const show = (id, on) => { const el = document.getElementById(id); if (el) el.hidden = !on; };
+        show("row_style", mode === 'progression');
+        show("row_level", mode !== 'path');
+        show("row_path", mode === 'path');
+        show("path_units", mode === 'path');
+        if (mode === 'path') renderPathUnits();
     }
 
     // ── Exercise picker sheet ───────────────────────────────────────────────
@@ -822,10 +868,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     function updateExerciseSummary() {
         const el = document.getElementById("exercise_summary");
         if (!el) return;
-        const isProg = document.getElementById("play_mode_menu").value.includes("Progression");
+        const mode = getPlayMode();
         const parts = [];
-        if (levelSelect.value) parts.push(levelSelect.value.replace(/^\d+:\s*/, ""));
-        if (isProg) parts.push(getProgStyle());
+        if (mode === 'path') {
+            const pathId = CVCurriculum.currentPathId();
+            const unitId = CVCurriculum.currentUnitId(pathId);
+            parts.push(CVCurriculum.unitNumber(pathId, unitId) + '. ' + CVCurriculum.unitById(unitId).name);
+            if (CVCurriculum.getPath(pathId).guitar) parts.push('🎸');
+        } else {
+            if (levelSelect.value) parts.push(levelSelect.value.replace(/^\d+:\s*/, ""));
+            if (mode === 'progression') parts.push(getProgStyle());
+        }
         const keySel = document.getElementById("key_select");
         if (keySel && keySel.value && keySel.value !== "auto") {
             const opt = keySel.options[keySel.selectedIndex];
@@ -872,12 +925,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     // One control covers both requests: pick a key explicitly, or leave it on
     // "Auto" and simply never be handed a key that is awkward on guitar.
     function isGuitarProgContext() {
-        const isProg = document.getElementById("play_mode_menu").value.includes("Progression");
-        return isProg && getProgStyle() === GUITAR_PROG_STYLE;
+        const plan = currentPlan();
+        return plan.type === 'progression' && plan.guitar;
     }
     function isGuitarSingleContext() {
-        const isProg = document.getElementById("play_mode_menu").value.includes("Progression");
-        return !isProg && levelSelect.value === GUITAR_SINGLE_LEVEL;
+        const plan = currentPlan();
+        return plan.type === 'chord' && plan.guitar;
     }
 
     function repopulateKeys() {
@@ -940,6 +993,85 @@ document.addEventListener("DOMContentLoaded", async () => {
         applyTheme(e.target.value);
     });
 
+    // ── Percorso: the step-by-step path in the exercise sheet ───────────────
+    const pathMenu = document.getElementById("path_menu");
+    if (pathMenu && pathMenu.options.length === 0) {
+        CVCurriculum.PATHS.forEach(pth => {
+            const opt = document.createElement("option");
+            opt.value = pth.id; opt.text = pth.name;
+            pathMenu.appendChild(opt);
+        });
+    }
+    // Each step with its state: passed, open (with how it is going) or locked.
+    function renderPathUnits() {
+        const box = document.getElementById("path_units");
+        if (!box) return;
+        const pathId = CVCurriculum.currentPathId();
+        if (pathMenu) pathMenu.value = pathId;
+        const current = CVCurriculum.currentUnitId(pathId);
+        const crit = CVCurriculum.CRITERION;
+        box.innerHTML = '';
+        const note = document.createElement('p');
+        note.className = 'path-note';
+        note.textContent = 'Una tappa si supera con il ' + Math.round(crit.accuracy * 100) + '% sulle ultime '
+            + crit.window + ' risposte, e ogni accordo o giro giusto almeno al ' + Math.round(crit.itemAccuracy * 100) + '%.';
+        box.appendChild(note);
+        CVCurriculum.getPath(pathId).units.forEach((u, i) => {
+            const st = CVCurriculum.status(pathId, u.id);
+            const stats = CVCurriculum.stats(u.id);
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'path-unit ' + st + (u.id === current ? ' current' : '');
+            b.disabled = st === 'locked';
+            const pct = Math.round(stats.accuracy * 100);
+            const state = st === 'done' ? '✓'
+                : st === 'locked' ? '🔒'
+                : stats.answered ? Math.min(stats.answered, crit.window) + '/' + crit.window + ' · ' + pct + '%' : 'nuova';
+            const bar = st === 'open' ? Math.round(100 * Math.min(1, stats.answered / crit.window) * Math.min(1, stats.accuracy / crit.accuracy)) : (st === 'done' ? 100 : 0);
+            b.innerHTML = '<span class="pu-num"></span><span class="pu-body"><b class="pu-name"></b><small class="pu-desc"></small>'
+                + '<span class="pu-bar"><i style="width:' + bar + '%"></i></span></span><span class="pu-state"></span>';
+            b.querySelector('.pu-num').textContent = i + 1;
+            b.querySelector('.pu-name').textContent = u.name;
+            b.querySelector('.pu-desc').textContent = u.desc || '';
+            b.querySelector('.pu-state').textContent = state;
+            if (st !== 'locked') b.addEventListener('click', () => {
+                if (u.id === CVCurriculum.currentUnitId(pathId)) return;
+                CVCurriculum.setCurrentUnit(pathId, u.id);
+                renderPathUnits();
+                repopulateKeys();
+                updateExerciseSummary();
+                handleReactiveRegen();
+            });
+            box.appendChild(b);
+        });
+    }
+    pathMenu?.addEventListener("change", () => {
+        CVCurriculum.setCurrentPath(pathMenu.value);
+        renderPathUnits();
+        repopulateKeys();
+        updateExerciseSummary();
+        handleReactiveRegen();
+    });
+
+    // The mode is remembered. Someone opening the app for the first time
+    // starts on the path; anyone who already used it stays where they were
+    // (the free modes), and can switch to the path from the sheet. A student
+    // of the guitar track gets the guitar path when they do.
+    (function restorePlayMode() {
+        const menu = document.getElementById("play_mode_menu");
+        if (!menu) return;
+        const saved = localStorage.getItem(PLAY_MODE_KEY);
+        const returning = localStorage.getItem(LEVEL_KEY) || localStorage.getItem('cv_familiarity') || localStorage.getItem(PROG_STYLE_KEY);
+        const wanted = saved || (returning ? 'Single Chord' : 'Path');
+        if ([...menu.options].some(o => o.value === wanted)) menu.value = wanted;
+        let store = null;
+        try { store = JSON.parse(localStorage.getItem('cv_path_v1') || 'null'); } catch (e) {}
+        if (!store || !store.path) {
+            const guitarStudent = localStorage.getItem(LEVEL_KEY) === GUITAR_SINGLE_LEVEL || localStorage.getItem(PROG_STYLE_KEY) === GUITAR_PROG_STYLE;
+            CVCurriculum.setCurrentPath(guitarStudent ? 'chitarra' : 'generale');
+        }
+    })();
+
     syncStyleVisibility();
     repopulateLevels();
     repopulateKeys();
@@ -959,7 +1091,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
     
-    document.getElementById("play_mode_menu")?.addEventListener("change", () => {
+    document.getElementById("play_mode_menu")?.addEventListener("change", (e) => {
+        localStorage.setItem(PLAY_MODE_KEY, e.target.value);
         syncStyleVisibility();
         repopulateLevels();
         repopulateKeys();
@@ -1010,7 +1143,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // ── REVEAL button ───────────────────────────────────────
     document.getElementById('reveal_btn')?.addEventListener('click', () => {
-        if (!window.correctAnswerText) return;
+        const ch = window.cvChallenge;
+        if (!ch) return;
         currentRevealUsed = true;
         currentSessionRevealCount++;
         // Highlight correct answer button and lock all (no scoring)
@@ -1018,7 +1152,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (answersFrame) {
             answersFrame.querySelectorAll('.answer-btn').forEach(btn => {
                 btn.dataset.answered = '1';
-                if (btn.dataset.answer === window.correctAnswerText) {
+                if (btn.dataset.answer === ch.answer) {
                     btn.classList.add('correct');
                     btn.textContent = markAnswer(btn.dataset.answer, '✓');
                 }
@@ -1028,14 +1162,50 @@ document.addEventListener("DOMContentLoaded", async () => {
         showNextPopup(false, true);
     });
 
+    // ── Recording an answer ─────────────────────────────────
+    // One answer, recorded everywhere from the same data (the challenge): the
+    // local progress map, Smart Practice, the path step and, online, the
+    // database. Returns what the path step made of it.
+    function recordAnswer(ch, answer, correct, reactionTime) {
+        recordFam(ch.fam.cat, ch.fam.key, correct);
+        if (window.adaptiveEngine) window.adaptiveEngine.recordResult(ch.meta, answer, correct);
+        let path = null;
+        if (ch.unitId) {
+            const itemKey = ch.type === 'chord' ? CVContent.qualityKey(ch.meta.quality) : ch.meta.progression;
+            path = CVCurriculum.record(ch.pathId, ch.unitId, itemKey, correct);
+        }
+        if (window.dbClient && window.dbClient.isReady) {
+            window.dbClient.saveChallenge({
+                user_id: window.dbClient.getUserId(),
+                // session_id omesso: viene inserito nel DB solo alla fine della sessione,
+                // quindi il FK su cv.sessions.id fallirebbe silenziosamente se passato qui.
+                challenge_index: sessionTotal,
+                chord_type: ch.label,
+                chord_root: ch.meta.root,
+                chord_quality: ch.type === 'chord' ? CVContent.qualityKey(ch.meta.quality) : 'progression',
+                key_context: ch.keyContext ? ch.keyContext.root : null,
+                roman_numeral: ch.label,
+                progression_sequence: ch.type === 'progression' ? ch.symbols : [],
+                answer_given: answer,
+                is_correct: correct,
+                used_reveal: currentRevealUsed,
+                used_solo: currentSoloUsed,
+                replay_count: currentChallengeReplays,
+                reaction_time_ms: reactionTime
+            });
+        }
+        currentRevealUsed = false;
+        currentSoloUsed = false;
+        currentChallengeReplays = 0;
+        return { path };
+    }
+
     // ── Answer buttons ──────────────────────────────────────
-    function createAnswers(targetBtnText, wrongOptsTexts) {
+    function createAnswers(ch) {
         const answersFrame = document.querySelector(".answers-frame");
         answersFrame.innerHTML = "";
-        window.correctAnswerText = targetBtnText;
 
-        let opts = [targetBtnText, ...wrongOptsTexts].slice(0, 4);
-        opts.sort(() => Math.random() - 0.5);
+        const opts = ch.options.slice(0, 4).sort(() => Math.random() - 0.5);
 
         opts.forEach(o => {
             let b = document.createElement("button");
@@ -1055,58 +1225,24 @@ document.addEventListener("DOMContentLoaded", async () => {
                 currentChallengeStart = null;
 
                 sessionTotal++;
-                const correct = (o === window.correctAnswerText);
-                const meta = window.currentChallengeMeta || null;
-                recordFam(window._famCat, window._famKey, correct);
-
-                if (window.dbClient && window.dbClient.isReady) {
-                    const payload = {
-                        user_id: window.dbClient.getUserId(),
-                        // session_id omesso: viene inserito nel DB solo alla fine della sessione,
-                        // quindi il FK su cv.sessions.id fallirebbe silenziosamente se passato qui.
-                        challenge_index: sessionTotal,
-                        chord_type: window.realProgressionLabel || window.currentSymbol,
-                        // From the question itself. These were parsed back out of the
-                        // symbol with a regex that read maj7, m7 and m7b5 all as "m"
-                        // and the root of Cmaj7 as "Cmaj".
-                        chord_root: meta ? meta.root : null,
-                        chord_quality: meta && meta.mode === 'single' ? CVContent.qualityKey(meta.quality) : 'progression',
-                        key_context: window.currentKeyContext ? window.currentKeyContext.root : null,
-                        roman_numeral: window.realProgressionLabel,
-                        progression_sequence: window.currentProgression || [],
-                        answer_given: o,
-                        is_correct: correct,
-                        used_reveal: currentRevealUsed,
-                        used_solo: currentSoloUsed,
-                        replay_count: currentChallengeReplays,
-                        reaction_time_ms: reactionTime
-                    };
-                    window.dbClient.saveChallenge(payload);
-                }
-                // Smart Practice keeps its schedule on the device, so it learns
-                // from every answer, online or not.
-                if (window.adaptiveEngine && meta) window.adaptiveEngine.recordResult(meta, o, correct);
-                
-                currentRevealUsed = false;
-                currentSoloUsed = false;
-                currentChallengeReplays = 0;
+                const correct = CVExercises[ch.type].evaluate(ch, o);
+                const outcome = recordAnswer(ch, o, correct, reactionTime);
 
                 // Remember the chosen wrong chord so the optional critical-note
                 // comparison can voice the difference (single-chord mode only).
-                window._lastWrongSymbol = (correct || window.currentProgression) ? null : o;
+                ch.lastWrong = (correct || ch.type !== 'chord') ? null : o;
 
                 if (correct) {
                     sessionCorrect++;
                     streak++;
                     b.classList.add('correct');
                     b.innerText = markAnswer(o, '✓');
-                    // combo_label removed from UI
                 } else {
                     streak = 0;
                     b.classList.add('wrong');
                     b.innerText = markAnswer(o, '✗');
                     answersFrame.querySelectorAll('.answer-btn').forEach(btn => {
-                        if (btn.dataset.answer === window.correctAnswerText) {
+                        if (btn.dataset.answer === ch.answer) {
                             btn.classList.add('correct');
                             btn.innerText = markAnswer(btn.dataset.answer, '✓');
                         }
@@ -1117,6 +1253,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 updateProgress();
                 updateStreak();
                 if (navigator.vibrate) navigator.vibrate(correct ? 10 : [30, 20, 30]);
+                if (outcome.path && outcome.path.completedNow) announceStepPassed(ch, outcome.path.next);
 
                 setTimeout(() => {
                     if (sessionTotal >= getSessionSize()) showSessionComplete();
@@ -1149,16 +1286,41 @@ document.addEventListener("DOMContentLoaded", async () => {
                 b.style.wordBreak = 'break-word';
             });
         }
-        
-        if (!window.hasPlayedCurrentChallenge) {
+
+        if (!ch.played) {
             answersFrame.style.opacity = '0.5';
             answersFrame.style.pointerEvents = 'none';
         }
     }
 
+    // A path step was just passed: say so, and show which one opened.
+    function announceStepPassed(ch, next) {
+        const done = CVCurriculum.unitById(ch.unitId);
+        showToast('🎉 Tappa superata: «' + done.name + '»'
+            + (next ? '. Si apre «' + next.name + '».' : '. Hai completato il percorso!'));
+        repopulateKeys();
+        updateExerciseSummary();
+        renderPathUnits();
+    }
+
+    function showToast(text) {
+        let t = document.getElementById('cv_toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'cv_toast';
+            t.className = 'cv-toast';
+            t.setAttribute('role', 'status');
+            document.body.appendChild(t);
+        }
+        t.textContent = text;
+        t.classList.add('visible');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove('visible'), 5000);
+    }
+
     // Resolve the key/root for a challenge. Returns { root, minor }, where
-    // minor is null when the mode is not constrained (the level's pool decides).
-    function pickKey(isProgression) {
+    // minor is null when the mode is not constrained (the pool decides).
+    function pickKey(plan) {
         const sel = document.getElementById("key_select");
         const val = sel && sel.value ? sel.value : "auto";
 
@@ -1169,15 +1331,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         // Auto on the guitar progression track: draw a whole key (root + mode)
         // so major and minor templates stay coherent with the announced key.
-        if (isProgression && getProgStyle() === GUITAR_PROG_STYLE) {
+        if (plan.type === 'progression' && plan.guitar) {
             const gk = GUITAR_KEYS[Math.floor(Math.random() * GUITAR_KEYS.length)];
             return { root: gk.root, minor: gk.minor };
         }
-        const pool = isGuitarSingleContext() ? GUITAR_QUALITY_ROOTS : ROOTS;
+        const pool = plan.type === 'chord' && plan.guitar ? GUITAR_QUALITY_ROOTS : ROOTS;
         return { root: pool[Math.floor(Math.random() * pool.length)], minor: null };
     }
 
     // ── Start new challenge ─────────────────────────────────
+    // Builds the next question from the current plan (a path step, or the
+    // free selection) through its exercise type, and puts it on screen.
+    // Everything about the question lives in window.cvChallenge.
     async function startNewChallenge() {
         if (sessionTotal === 0 && sessionCorrect === 0) {
             // Check energy ONLY at the very beginning of a completely new session
@@ -1194,155 +1359,48 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.gui.drawPitches([]);
         window.gui.resetSoloButtons();
 
-        window.hasPlayedCurrentChallenge = false;
-        window._lastWrongSymbol = null; // clear stale comparison target for the new challenge
-
-        const isProgression = document.getElementById("play_mode_menu").value.includes("Progression");
-        const level = document.getElementById("level_select").value;
-        // Resolve the key for this challenge: an explicit pick from the
-        // Tonalità menu, or a random draw restricted to what the level allows
-        // (guitar-playable keys only, on the beginner track).
-        const pickedKey = pickKey(isProgression);
-
-        // --- ADAPTIVE OVERRIDES ---
-        let currentRoot = pickedKey.root;
+        const plan = currentPlan();
+        // The key: an explicit pick from the Tonalità menu, or a random draw
+        // restricted to what the plan allows (guitar-playable on that track).
+        const pickedKey = pickKey(plan);
+        let root = pickedKey.root;
         // Smart Practice may want to drill a root the student is weak on, but
         // the key contract wins: an explicit Tonalità pick must be honoured,
         // and on the guitar track every key has to stay playable on the
         // instrument. Quality/progression overrides still apply in both cases.
-        const keyIsPinned = (document.getElementById("key_select")?.value || "auto") !== "auto"
-            || isGuitarSingleContext()
-            || (isProgression && getProgStyle() === GUITAR_PROG_STYLE);
-        // The engine is told exactly what this level may ask, so it can only
+        const keyIsPinned = (document.getElementById("key_select")?.value || "auto") !== "auto" || plan.guitar;
+        // The engine is told exactly what this plan may ask, so it can only
         // force something that belongs here.
         let overrides = null;
         if (window.adaptiveEngine && window.adaptiveEngine.isEnabled) {
-            overrides = window.adaptiveEngine.selectNextChallengeOverrides(isProgression
-                ? { mode: 'progression', progressions: getProgPool(getProgStyle(), level).map(CVContent.templateLabel),
-                    roots: ROOTS, rootPinned: keyIsPinned }
-                : { mode: 'single', qualities: CVContent.qualitiesOf(LEVEL_POOLS_SINGLE[level] || LEVEL_POOLS_SINGLE["1: Basic Triads"]),
-                    roots: ROOTS, rootPinned: keyIsPinned });
+            overrides = window.adaptiveEngine.selectNextChallengeOverrides(plan.type === 'progression'
+                ? { mode: 'progression', progressions: plan.config.pool.map(CVContent.templateLabel), roots: ROOTS, rootPinned: keyIsPinned }
+                : { mode: 'single', qualities: plan.config.qualities, roots: ROOTS, rootPinned: keyIsPinned });
         }
-        if (overrides && overrides.forceRoot && !keyIsPinned) currentRoot = overrides.forceRoot;
+        if (overrides && overrides.forceRoot && !keyIsPinned) root = overrides.forceRoot;
 
-        if (isProgression) {
-            const progStyle = getProgStyle();
-            let pool = getProgPool(progStyle, level);
-            // A chosen key carries its mode: a minor key must not be handed a
-            // major template (or the announced tonality would be a lie).
-            if (pickedKey.minor !== null) {
-                const sameMode = pool.filter(p => isMinorTemplate(p) === pickedKey.minor);
-                if (sameMode.length) pool = sameMode;
-            }
-            let targetItem = null;
-            if (overrides && overrides.forceProgression) {
-                 const match = pool.find(p => CVContent.templateLabel(p) === overrides.forceProgression);
-                 if (match) targetItem = match;
-            }
-            let item = targetItem || pool[Math.floor(Math.random() * pool.length)];
-            let parts = item.split("|");
-            const isMinorProg = isMinorTemplate(item);
-            const keyId = currentRoot; // before the minor respelling: what Smart Practice may force back
-            // Db, Gb and Ab minor are theoretical or near-theoretical keys (8,
-            // 9 and 7 flats): Db minor needs an Fb for its own third. Standard
-            // practice writes them as C#, F# and G# minor. Respell the tonic
-            // before anything is transposed, so the answer labels, the staff
-            // and the key signature all agree.
-            const MINOR_TONIC = { Db: 'C#', Gb: 'F#', Ab: 'G#' };
-            if (isMinorProg && MINOR_TONIC[currentRoot]) currentRoot = MINOR_TONIC[currentRoot];
-            let name = parts[0] + "\n(" + parts.slice(1).map(c => transposeChord(c, currentRoot)).join(" - ") + ")";
-            window.currentProgression = parts.slice(1).map(c => transposeChord(c, currentRoot));
-            document.getElementById("combo_label")?.innerText;
-            window.realProgressionLabel = parts[0].split("\n")[0] + " in " + currentRoot;
-            window._famCat = 'prog';
-            window._famKey = parts[0];
-            // What this question is about, recorded with the answer. Taken from
-            // the question itself, never parsed back from the chord symbol.
-            window.currentChallengeMeta = { mode: 'progression', progression: parts[0], root: currentRoot, key: keyId };
+        const ex = CVExercises[plan.type];
+        const ch = plan.type === 'progression'
+            ? ex.generate({ ...plan.config, minor: pickedKey.minor },
+                          { root, forced: overrides ? overrides.forceProgression || null : null })
+            : ex.generate(plan.config,
+                          { root, forced: overrides && typeof overrides.forceQuality === 'string' ? overrides.forceQuality : null });
+        ch.pathId = plan.pathId || null;
+        ch.unitId = plan.unitId || null;
+        ch.level  = plan.level;
+        // Voiced now, so the Solo buttons appear before the first PLAY.
+        ch.voicings = CVExercises.voicings(ch, isOptimizedVoicing());
+        window.cvChallenge = ch;
 
-            // Key context for the key signature (isMinorProg computed above).
-            window.currentKeyContext = { root: currentRoot, isMajor: !isMinorProg };
-            window.gui.drawPitches([], window.currentKeyContext);
+        window.gui.drawPitches([], ch.keyContext);
+        createAnswers(ch);
+        window.gui.updateSoloButtons();
 
-            let wrongOpts = [];
-            let targetLength = parts.length - 1; // Number of chords
-            let safePool  = pool.filter(p => {
-                let pparts = p.split("|");
-                return p !== item && (pparts.length - 1 === targetLength);
-            }).sort(() => Math.random() - 0.5); // not always the same three when there are more
-            // Distractors must be transposed to the SAME key as the question —
-            // using a different root would make the odd one out obvious.
-            safePool.forEach(p => {
-                let pparts = p.split("|");
-                wrongOpts.push(pparts[0] + "\n(" + pparts.slice(1).map(c => transposeChord(c, currentRoot)).join(" - ") + ")");
-            });
-            if (wrongOpts.length < 3) {
-                let usedNames = new Set([parts[0], ...safePool.map(p => p.split("|")[0])]);
-                // Distractors stay within the same Style, so a wrong option is
-                // never a giveaway from another idiom.
-                for (let lvlPool of Object.values(PROG_STYLES[progStyle] || {})) {
-                    for (let p of lvlPool) {
-                        if (wrongOpts.length >= 3) break;
-                        let pparts = p.split("|");
-                        let pLength = pparts.length - 1;
-                        const modeOk = pickedKey.minor === null || isMinorTemplate(p) === pickedKey.minor;
-                        if (pLength === targetLength && modeOk && !usedNames.has(pparts[0])) {
-                            usedNames.add(pparts[0]);
-                            wrongOpts.push(pparts[0] + "\n(" + pparts.slice(1).map(c => transposeChord(c, currentRoot)).join(" - ") + ")");
-                        }
-                    }
-                    if (wrongOpts.length >= 3) break;
-                }
-            }
-            createAnswers(name, wrongOpts);
-            // Pre-generate voicing so SOLO buttons appear immediately
-            let _prevV = null;
-            const _isOpt = document.getElementById('voice_leading_menu').value.includes('Optimized');
-            const _vv = window.currentProgression.map(s => {
-                const v = window.musicEngine.generateVoicing(s, 'C3', _isOpt, _prevV);
-                _prevV = v; // FIXED: Update context for the next chord
-                return v;
-            });
-            window.currentVoicings = _vv;
-            // UI Fix: Ricerca l'accordo con la massima densità per generare tutti i bottoni 
-            // necessari, in modo da coprire anche i canali delle voci interne opzionali.
-            const _maxV = _vv.reduce((max, v) => v.length > max.length ? v : max, _vv[0]);
-            window.gui.updateSoloButtons(_maxV);
-            
-            // Forcing a redraw at the very end to prevent the ResizeObserver or Fullscreen API 
-            // from clearing the key signature on the very first iteration.
-            requestAnimationFrame(() => {
-                if (window.currentKeyContext) {
-                    window.gui.drawPitches([], window.currentKeyContext);
-                }
-            });
-        } else {
-            window.currentProgression = null;
-            window.currentKeyContext = null;  // Single chord: no key signature
-            let pool = LEVEL_POOLS_SINGLE[level] || LEVEL_POOLS_SINGLE["1: Basic Triads"];
-            // Answers first, then the right one at random among them: see
-            // pickQualityOptions in content.js for why that keeps it fair.
-            const forced = overrides && typeof overrides.forceQuality === 'string' ? overrides.forceQuality : null;
-            const pick = CVContent.pickQualityOptions(CVContent.qualitiesOf(pool), { forced });
-            let qual  = pick.target;
-            let targetChord = currentRoot + qual;
-            window.currentSymbol = targetChord;
-            document.getElementById("combo_label")?.innerText;
-            window.realProgressionLabel = targetChord;
-            window._famCat = 'chord';
-            window._famKey = qual || 'M';
-            window.currentChallengeMeta = { mode: 'single', quality: qual, root: currentRoot };
-
-            const wrongQuals = pick.options.filter(q => q !== qual);
-            // Same root on every button: the question is the quality, not the note.
-            createAnswers(targetChord, wrongQuals.map(q => currentRoot + q));
-            // Pre-generate voicing so SOLO buttons appear immediately
-            const _isOpt2 = document.getElementById('voice_leading_menu').value.includes('Optimized');
-            const _tv = window.musicEngine.generateVoicing(targetChord, 'C3', _isOpt2);
-            window.currentVoicings = [_tv];
-            window.gui.updateSoloButtons(_tv);
-        }
-        
+        // Forcing a redraw at the very end to prevent the ResizeObserver or Fullscreen API
+        // from clearing the key signature on the very first iteration.
+        requestAnimationFrame(() => {
+            if (ch.keyContext) window.gui.drawPitches([], ch.keyContext);
+        });
         return true;
     }
 
@@ -1359,58 +1417,44 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (window.Tone && Tone.getContext().state !== 'running') Tone.getContext().resume();
         else if (window.audioEngine?.fallbackCtx?.state === 'suspended') window.audioEngine.fallbackCtx.resume();
         window.cancelActivePlaybacks();
-        
+
         // Guard: if somehow no challenge loaded yet, start one
-        if (!window.currentSymbol && !window.currentProgression) {
+        if (!window.cvChallenge) {
             let started = await startNewChallenge();
             if (started === false) return; // Stop if paywall or error
         }
+        const ch = window.cvChallenge;
         // Switch button label from START → PLAY after first use
         const playBtn = document.getElementById('play_btn');
         if (playBtn && playBtn.textContent === '▶ START') playBtn.textContent = '▶ PLAY';
-        
-        window.hasPlayedCurrentChallenge = true;
+
+        ch.played = true;
         const answersFrame = document.querySelector('.answers-frame');
         if (answersFrame) {
             answersFrame.style.opacity = '1';
             answersFrame.style.pointerEvents = 'auto';
         }
 
-        const baseOctave  = "C3";
-        const isOptimized = document.getElementById("voice_leading_menu").value.includes("Optimized");
+        const isOptimized = isOptimizedVoicing();
         const tempoMs     = parseInt((document.getElementById("tempo_menu") || {}).value) || 1560;
         const cutDuration = (tempoMs / 1000) * 0.82;
-
         const currentSession = window._playbackSessionId;
 
-        if (window.currentProgression) {
-            let prevV = null;
-            let voicings = window.currentProgression.map(s => {
-                let v = window.musicEngine.generateVoicing(s, baseOctave, isOptimized, prevV);
-                prevV = v;
-                return v;
-            });
-            window.currentVoicings = voicings;
-            window.gui.drawPitches(voicings, window.currentKeyContext);
-            // UI Fix: Aggiorna i bottoni usando il voicing più denso della progressione appena generata
-            const maxV = voicings.reduce((max, v) => v.length > max.length ? v : max, voicings[0]);
-            window.gui.updateSoloButtons(maxV);
-            voicings.forEach((v, i) => setTimeout(() => {
+        // Voiced again on every play: the Voice Leading menu may have changed.
+        ch.voicings = CVExercises.voicings(ch, isOptimized);
+        window.gui.drawPitches(ch.voicings, ch.keyContext);
+        window.gui.updateSoloButtons();
+        ch.voicings.forEach((v, i) => {
+            // The first chord starts right away, inside the tap.
+            const go = () => {
                 if (window._playbackSessionId !== currentSession) return;
                 window.audioEngine.playChord(v, cutDuration, i);
-            }, i * tempoMs));
-            window.gui.setInsight("Progression (" + tempoMs + "ms). Drop-2: " + (isOptimized ? "ON" : "OFF"));
-        } else {
-            let sym = window.currentSymbol;
-            let targetVoicing = window.musicEngine.generateVoicing(sym, baseOctave, isOptimized);
-            window.currentVoicings = [targetVoicing];
-            window.gui.drawPitches([targetVoicing], null);  // No key sig for single chord
-            window.gui.updateSoloButtons(targetVoicing);
-            if (window._playbackSessionId === currentSession) {
-                window.audioEngine.playChord(targetVoicing, cutDuration, 0);
-            }
-            window.gui.setInsight(`Base: C3 | Voicing: ${isOptimized ? "Opt. (Drop-2)" : "Root"}`);
-        }
+            };
+            if (i === 0) go(); else setTimeout(go, i * tempoMs);
+        });
+        window.gui.setInsight(ch.symbols.length > 1
+            ? "Progression (" + tempoMs + "ms). Drop-2: " + (isOptimized ? "ON" : "OFF")
+            : `Base: C3 | Voicing: ${isOptimized ? "Opt. (Drop-2)" : "Root"}`);
       } catch (err) {
         alert("CRASH IN PLAY_BTN: " + err.message + "\n\n" + err.stack);
       }
@@ -1419,7 +1463,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ── ARPEGGIATOR ─────────────────────────────────────────
     document.getElementById("arpeggio_btn").addEventListener("click", () => {
         if (window.audioEngine.ctx.state === 'suspended') window.audioEngine.ctx.resume();
-        if (!window.currentVoicings) return;
+        if (!curVoicings()) return;
         
         window.cancelActivePlaybacks();
         const currentSession = window._playbackSessionId;
@@ -1428,11 +1472,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         let cIdx = 0, pIdx = 0;
         function arpNext() {
             if (window._playbackSessionId !== currentSession) return;
-            if (cIdx >= window.currentVoicings.length) return;
-            let chord = window.currentVoicings[cIdx];
+            if (cIdx >= curVoicings().length) return;
+            let chord = curVoicings()[cIdx];
             if (pIdx >= chord.length) {
                 pIdx = 0; cIdx++;
-                if (cIdx < window.currentVoicings.length) setTimeout(arpNext, tempoMs);
+                if (cIdx < curVoicings().length) setTimeout(arpNext, tempoMs);
                 return;
             }
             let note = chord[pIdx];
@@ -1456,7 +1500,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     window.toggleSolo = function(voiceIndex) {
         if (window.audioEngine.ctx?.state === 'suspended') window.audioEngine.ctx.resume();
-        if (!window.currentVoicings) return;
+        if (!curVoicings()) return;
         
         window.cancelActivePlaybacks();
         window.cancelGraduatedBlend();
@@ -1478,8 +1522,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const currentSession = window._playbackSessionId;
         function solNext() {
             if (window._playbackSessionId !== currentSession) return;
-            if (cIdx >= window.currentVoicings.length) return;
-            let chord = window.currentVoicings[cIdx];
+            if (cIdx >= curVoicings().length) return;
+            let chord = curVoicings()[cIdx];
             if (chord) {
                 let n = chord.find(c => c.voiceIdx === voiceIndex);
                 if (n) {
@@ -1497,13 +1541,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
             cIdx++;
             let isoTempo = parseInt((document.getElementById('tempo_menu') || {}).value) || 1560;
-            if (cIdx < window.currentVoicings.length) setTimeout(solNext, isoTempo);
+            if (cIdx < curVoicings().length) setTimeout(solNext, isoTempo);
         }
         solNext();
     };
 
     window.startGraduatedBlend = async function(targetVoiceIndex, totalSteps = 5) {
-        if (!window.currentVoicings) return;
+        if (!curVoicings()) return;
         if (window.audioEngine.ctx?.state === 'suspended') window.audioEngine.ctx.resume();
         
         // Let UI know we used solo in this challenge
@@ -1513,7 +1557,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.cancelGraduatedBlend();
         blendCancelled = false;
         
-        const voicings = window.currentVoicings;
+        const voicings = curVoicings();
         let isoTempo = parseInt((document.getElementById('tempo_menu') || {}).value) || 1560;
         const dur = (isoTempo / 1000) * 0.82;
         

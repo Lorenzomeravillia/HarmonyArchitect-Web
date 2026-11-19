@@ -249,8 +249,9 @@ class GUI {
     updateSoloButtons() {
         const buttons = document.querySelectorAll('#solo_buttons_frame .solo-btn');
         let activeIndices = new Set();
-        if (window.currentVoicings) {
-            window.currentVoicings.forEach(chord => {
+        const voicings = window.cvChallenge ? window.cvChallenge.voicings : null;
+        if (voicings) {
+            voicings.forEach(chord => {
                 chord.forEach(n => activeIndices.add(n.voiceIdx));
             });
         }
@@ -259,8 +260,7 @@ class GUI {
         // progression a voice plays a different chord tone in every chord,
         // so there it is named by position, in the convention of the style.
         const roles = this._voiceRoleNames(activeIndices);
-        const single = window.currentVoicings && window.currentVoicings.length === 1
-            ? window.currentVoicings[0] : null;
+        const single = voicings && voicings.length === 1 ? voicings[0] : null;
         const byVoice = {};
         if (single) single.forEach(n => { byVoice[n.voiceIdx] = n; });
 
@@ -293,11 +293,15 @@ class GUI {
     //   Classical  Soprano · Alto · Tenor · Bass (four-part writing)
     //   others     Top · Voice 2 · … · Bass
     _voiceRoleNames(activeIndices) {
-        let style = '';
-        try {
-            const sel = document.getElementById('style_menu');
-            style = (sel && sel.value) || localStorage.getItem('cv_prog_style') || '';
-        } catch (e) {}
+        // The style of the question on screen (a path step carries its own),
+        // else the style chosen in the sheet.
+        let style = (window.cvChallenge && window.cvChallenge.style) || '';
+        if (!style) {
+            try {
+                const sel = document.getElementById('style_menu');
+                style = (sel && sel.value) || localStorage.getItem('cv_prog_style') || '';
+            } catch (e) {}
+        }
         const upper = [...activeIndices].filter(i => i !== 0).sort((a, b) => b - a);
         const names = { 0: 'Bass' };
         if (style === 'Classical' && upper.length === 3) {
