@@ -427,8 +427,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ── Reset button ────────────────────────────────────────
     document.getElementById('reset_btn')?.addEventListener('click', resetSession);
 
-    // ── Level pool data ─────────────────────────────────────
-    const ROOTS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+    // Exercise content and the pure helpers that work on it live in
+    // content.js (window.CVContent), where the tests can load them too.
+    const {
+        ROOTS, GUITAR_SINGLE_LEVEL, GUITAR_PROG_STYLE, GUITAR_QUALITY_ROOTS, GUITAR_KEYS,
+        isMinorTemplate, LEVEL_POOLS_SINGLE, PROG_STYLES, getProgPool, transposeChord
+    } = window.CVContent;
+    const CVContent = window.CVContent;
 
     // ── Notation (global) ───────────────────────────────────────────────────
     // Italian students read fixed-do names (Do, Re, Mi), not letter names.
@@ -474,149 +479,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         return chordToItalian(text, true);
     }
 
-    // ── Guitar-friendly beginner track ──────────────────────────────────────
-    // Designed to run alongside in-person guitar lessons: the teacher has to be
-    // able to play every chord the app asks about, in a comfortable position.
-    const GUITAR_SINGLE_LEVEL = "0: 🎸 Maggiore o minore?";
-    const GUITAR_PROG_STYLE   = "Chitarra";
-
-    // The only roots whose major AND minor triads are both open-position
-    // chords (A/Am, D/Dm, E/Em). Asking "major or minor?" on C or G would pair
-    // an open chord with a barre chord the student cannot yet play back.
-    const GUITAR_QUALITY_ROOTS = ["A", "D", "E"];
-
-    // Guitar-comfortable keys. Each minor is the relative of a major above it,
-    // so the pair shares the same chord shapes (C/Am, G/Em, D/Bm).
-    const GUITAR_KEYS = [
-        { id:"C",  it:"Do maggiore",  en:"C major", root:"C", minor:false },
-        { id:"G",  it:"Sol maggiore", en:"G major", root:"G", minor:false },
-        { id:"D",  it:"Re maggiore",  en:"D major", root:"D", minor:false },
-        { id:"Am", it:"La minore",    en:"A minor", root:"A", minor:true  },
-        { id:"Em", it:"Mi minore",    en:"E minor", root:"E", minor:true  },
-        { id:"Bm", it:"Si minore",    en:"B minor", root:"B", minor:true  },
-    ];
-
-    // A template is minor when its tonic is written Cm (all templates are
-    // written in C and transposed at runtime).
-    const isMinorTemplate = (tpl) =>
-        tpl.split("|").slice(1).some(c => /^Cm([^a-zA-Z]|$)/.test(c));
-
-    const LEVEL_POOLS_SINGLE = {
-        // Two answers only. The root is irrelevant to the question (it is shown
-        // on every button); it is drawn from GUITAR_QUALITY_ROOTS so both the
-        // major and the minor shape are playable on guitar.
-        [GUITAR_SINGLE_LEVEL]: ["A", "Am"],
-        "1: Basic Triads":    ["C", "Cm", "Cdim", "Caug", "F", "Fm", "G", "Gm", "Bb", "D", "Am"],
-        "2: Seventh Chords":  ["Cmaj7", "Cm7", "C7", "Cm7b5", "Fmaj7", "G7", "Bbmaj7", "Ddim7"],
-        "3: Jazz Extensions": ["Cmaj9", "C9", "C13", "G7alt", "G7b9", "Bb7#11", "Dm9", "Fm9"],
-        "4: Advanced":        ["A7alt", "Db7", "E7#9", "B13b9", "F#7b9"]
-    };
-
-    // ── Progression content, organized by STYLE → lesson ────────────────────
-    // Style keeps each session inside one coherent idiom, so progressions feel
-    // curated (you recognize a named pattern) instead of random. Lesson keys
-    // carry a numeric prefix for difficulty ordering. Templates are written in
-    // C major / C minor and transposed at runtime.
-    const PROG_STYLES = {
-        // Beginner guitar track. Every template lands on open-position chords
-        // once transposed into GUITAR_KEYS. The two exceptions are deliberate
-        // and agreed: F in C major, and Bm/F# in G-D-Bm — the teacher plays
-        // those for now, and the student grows into them.
-        "Chitarra": {
-            "1: Due accordi": [
-                // With only two chords and no tonic established beforehand, the
-                // ear hears the RELATIONSHIP, not the absolute key: a major
-                // chord followed by a major chord a fourth up is an authentic
-                // cadence, full stop. So "I – IV" (C–F) is indistinguishable
-                // from "V – I" (G–C) and the two must never both be offered —
-                // whichever the student picked would be a coin flip. Root
-                // motion up a fourth is always labelled V – I here. Every pair
-                // below is a distinct quality pattern or root motion.
-                "I – V|C|G",
-                "I – ii|C|Dm",
-                "I – vi|C|Am",
-                "V – I|G|C",
-                "i – VII|Cm|Bb",
-                "i – iv|Cm|Fm",
-                "i – VI|Cm|Ab",
-                "V – i|G|Cm"
-            ],
-            "2: Tre accordi": [
-                "I – IV – V|C|F|G",
-                "I – V – vi|C|G|Am",
-                "I – vi – IV|C|Am|F",
-                "I – IV – I|C|F|C",
-                "i – VII – VI|Cm|Bb|Ab",
-                "i – iv – V|Cm|Fm|G",
-                "i – VI – VII|Cm|Ab|Bb",
-                "i – iv – i|Cm|Fm|Cm"
-            ],
-            "3: Quattro accordi": [
-                "I – V – vi – IV|C|G|Am|F",
-                "I – vi – IV – V|C|Am|F|G",
-                "I – IV – V – I|C|F|G|C",
-                "vi – IV – I – V|Am|F|C|G",
-                "i – VI – III – VII|Cm|Ab|Eb|Bb",
-                "i – iv – VII – III|Cm|Fm|Bb|Eb",
-                "i – VII – VI – V|Cm|Bb|Ab|G",
-                "i – iv – i – V|Cm|Fm|Cm|G"
-            ]
-        },
-        "Classical": {
-            "1: Cadences": [
-                "Authentic V–I|G|C",
-                "Plagal IV–I|F|C",
-                "Deceptive V–vi|G|Am",
-                "Half Cadence ii–V|Dm|G"
-            ],
-            "2: Diatonic Major": [
-                "I – IV – V – I|C|F|G|C",
-                "I – ii – V – I|C|Dm|G|C",
-                "Pachelbel I–V–vi–IV|C|G|Am|F",
-                "Circle vi–ii–V–I|Am|Dm|G|C"
-            ],
-            "3: Minor & Baroque": [
-                "Minor i – iv – V – i|Cm|Fm|G|Cm",
-                "Lament i – VII – VI – V|Cm|Bb|Ab|G",
-                "Folia i – V – VII – III|Cm|G|Bb|Eb",
-                "Romanesca I–V–vi–iii|C|G|Am|Em"
-            ]
-        },
-        "Jazz": {
-            "1: ii–V–I": [
-                "iim7 - V7 - Imaj7|Dm7|G7|Cmaj7",
-                "iiø7 - V7 - im7|Dm7b5|G7|Cm7",
-                "Imaj7 - vim7 - iim7 - V7|Cmaj7|Am7|Dm7|G7",
-                "im7 - ivm7 - VII7 - IIImaj7|Cm7|Fm7|Bb7|Ebmaj7"
-            ],
-            "2: Extensions": [
-                "iim9 - V13 - Imaj9|Dm9|G13|Cmaj9",
-                "iiø7 - V7alt - im9|Dm7b5|G7alt|Cm9",
-                "Imaj9 - VI7alt - iim9 - V13|Cmaj9|A7alt|Dm9|G13",
-                "im9 - bVImaj9 - iiø7 - V7alt|Cm9|Abmaj9|Dm7b5|G7alt"
-            ],
-            "3: Advanced": [
-                "iim7 - subV7 - Imaj7|Dm7|Db7|Cmaj7",
-                "V7/ii - iim7 - V7 - Imaj7|A7|Dm7|G7|Cmaj7",
-                "Imaj7 - bIII7 - bVImaj7 - subV7|Cmaj7|Eb7|Abmaj7|Db7"
-            ]
-        },
-        "Pop": {
-            "1: Three-Chord": [
-                "I – IV – V|C|F|G",
-                "I – V – IV|C|G|F",
-                "i – VI – VII|Cm|Ab|Bb",
-                "I – vi – IV|C|Am|F"
-            ],
-            "2: Four-Chord": [
-                "I – V – vi – IV|C|G|Am|F",
-                "vi – IV – I – V|Am|F|C|G",
-                "I – vi – IV – V|C|Am|F|G",
-                "I – IV – vi – V|C|F|Am|G"
-            ]
-        }
-    };
-
     const PROG_STYLE_KEY = 'cv_prog_style';
     const LEVEL_KEY      = 'cv_level';
     function getProgStyle() {
@@ -624,10 +486,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (sel && sel.value && PROG_STYLES[sel.value]) return sel.value;
         const saved = localStorage.getItem(PROG_STYLE_KEY);
         return (saved && PROG_STYLES[saved]) ? saved : 'Classical';
-    }
-    function getProgPool(style, level) {
-        const lessons = PROG_STYLES[style] || PROG_STYLES['Classical'];
-        return lessons[level] || lessons[Object.keys(lessons)[0]];
     }
 
     // ── Familiarity map (local, no login needed) ────────────────────────────
@@ -1132,57 +990,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         handleReactiveRegen();
     });
     
-    document.getElementById("adaptive_mode_menu")?.addEventListener("change", (e) => {
-        handleReactiveRegen();
+    // Smart Practice: the menu, the badge and the engine read one saved
+    // setting. (The menu used to say ON while the engine checked a flag that
+    // nothing ever wrote, so it never chose a single question.)
+    const adaptiveMenu = document.getElementById("adaptive_mode_menu");
+    function syncSmartPractice() {
+        const on = !!window.adaptiveEngine && window.adaptiveEngine.isEnabled;
+        if (adaptiveMenu) adaptiveMenu.value = on ? "on" : "off";
         const smartBadge = document.getElementById("smart_badge");
-        if (smartBadge) {
-            smartBadge.style.display = e.target.value === "on" ? "inline-block" : "none";
-        }
+        if (smartBadge) smartBadge.style.display = on ? "inline-block" : "none";
+    }
+    syncSmartPractice();
+    adaptiveMenu?.addEventListener("change", (e) => {
+        if (window.adaptiveEngine) window.adaptiveEngine.isEnabled = e.target.value === "on";
+        syncSmartPractice();
+        handleReactiveRegen();
     });
 
-    // ── Chord transposer ────────────────────────────────────
-    // Old semitone-only transposition, kept solely as a fallback for the rare
-    // root that interval spelling would render as a double accidental.
-    function transposeChordBySemitones(chordStr, targetRoot) {
-        const sharpRoots = ['G','D','A','E','B','F#','C#'];
-        const chromaticSharp = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-        const chromaticFlat  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-        const chromatic = sharpRoots.includes(targetRoot) ? chromaticSharp : chromaticFlat;
-        const match = chordStr.match(/^([A-G][b#]?)(.*)/);
-        if (!match) return chordStr;
-        let idxOrig = chromaticFlat.indexOf(match[1]);
-        if (idxOrig === -1) idxOrig = chromaticSharp.indexOf(match[1]);
-        let targetIdx = chromaticFlat.indexOf(targetRoot);
-        if (targetIdx === -1) targetIdx = chromaticSharp.indexOf(targetRoot);
-        return chromatic[(idxOrig + targetIdx + 12) % 12] + match[2];
-    }
-
-    // Templates are written in C (major) or C minor. Transpose each chord root
-    // by INTERVAL — same letter distance and same semitone distance from the
-    // tonic — so every root is spelled the way the key demands.
-    //
-    // The semitone-only version chose one sharp-or-flat alphabet from the
-    // tonic alone, so it wrote the VI of D minor as A# (it is Bb: D minor has
-    // a flat, even though D major has sharps) and the VI of Eb minor as B (it
-    // is Cb). Interval spelling cannot make that mistake: a minor sixth above
-    // any tonic lands on the letter a sixth above it, whatever the key.
-    const TPL_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
-    function transposeChord(chordStr, targetRoot) {
-        const match = chordStr.match(/^([A-G])([b#]?)(.*)$/);
-        const me = window.musicEngine;
-        if (!match || !me) return transposeChordBySemitones(chordStr, targetRoot);
-        const [, letter, acc, typeStr] = match;
-        const letterOffset = me.stepMap[letter];                       // letters above C
-        const semis = (TPL_PC[letter] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0) + 12) % 12;
-        const root = me.spellNoteDiatonic(targetRoot, semis, letterOffset).name;
-        // Only reachable in keys no template is written for (e.g. V/iii in F#
-        // would be E#). A double accidental or E#/B#/Fb as a chord ROOT reads
-        // as an error to anyone, so use the plain enharmonic there instead.
-        if (/##|bb/.test(root) || ['E#', 'B#', 'Fb'].includes(root)) {
-            return transposeChordBySemitones(chordStr, targetRoot);
-        }
-        return me._normalizeRoot(root, typeStr) + typeStr;
-    }
 
     // ── REVEAL button ───────────────────────────────────────
     document.getElementById('reveal_btn')?.addEventListener('click', () => {
@@ -1232,6 +1056,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 sessionTotal++;
                 const correct = (o === window.correctAnswerText);
+                const meta = window.currentChallengeMeta || null;
                 recordFam(window._famCat, window._famKey, correct);
 
                 if (window.dbClient && window.dbClient.isReady) {
@@ -1241,8 +1066,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                         // quindi il FK su cv.sessions.id fallirebbe silenziosamente se passato qui.
                         challenge_index: sessionTotal,
                         chord_type: window.realProgressionLabel || window.currentSymbol,
-                        chord_root: window.currentKeyContext ? window.currentKeyContext.root : (window.currentSymbol ? window.currentSymbol.substring(0, window.currentSymbol.length - (window.currentSymbol.match(/m|7|dim|aug|sus|M.*/) || [''])[0].length) : 'C'),
-                        chord_quality: window.currentSymbol && window.currentSymbol.match(/m|7|dim|aug|sus|M.*/) ? window.currentSymbol.match(/m|7|dim|aug|sus|M.*/)[0] : 'triad',
+                        // From the question itself. These were parsed back out of the
+                        // symbol with a regex that read maj7, m7 and m7b5 all as "m"
+                        // and the root of Cmaj7 as "Cmaj".
+                        chord_root: meta ? meta.root : null,
+                        chord_quality: meta && meta.mode === 'single' ? CVContent.qualityKey(meta.quality) : 'progression',
                         key_context: window.currentKeyContext ? window.currentKeyContext.root : null,
                         roman_numeral: window.realProgressionLabel,
                         progression_sequence: window.currentProgression || [],
@@ -1254,10 +1082,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                         reaction_time_ms: reactionTime
                     };
                     window.dbClient.saveChallenge(payload);
-                    if (window.adaptiveEngine) {
-                        window.adaptiveEngine.updateWeakSpots(window.dbClient.getUserId(), payload, correct);
-                    }
                 }
+                // Smart Practice keeps its schedule on the device, so it learns
+                // from every answer, online or not.
+                if (window.adaptiveEngine && meta) window.adaptiveEngine.recordResult(meta, o, correct);
                 
                 currentRevealUsed = false;
                 currentSoloUsed = false;
@@ -1378,11 +1206,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // --- ADAPTIVE OVERRIDES ---
         let currentRoot = pickedKey.root;
-        let overrides = null;
-        if (window.adaptiveEngine && document.getElementById("adaptive_mode_menu")?.value === "on") {
-            const userId = window.dbClient?.getUserId();
-            if (userId) overrides = await window.adaptiveEngine.selectNextChallengeOverrides(userId, level, isProgression ? "progression" : "single");
-        }
         // Smart Practice may want to drill a root the student is weak on, but
         // the key contract wins: an explicit Tonalità pick must be honoured,
         // and on the guitar track every key has to stay playable on the
@@ -1390,6 +1213,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         const keyIsPinned = (document.getElementById("key_select")?.value || "auto") !== "auto"
             || isGuitarSingleContext()
             || (isProgression && getProgStyle() === GUITAR_PROG_STYLE);
+        // The engine is told exactly what this level may ask, so it can only
+        // force something that belongs here.
+        let overrides = null;
+        if (window.adaptiveEngine && window.adaptiveEngine.isEnabled) {
+            overrides = window.adaptiveEngine.selectNextChallengeOverrides(isProgression
+                ? { mode: 'progression', progressions: getProgPool(getProgStyle(), level).map(CVContent.templateLabel),
+                    roots: ROOTS, rootPinned: keyIsPinned }
+                : { mode: 'single', qualities: CVContent.qualitiesOf(LEVEL_POOLS_SINGLE[level] || LEVEL_POOLS_SINGLE["1: Basic Triads"]),
+                    roots: ROOTS, rootPinned: keyIsPinned });
+        }
         if (overrides && overrides.forceRoot && !keyIsPinned) currentRoot = overrides.forceRoot;
 
         if (isProgression) {
@@ -1403,12 +1236,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
             let targetItem = null;
             if (overrides && overrides.forceProgression) {
-                 const match = pool.find(p => p.startsWith(overrides.forceProgression));
+                 const match = pool.find(p => CVContent.templateLabel(p) === overrides.forceProgression);
                  if (match) targetItem = match;
             }
             let item = targetItem || pool[Math.floor(Math.random() * pool.length)];
             let parts = item.split("|");
             const isMinorProg = isMinorTemplate(item);
+            const keyId = currentRoot; // before the minor respelling: what Smart Practice may force back
             // Db, Gb and Ab minor are theoretical or near-theoretical keys (8,
             // 9 and 7 flats): Db minor needs an Fb for its own third. Standard
             // practice writes them as C#, F# and G# minor. Respell the tonic
@@ -1422,6 +1256,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             window.realProgressionLabel = parts[0].split("\n")[0] + " in " + currentRoot;
             window._famCat = 'prog';
             window._famKey = parts[0];
+            // What this question is about, recorded with the answer. Taken from
+            // the question itself, never parsed back from the chord symbol.
+            window.currentChallengeMeta = { mode: 'progression', progression: parts[0], root: currentRoot, key: keyId };
 
             // Key context for the key signature (isMinorProg computed above).
             window.currentKeyContext = { root: currentRoot, isMajor: !isMinorProg };
@@ -1432,7 +1269,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             let safePool  = pool.filter(p => {
                 let pparts = p.split("|");
                 return p !== item && (pparts.length - 1 === targetLength);
-            });
+            }).sort(() => Math.random() - 0.5); // not always the same three when there are more
             // Distractors must be transposed to the SAME key as the question —
             // using a different root would make the odd one out obvious.
             safePool.forEach(p => {
@@ -1483,26 +1320,20 @@ document.addEventListener("DOMContentLoaded", async () => {
             window.currentProgression = null;
             window.currentKeyContext = null;  // Single chord: no key signature
             let pool = LEVEL_POOLS_SINGLE[level] || LEVEL_POOLS_SINGLE["1: Basic Triads"];
-            let targetItem = null;
-            if (overrides && overrides.forceQuality) {
-                 const match = pool.find(p => p.includes(overrides.forceQuality));
-                 if (match) targetItem = match;
-            }
-            let sym  = targetItem || pool[Math.floor(Math.random() * pool.length)];
-            let match = sym.match(/^([A-G][b#]?)(.*)/);
-            let qual  = match ? match[2] : "";
+            // Answers first, then the right one at random among them: see
+            // pickQualityOptions in content.js for why that keeps it fair.
+            const forced = overrides && typeof overrides.forceQuality === 'string' ? overrides.forceQuality : null;
+            const pick = CVContent.pickQualityOptions(CVContent.qualitiesOf(pool), { forced });
+            let qual  = pick.target;
             let targetChord = currentRoot + qual;
             window.currentSymbol = targetChord;
             document.getElementById("combo_label")?.innerText;
             window.realProgressionLabel = targetChord;
             window._famCat = 'chord';
             window._famKey = qual || 'M';
+            window.currentChallengeMeta = { mode: 'single', quality: qual, root: currentRoot };
 
-            let wrongQuals = [];
-            pool.forEach(p => {
-                let pm = p.match(/^([A-G][b#]?)(.*)/);
-                if (pm && pm[2] !== qual && !wrongQuals.includes(pm[2])) wrongQuals.push(pm[2]);
-            });
+            const wrongQuals = pick.options.filter(q => q !== qual);
             // Same root on every button: the question is the quality, not the note.
             createAnswers(targetChord, wrongQuals.map(q => currentRoot + q));
             // Pre-generate voicing so SOLO buttons appear immediately
