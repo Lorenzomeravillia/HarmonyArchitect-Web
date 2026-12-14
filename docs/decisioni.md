@@ -28,7 +28,10 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 
 ## 2026-12-14 · Sirena: bozze della tappa 1
 
-- Pagina privata da provare sul telefono: https://claude.ai/artifact/NTbmRnW4N8tZ1VrgV6LFvu
+- Pagina privata da provare: https://claude.ai/artifact/NTbmRnW4N8tZ1VrgV6LFvu (su iPhone gli artefatti non si aprono).
+- Per l'iPhone la stessa pagina sta sul ramo di prova `bozze-sirena`, all'indirizzo `/bozze` dell'anteprima di Vercel.
+  Le anteprime sono protette dall'accesso a Vercel: si aprono con un link di condivisione che dura 23 ore e va rigenerato.
+  Il ramo è usa e getta e non va unito a `main`.
 - Tre idee di schermata iniziale: **Sessione** (l'app propone 8 minuti in 3 passi), **Percorso** (tappe a stelle
   che si aprono una dopo l'altra), **Palestra** (elenco compatto, un tocco per partire).
 - Partita finta con due versioni del buio: sparisce solo la cometa; sparisce anche il percorso.
