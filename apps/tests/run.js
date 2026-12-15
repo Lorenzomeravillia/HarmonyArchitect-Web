@@ -183,6 +183,89 @@ section('Canzoniere: lettura di ABC e MIDI');
     JSON.stringify([mn.map((e) => e[0]).join(' '), mn.slice(0, 3).map((e) => e[2]), ms.meter, ms.bpm]));
 }
 
+// ---------------------------------------------------------------- Sirena: la misura dei tratti
+// Una voce sintetica canta un tratto con scarti noti (in cents) su ogni nota; la lettura passa dal lettore vero
+// della voce e dalla misura di apps/sirena/tratti.js. Quello che l'app dirà a fine tratto deve seguire quello
+// che è stato cantato: cambiando l'intonazione di una nota, cambia il numero riportato su quella nota.
+section('Sirena: la misura nota per nota dei tratti');
+{
+  const sandbox = { window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(APPS, 'sirena', 'tratti.js'), 'utf8'), sandbox);
+  const T = sandbox.window.Tratti;
+  // Canta `notes` (semitoni dalla casa) con gli scarti `cents`; una nota con scarto null resta in silenzio.
+  // La voce sintetica ha le sue piccole irregolarità, quindi quello che canta davvero non è esattamente lo scarto
+  // chiesto: `truth` è lo scarto vero di ogni nota, letto dalla frequenza generata nella stessa finestra di misura.
+  const sing = (casa, notes, cents, nd, tol, voice = {}) => {
+    const feed = reader(SIRENA), LEAD = 0.1, samples = [];
+    const sig = phrase(Object.assign({ notes: notes.map((v, k) => [casa + v + (cents[k] || 0) / 100, nd, k > 0 && cents[k] != null && cents[k - 1] != null ? 1 : 0]), lead: LEAD, vib: 35, seed: 11 }, voice));
+    const mute = notes.map((v, k) => cents[k] == null), heardTruth = notes.map(() => []);
+    for (let s = 0; s + WIN <= sig.x.length; s += HOP) {
+      const now = (s + WIN) / SR, u = now - LEAD, k = Math.floor(u / nd);
+      const x = mute[k] ? new Float32Array(WIN) : sig.x.subarray(s, s + WIN);
+      const m = feed(x, now);
+      if (u < 0 || u >= notes.length * nd) continue;
+      const q = T.sample(notes, nd, u, Number.isNaN(m) ? NaN : m - casa, tol);
+      samples.push(q);
+      if (q.settled && !mute[k]) { // la nota vera in questo fotogramma: la media sulla finestra che il lettore ha ascoltato
+        let sum = 0, n = 0;
+        for (let i = s; i < s + WIN; i += 16) if (!Number.isNaN(sig.truth[i])) { sum += midi(sig.truth[i]); n++; }
+        if (n) heardTruth[k].push((sum / n - casa - notes[k]) * 100);
+      }
+    }
+    const r = T.stats(notes, samples, tol);
+    r.truth = heardTruth.map((d) => (d.length ? Math.round(d.sort((a, b) => a - b)[d.length >> 1]) : null));
+    return r;
+  };
+  const near = (per, want, d) => per.every((c, k) => (want[k] == null ? c == null : c != null && Math.abs(c - want[k]) <= d));
+  const show = (r) => r.per.join(' ') + ' (cantato ' + r.truth.join(' ') + ')';
+  const MEL = [0, 2, 4, 2, 0], NAMES = ['do', 're', 'mi', 're', 'do'], FERMA = { jit: 0.001 }; // voce molto regolare: canta proprio lo scarto chiesto
+
+  const tuned = sing(55, MEL, [0, 0, 0, 0, 0], 1.2, 40, FERMA);
+  check('voce intonata: ogni nota entro 5 cents da zero, almeno il 95% nella scia', near(tuned.per, [0, 0, 0, 0, 0], 5) && tuned.pct >= 95,
+    `${show(tuned)} · ${tuned.pct}%`);
+
+  // la stessa melodia, con il mi cantato a tre altezze diverse: il numero riportato le segue
+  const trials = [-34, -8, 27].map((c) => sing(55, MEL, [5, -6, c, 8, -4], 1.2, 30, FERMA));
+  check('il mi cantato a −34, −8 e +27 cents viene riportato a −34, −8 e +27 (±5)',
+    trials.every((r, i) => near(r.per, [5, -6, [-34, -8, 27][i], 8, -4], 5)), trials.map(show).join(' | '));
+  check('le tre prove danno tre numeri diversi sul mi', new Set(trials.map((r) => r.per[2])).size === 3, trials.map((r) => r.per[2]).join(' '));
+  const said = trials.map((r) => T.describe(r, NAMES));
+  check('la frase dice «calante» solo quando il mi è fuori tolleranza verso il basso',
+    /Sul mi eri calante di 3\d cents\./.test(said[0]) && /Tutte le note dentro la tolleranza\./.test(said[1]) && /Tutte le note dentro/.test(said[2]), said.join(' | '));
+  const sharp = sing(55, MEL, [0, 0, 0, 46, 0], 1.2, 30, FERMA);
+  check('una nota crescente viene detta «crescente», con il suo numero', /Sul re eri crescente di 4\d cents\./.test(T.describe(sharp, NAMES)), T.describe(sharp, NAMES));
+  const other = sing(55, MEL, [0, 0, -400, 0, 0], 1.2, 30, FERMA); // sul mi resta sul do: non è "calante", è un'altra nota
+  check('una nota sbagliata di molto viene detta in semitoni, non in cents', /Sul mi eri circa 4 semitoni sotto: è un’altra nota\./.test(T.describe(other, NAMES)), T.describe(other, NAMES));
+
+  // voci con le loro irregolarità (l'altezza oscilla da sola di decine di cents, più di una voce vera): la misura
+  // segue quello che è stato cantato davvero, nota per nota. Lo scarto più grande visto è di 9 cents.
+  const voices = [['basso', 43, { vowel: 'o' }], ['voce di donna', 60, { vowel: 'a' }], ['bambina', 67, { vowel: 'u', fk: 1.25 }],
+    ['note brevi', 55, {}, 1.0], ['note lunghe', 55, {}, 1.4], ['voce ruvida', 50, { fry: 0.35 }], ['in una stanza con eco', 57, { echo: 0.5 }]];
+  const want = [-22, 12, 31, -9, 18];
+  const vr = voices.map(([, casa, v, nd]) => sing(casa, [0, 4, 7, 4, 0], want, nd || 1.2, 50, v));
+  check('voci gravi, acute, ruvide, con eco, note da 1 a 1,4 secondi: la misura sta entro 10 cents da quello che è stato cantato',
+    vr.every((r) => near(r.per, r.truth, 10)), vr.map((r, i) => voices[i][0] + ': ' + show(r)).join(' | '));
+
+  const hole = sing(55, MEL, [0, 0, null, 0, 0], 1.2, 40);
+  check('una nota non cantata resta senza misura e la frase lo dice', hole.per[2] == null && hole.per[1] != null && hole.per[3] != null
+    && /Non ho sentito: mi\./.test(T.describe(hole, NAMES)), JSON.stringify(hole.per) + ' ' + T.describe(hole, NAMES));
+  const mute = T.stats(MEL, MEL.map((v, k) => T.sample(MEL, 1.2, k * 1.2 + 0.6, NaN, 40)), 40);
+  check('nessuna voce: nessuna misura inventata', mute.per.every((c) => c == null) && mute.pct === 0 && /Non ho sentito la voce/.test(T.describe(mute, NAMES)));
+
+  const log = [{ per: { 0: 3, 4: -31, 7: 12 } }, { per: { 0: -4, 4: -38, 7: 9 } }, { per: { 0: 2, 2: 44 } }];
+  const weak = T.weakNote(log);
+  check('la nota debole è quella più lontana in almeno due partite (qui il mi, calante)', weak && weak.v === 4 && weak.c < -30, JSON.stringify(weak));
+  check('la sessione lavora sulla nota debole; senza, sceglie tre disegni del livello', T.sessionPats('base', 4, 0).every((p) => p.includes(4))
+    && T.sessionPats('base', null, 3).length === 3 && T.sessionPats('medio', null, 0)[0].length === 5);
+  const st = T.stretchesFor([[0, 2, 4], [0, 4, 7]]);
+  check('ogni disegno si canta prima in vista e poi al buio; l’ultimo al buio totale', st.map((x) => x.dark).join('') === '0102' && st[0].notes === st[1].notes);
+  const day = 864e5, wk = T.weeks([{ at: 100 * day, acc: 0.8 }, { at: 99 * day, acc: 0.6 }, { at: 92 * day, acc: 0.5 }, { at: 50 * day, acc: 1 }], 100 * day + 1, 4);
+  check('progressi: media per settimana, la più recente per ultima', wk.length === 4 && wk[3].pct === 70 && wk[3].n === 2 && wk[2].pct === 50 && wk[0].pct == null,
+    JSON.stringify(wk));
+  check('percorso: dieci tappe, ognuna con tratti, un esercizio o un brano', T.PERCORSO.length === 10 && T.PERCORSO.every((p) => p.name && p.text && (p.pats || p.ex || p.song)));
+}
+
 // ---------------------------------------------------------------- elenco delle versioni
 section('Elenco delle versioni');
 {

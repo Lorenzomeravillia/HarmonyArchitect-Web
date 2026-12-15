@@ -29,18 +29,19 @@ function serve() {
 module.exports = async function browserTests({ chromium }, check) {
   const server = await serve(), base = 'http://127.0.0.1:' + server.address().port;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voci-'));
-  // un Sol3 tenuto a lungo, e una bambina che parte dal Sol4, sale e scende
-  const steady = path.join(dir, 'sol3.wav'), child = path.join(dir, 'bambina.wav');
-  fs.writeFileSync(steady, wav(phrase({ notes: [[55, 28]], vib: 25, seed: 3 }).x));
+  // un Sol3 tenuto a lungo, lo stesso Sol3 calante di 34 cents, e una bambina che parte dal Sol4, sale e scende
+  const steady = path.join(dir, 'sol3.wav'), flat = path.join(dir, 'sol3-calante.wav'), child = path.join(dir, 'bambina.wav');
+  fs.writeFileSync(steady, wav(phrase({ notes: [[55, 60]], vib: 25, seed: 3 }).x));
+  fs.writeFileSync(flat, wav(phrase({ notes: [[54.66, 40]], vib: 25, seed: 3 }).x));
   fs.writeFileSync(child, wav(phrase({ notes: [[67, 1.6], [69, 0.9], [71, 0.9], [74, 0.9], [67, 0.8], [65, 0.9], [63, 0.9], [67, 0.8], [69, 0.8], [77, 1.1], [61, 1.1], [67, 2.5]],
     vowel: 'u', fk: 1.25, vib: 30, seed: 9 }).x, { silence: 3.8 }));
   const launch = (file) => chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + file] });
   const errors = [];
-  const open = async (browser, url, init) => {
+  const open = async (browser, url, init, arg) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     page.on('pageerror', (e) => errors.push(url + ': ' + e.message));
-    if (init) await page.addInitScript(init);
+    if (init) await page.addInitScript(init, arg);
     await page.goto(base + url);
     await page.waitForTimeout(500);
     return page;
@@ -49,64 +50,119 @@ module.exports = async function browserTests({ chromium }, check) {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
+  // Sirena con la casa già scelta (Sol3) e il livello dato: si entra dritti nel menu.
+  const known = ([level]) => {
+    localStorage.setItem('sirena.settings.v2', JSON.stringify({ level, wavesV2: true }));
+    localStorage.setItem('sirena.center.v1', '55');
+  };
+  const turn = (page, text, ms) => page.waitForFunction((t) => document.getElementById('turn').textContent === t, text, { timeout: ms });
 
-  let browser = await launch(steady);
-  try {
-    // Rullo: legge la nota, rilascia l'audio in background, riparte
-    let page = await open(browser, '/rullo');
-    await page.click('#play');
-    await page.waitForTimeout(2500);
-    const note = await page.textContent('#hudNote');
-    check('Rullo: legge il Sol3 cantato dal microfono finto', note === 'Sol3', 'ha letto: ' + note);
-    await hide(page, true);
-    await page.waitForTimeout(2800);
-    const released = await page.evaluate(() => window.Voce.ctx === null && !window.Voce.micReady);
-    check('Rullo: dopo 2,5 secondi in background rilascia audio e microfono', released && (await page.textContent('#playLbl')) === 'Avvia');
-    await hide(page, false);
-    await page.click('#play');
-    await page.waitForTimeout(1800);
-    check('Rullo: al ritorno riparte e legge di nuovo', (await page.textContent('#hudNote')) === 'Sol3');
-    await page.close();
+  // Ogni gruppo ha il suo browser (e la sua voce): girano insieme, i risultati escono nell'ordine scritto qui.
+  const groups = [
+    [steady, async (browser, check) => {
+      // Rullo: legge la nota, rilascia l'audio in background, riparte
+      let page = await open(browser, '/rullo');
+      await page.click('#play');
+      await page.waitForTimeout(2500);
+      const note = await page.textContent('#hudNote');
+      check('Rullo: legge il Sol3 cantato dal microfono finto', note === 'Sol3', 'ha letto: ' + note);
+      await hide(page, true);
+      await page.waitForTimeout(2800);
+      const released = await page.evaluate(() => window.Voce.ctx === null && !window.Voce.micReady);
+      check('Rullo: dopo 2,5 secondi in background rilascia audio e microfono', released && (await page.textContent('#playLbl')) === 'Avvia');
+      await hide(page, false);
+      await page.click('#play');
+      await page.waitForTimeout(1800);
+      check('Rullo: al ritorno riparte e legge di nuovo', (await page.textContent('#hudNote')) === 'Sol3');
+      await page.close();
 
-    // Sirena: prima apertura, calibrazione, un esercizio, Esplora, lo Studio di un brano
-    page = await open(browser, '/sirena');
-    check('Sirena: alla prima apertura chiede il livello', await page.isVisible('#levelPanel'));
-    await page.click('.pick[data-level="medio"]');
-    const order = await page.$$eval('.ex b', (bs) => bs.map((b) => b.textContent).join(', '));
-    check('Sirena: menu nell’ordine Esplora, Gradini, Onde, Sirena, Tempesta', order === 'Esplora, Gradini, Onde, Sirena, Tempesta', order);
-    await page.click('button[data-ex="gradini"][data-mode="allena"]');
-    await page.waitForSelector('#hud:not([hidden])', { timeout: 15000 });
-    check('Sirena: la calibrazione riconosce la nota tenuta e parte l’esercizio', (await page.textContent('#scoreLabel')) === 'allenamento');
-    await page.click('#pauseBtn');
-    await page.click('#quit');
-    await page.click('button[data-ex="esplora"]');
-    await page.waitForTimeout(600);
-    if (await page.isVisible('#skipCalib')) await page.click('#skipCalib');
-    await page.waitForSelector('#exploreBar:not([hidden])', { timeout: 15000 });
-    check('Sirena: Esplora parte con i sei intervalli da scoprire', (await page.$$eval('#exploreBar span', (s) => s.length)) === 6);
-    await page.click('#exploreEnd');
-    await page.click('#toMenu');
-    await page.click('#openBook');
-    await page.click('[data-song="bella-ciao"]');
-    await page.click('#songStudio');
-    await page.waitForSelector('#hud:not([hidden])', { timeout: 8000 });
-    check('Sirena: lo Studio di Bella ciao parte', (await page.textContent('#scoreLabel')) === 'studio');
-    await page.close();
-  } finally { await browser.close(); }
-
-  browser = await launch(child);
-  try {
-    // Canta con Lu: la tappa dei regali con la voce di bambina
-    const page = await open(browser, '/bimbi');
-    check('Canta con Lu: «Gioca» propone la tappa dei regali', (await page.textContent('#playNextTitle')) === 'I regali di Lu');
-    await page.click('#playNext');
-    await page.waitForSelector('#reward:not([hidden])', { timeout: 40000 });
-    const stars = await page.$$eval('#rewardStars span', (ss) => ss.filter((s) => !s.classList.contains('off')).length);
-    const range = await page.evaluate(() => JSON.parse(localStorage.getItem('lu.settings.v1')).range);
-    check('Canta con Lu: la voce apre i regali e prende almeno due stelle', stars >= 2, 'stelle: ' + stars);
-    check('Canta con Lu: la zona comoda della voce viene misurata', !!range && range.lo >= 58 && range.hi <= 80 && range.hi - range.lo >= 5, JSON.stringify(range));
-    await page.close();
-  } finally { await browser.close(); }
+      // Sirena: prima apertura, le tre sezioni, la casa, un esercizio, Esplora, lo Studio di un brano
+      page = await open(browser, '/sirena');
+      check('Sirena: alla prima apertura chiede il livello', await page.isVisible('#levelPanel'));
+      await page.click('.pick[data-level="medio"]');
+      const tabs = await page.$$eval('#tabs button', (bs) => bs.map((b) => b.textContent.trim()).join(', '));
+      check('Sirena: il menu ha le tre sezioni Sessione, Percorso, Palestra', tabs === 'Sessione, Percorso, Palestra', tabs);
+      check('Sirena: si apre sulla sessione di oggi, in tre passi', (await page.isVisible('#sesStart')) && (await page.$$eval('#sesSteps li', (l) => l.length)) === 3);
+      await page.click('#tab-palestra');
+      const order = await page.$$eval('.exrow b', (bs) => bs.map((b) => b.textContent).join(', '));
+      check('Sirena: in Palestra l’ordine è Esplora, Gradini, Onde, Sirena, Tempesta', order === 'Esplora, Gradini, Onde, Sirena, Tempesta', order);
+      await page.click('.exrow[data-ex="gradini"]');
+      await page.waitForSelector('#hud:not([hidden])', { timeout: 15000 });
+      const casa = await page.evaluate(() => localStorage.getItem('sirena.center.v1'));
+      check('Sirena: la prima volta riconosce la nota tenuta come casa e parte l’esercizio', (await page.textContent('#scoreLabel')) === 'allenamento' && casa === '55', 'casa: ' + casa);
+      await page.click('#pauseBtn');
+      await page.click('#quit');
+      await page.click('.exrow[data-ex="esplora"]');
+      await page.waitForSelector('#exploreBar:not([hidden])', { timeout: 6000 });
+      check('Sirena: con la casa già scelta Esplora parte con un tocco, con i sei intervalli da scoprire', (await page.$$eval('#exploreBar span', (s) => s.length)) === 6);
+      await page.click('#exploreEnd');
+      await page.click('#toMenu');
+      await page.click('#openBook');
+      await page.click('[data-song="bella-ciao"]');
+      await page.click('#songStudio');
+      await page.waitForSelector('#hud:not([hidden])', { timeout: 8000 });
+      check('Sirena: lo Studio di Bella ciao parte', (await page.textContent('#scoreLabel')) === 'studio');
+      await page.close();
+    }],
+    [steady, async (browser, check) => {
+      // Sirena, prima tappa del percorso con una voce intonata: quattro tratti, due al buio, poi la tappa si apre
+      const page = await open(browser, '/sirena', known, ['medio']);
+      await page.click('#tab-percorso');
+      await page.click('.node[data-node="0"]');
+      await page.click('#nodeGo');
+      await turn(page, 'Ascolta', 8000);
+      await turn(page, 'Tocca a te', 15000);
+      await turn(page, 'Al buio', 25000);
+      check('Sirena, tratti: dopo il tratto in vista arriva lo stesso tratto al buio', true);
+      await page.waitForSelector('#reveal:not([hidden])', { timeout: 20000 });
+      const first = await page.textContent('#revText');
+      check('Sirena, tratti: una voce intonata al buio risulta dentro la tolleranza', /Tutte le note dentro la tolleranza/.test(first) && parseInt(first, 10) >= 75, first);
+      await page.click('#revNext');
+      await turn(page, 'Buio totale', 40000);
+      await page.waitForSelector('#reveal:not([hidden])', { timeout: 20000 });
+      await page.click('#revNext');
+      await page.waitForSelector('#trattiPanel:not([hidden])', { timeout: 15000 });
+      const say = await page.textContent('#say'), note = await page.textContent('#flowNote'), main = await page.textContent('#trattiMain');
+      const saved = await page.evaluate(() => ({ path: JSON.parse(localStorage.getItem('sirena.settings.v2')).path, h: JSON.parse(localStorage.getItem('sirena.history.v2'))[0] }));
+      const cents = parseInt(String(saved.h && saved.h.notes).replace('−', '-').replace(/^\D+/, ''), 10);
+      check('Sirena, tratti: a fine tappa la nota di casa risulta centrata (entro 10 cents)', Math.abs(cents) <= 10 && !/tendi a/.test(say), `${say} · ${saved.h && saved.h.notes}`);
+      check('Sirena, percorso: con più del 60% nella scia la tappa è superata e si passa alla successiva',
+        saved.path === 1 && /Tappa superata/.test(note) && /Prossima tappa: Passi vicini/.test(main), `${note} · pulsante: ${main} · tappe aperte: ${saved.path}`);
+      check('Sirena, tratti: la partita finisce nello storico con le note misurate', !!saved.h && saved.h.ex === 'tratti' && saved.h.acc >= 0.6, JSON.stringify(saved.h));
+      await page.close();
+    }],
+    [flat, async (browser, check) => {
+      // La stessa tappa con la voce 34 cents sotto: la misura deve dirlo, con il numero giusto
+      const page = await open(browser, '/sirena', known, ['avanzato']);
+      await page.click('#tab-percorso');
+      await page.click('.node[data-node="0"]');
+      await page.click('#nodeGo');
+      await page.waitForSelector('#reveal:not([hidden])', { timeout: 60000 });
+      const text = await page.textContent('#revText'), m = /calante di (\d+) cents/.exec(text);
+      check('Sirena, tratti: una voce 34 cents sotto risulta calante di circa 34 cents (fra 28 e 40)', !!m && +m[1] >= 28 && +m[1] <= 40, text);
+      await page.close();
+    }],
+    [child, async (browser, check) => {
+      // Canta con Lu: la tappa dei regali con la voce di bambina
+      const page = await open(browser, '/bimbi');
+      check('Canta con Lu: «Gioca» propone la tappa dei regali', (await page.textContent('#playNextTitle')) === 'I regali di Lu');
+      await page.click('#playNext');
+      await page.waitForSelector('#reward:not([hidden])', { timeout: 40000 });
+      const stars = await page.$$eval('#rewardStars span', (ss) => ss.filter((s) => !s.classList.contains('off')).length);
+      const range = await page.evaluate(() => JSON.parse(localStorage.getItem('lu.settings.v1')).range);
+      check('Canta con Lu: la voce apre i regali e prende almeno due stelle', stars >= 2, 'stelle: ' + stars);
+      check('Canta con Lu: la zona comoda della voce viene misurata', !!range && range.lo >= 58 && range.hi <= 80 && range.hi - range.lo >= 5, JSON.stringify(range));
+      await page.close();
+    }],
+  ];
+  const results = await Promise.all(groups.map(async ([file, job], i) => {
+    const out = [], browser = await launch(file);
+    try { await job(browser, (...a) => out.push(a)); }
+    catch (e) { out.push([`le prove nel browser del gruppo ${i + 1} arrivano in fondo`, false, String(e.message || e).split('\n')[0]]); }
+    finally { await browser.close(); }
+    return out;
+  }));
+  for (const out of results) for (const a of out) check(...a);
 
   check('nessun errore JavaScript nelle tre app', errors.length === 0, errors.join(' | '));
   server.close();

@@ -29,6 +29,7 @@
   --rose: #ff8ad8;
   --font: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -125,26 +126,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 }
 .chip svg { width: 12px; height: 12px; fill: currentColor; }
 .lead { margin: 0; color: var(--muted); }
-.continue {
-  border: 1px solid rgba(126,240,255,.5); background: rgba(126,240,255,.12);
-  border-radius: 16px; padding: 12px 16px;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
-  box-shadow: 0 0 26px rgba(126,240,255,.15);
-}
-.continue small { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
-.continue b { font-size: 18px; font-weight: 500; }
-.continue svg { width: 22px; height: 22px; fill: var(--cyan); flex: none; }
 .list { display: grid; gap: 8px; }
-.ex {
-  border: 1px solid var(--line); background: rgba(255,255,255,.04);
-  border-radius: 16px; padding: 12px 14px;
-  display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 6px 12px;
-}
-.ex svg { width: 64px; height: 30px; fill: none; stroke: var(--cyan); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(126,240,255,.6)); }
-.ex b { display: block; font-size: 18px; font-weight: 500; }
-.ex small { display: block; color: var(--muted); font-size: 13px; }
-.ex small.goal { color: rgba(126,240,255,.75); font-size: 12.5px; margin-top: 2px; }
-.ex .acts.one { grid-template-columns: 1fr; }
 /* Esplora: gli intervalli da scoprire, sotto la barra in alto; il prossimo da cercare respira appena */
 .explore-bar {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -168,8 +150,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .ver h3 small { margin-left: 6px; color: var(--muted); font-weight: 400; font-size: 13px; }
 .ver ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .ver li { margin: 3px 0; line-height: 1.35; }
-.ex .rec { font-size: 12px; color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.2; }
-.ex .acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .pick {
   border: 1px solid var(--line); background: rgba(255,255,255,.04);
   border-radius: 16px; padding: 12px 14px; text-align: left;
@@ -256,7 +236,133 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .sum dt { color: var(--muted); }
 .sum dd { margin: 0; }
 #copyOut { width: 100%; height: 110px; font: 12px ui-monospace, Menlo, monospace; background: rgba(0,0,0,.3); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .combo.pop { animation: none; } }
+/* ---- Menu: tre sezioni (Sessione, Percorso, Palestra) in un pannello di altezza fissa; scorre solo l'interno ---- */
+#menu { top: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; overflow: hidden; }
+.menu-panel { height: 640px; max-height: 100%; flex: 0 1 auto; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; padding: 16px; }
+.menu-head .title { font-size: 34px; }
+.head-right { display: flex; align-items: center; gap: 8px; }
+.icon-btn.sm { width: 38px; height: 38px; flex: none; }
+.icon-btn.sm svg { width: 19px; height: 19px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.tabs button { border: 0; background: none; height: 38px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--muted); padding: 0 2px; white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: rgba(126,240,255,.16); color: var(--ink); }
+.tabview { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: grid; gap: 10px; align-content: start; }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.hero { border: 1px solid rgba(126,240,255,.35); background: rgba(126,240,255,.06); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+.hero h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.steps .ico { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,.06); display: grid; place-items: center; }
+.steps .ico svg { width: 24px; height: 14px; fill: none; stroke: var(--cyan); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.steps b { display: block; font-weight: 500; }
+.steps small { display: block; color: var(--muted); font-size: 13px; }
+.steps time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.btn.big { height: 54px; font-size: 18px; width: 100%; }
+.hero .linkish { color: var(--muted); font-size: 13px; text-wrap: balance; }
+.week { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; background: none; text-align: left; width: 100%; }
+.week strong { font-size: 32px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
+.week span { color: var(--muted); font-size: 14px; }
+.week span b { display: block; color: var(--ink); font-weight: 500; font-size: 15px; }
+.linkrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.linkrow button { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--muted); font-size: 15px; }
+/* Percorso: stelle lungo un sentiero */
+.path { position: relative; }
+.path svg.trace { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.node { position: absolute; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; border: 0; background: none; padding: 4px; width: 136px; }
+.node .star { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); background: #0c1130; }
+.node .star svg { width: 25px; height: 25px; fill: var(--muted); }
+.node > span:not(.star) { font-size: 14px; font-weight: 500; text-align: center; text-shadow: 0 0 10px var(--night); }
+.node small { font-size: 12px; color: var(--muted); }
+.node.done .star { border-color: rgba(255,210,122,.7); }
+.node.done .star svg { fill: var(--gold); }
+.node.today .star { width: 60px; height: 60px; border-color: var(--gold); background: #363446; box-shadow: 0 0 26px rgba(255,210,122,.45); animation: pulse 1.1s ease-in-out 3; }
+.node.today .star svg { width: 30px; height: 30px; fill: var(--gold); }
+.node.today small { color: var(--night); background: var(--gold); border-radius: 9px; padding: 1px 8px; font-weight: 700; }
+.node.locked { opacity: .55; }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+/* Palestra: una riga per esercizio, un tocco per partire */
+.exrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 16px; padding: 10px 12px; width: 100%; }
+.exrow svg { width: 52px; height: 24px; fill: none; stroke: var(--cyan); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(126,240,255,.6)); }
+.exrow b { display: block; font-size: 17px; font-weight: 500; }
+.exrow small { display: block; color: var(--muted); font-size: 13px; }
+.exrow small.goal { color: rgba(126,240,255,.75); font-size: 12.5px; margin-top: 2px; }
+.exrow .rec { font-size: 12px; color: var(--gold); font-variant-numeric: tabular-nums; text-align: right; line-height: 1.2; }
+.exrow .chev { color: var(--muted); font-size: 20px; }
+/* Durante la partita: di chi è il turno, e la mappa che arriva dopo un tratto al buio */
+.turn {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px);
+  height: 36px; padding: 0 16px; border-radius: 18px; display: grid; place-items: center; white-space: nowrap;
+  background: var(--glass); border: 1px solid var(--line); font-weight: 700; font-size: 16px; pointer-events: none;
+}
+.turn.listen { color: var(--cyan); border-color: rgba(126,240,255,.5); }
+.turn.sing { color: var(--night); background: var(--gold); border-color: var(--gold); }
+.turn.dark { color: var(--ink); background: #0b0e2b; border-color: var(--muted); }
+.reveal {
+  position: fixed; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: max(10px, env(safe-area-inset-bottom, 0px)); max-width: 460px; margin: 0 auto;
+  border-radius: 18px; border: 1px solid var(--line); background: rgba(18,23,62,.94); padding: 12px; display: grid; gap: 8px;
+  animation: rise .44s cubic-bezier(.32,.72,0,1);
+}
+@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
+.reveal h3 { margin: 0; font-size: 18px; font-weight: 700; }
+.reveal p { margin: 0; color: var(--muted); font-size: 14px; }
+.map { width: 100%; height: 110px; display: block; border-radius: 12px; background: rgba(7,10,31,.55); }
+/* Fine di una partita a tratti: una frase, la mappa oppure le note, e cosa fare adesso */
+.say { margin: 0; font-size: 19px; font-weight: 500; text-wrap: balance; }
+.say b { color: var(--gold); font-weight: 700; }
+.points { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 104px; gap: 8px; align-items: center; font-size: 15px; }
+.bar .name { font-weight: 700; line-height: 1.05; }
+.bar .name small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); }
+.bar .track { position: relative; height: 18px; border-radius: 9px; background: rgba(255,255,255,.05); }
+.bar .zone { position: absolute; top: 0; bottom: 0; background: rgba(255,210,122,.13); }
+.bar .zero { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 1px; background: var(--muted); }
+.bar .fill { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; background: var(--gold); }
+.bar.out .fill { background: var(--rose); }
+.bar .val { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.bar.out .val { color: var(--rose); }
+.scale { display: grid; grid-template-columns: 44px minmax(0, 1fr) 104px; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.scale div { display: flex; justify-content: space-between; }
+/* Progressi */
+.weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.wk { display: grid; gap: 3px; justify-items: center; }
+.wk .col { width: 100%; height: 84px; border-radius: 10px; background: rgba(255,255,255,.05); display: flex; align-items: flex-end; overflow: hidden; }
+.wk .col i { display: block; width: 100%; background: rgba(126,240,255,.6); }
+.wk:last-child .col i { background: var(--gold); }
+.wk b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.wk small { font-size: 11px; color: var(--muted); text-align: center; }
+.wk small .s { display: none; }
+#progOut { width: 100%; height: 110px; font: 12px ui-monospace, Menlo, monospace; background: rgba(0,0,0,.3); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
+/* Ogni tocco si sente: il pulsante cede e torna */
+button, a.btn { touch-action: manipulation; transition: transform .38s cubic-bezier(.34,1.56,.64,1); }
+button:active, a.btn:active { transform: scale(.96); transition-duration: .09s; }
+.node:active { transform: translateX(-50%) scale(.94); }
+@media (max-height: 600px) {
+  .menu-panel { gap: 8px; padding: 12px; }
+  .menu-head .title { font-size: 28px; }
+  .tabs button { height: 34px; }
+  .hero { padding: 10px; gap: 8px; }
+  .hero h2 { font-size: 19px; }
+  .steps { gap: 6px; }
+  .steps .ico { width: 30px; height: 30px; }
+  .btn.big { height: 48px; }
+  .week strong { font-size: 26px; }
+}
+@media (max-width: 350px) {
+  .chip { padding: 6px 10px; font-size: 13px; }
+  .chip svg { display: none; }
+  .bar, .scale { grid-template-columns: 34px minmax(0, 1fr) 92px; gap: 6px; }
+  .bar .val { font-size: 12px; }
+  .exrow { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; }
+  .exrow svg { width: 44px; }
+  .wk small .l { display: none; }
+  .wk small .s { display: inline; }
+}
+@media (max-height: 430px) { /* telefono in orizzontale: il pulsante per iniziare resta in vista */
+  .hero .steps { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .combo.pop, .reveal, .node.today .star { animation: none; } button, a.btn { transition: none; } }
 </style>
 </head>
 <body>
@@ -281,29 +387,127 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   <button class="ghost" id="skipCalib" hidden></button>
 </div>
 
+<div class="turn" id="turn" hidden></div>
+<div class="reveal" id="reveal" hidden>
+  <h3 id="revTitle"></h3>
+  <canvas class="map" id="revMap" aria-label="Mappa del tratto: il percorso e la scia cantata"></canvas>
+  <p id="revText"></p>
+  <button class="btn go" id="revNext">Avanti</button>
+</div>
+
 <section class="sheet" id="menu">
-  <div class="panel">
+  <div class="panel menu-panel">
     <div class="menu-head">
       <h1 class="title">Si<span>rena</span></h1>
-      <button class="chip" id="levelChip" aria-label="Cambia livello">
-        <span id="levelChipText">Livello</span>
-        <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4z"/></svg>
-      </button>
+      <div class="head-right">
+        <button class="chip" id="levelChip" aria-label="Cambia livello">
+          <span id="levelChipText">Livello</span>
+          <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4z"/></svg>
+        </button>
+        <button class="icon-btn sm" id="openSettings" aria-label="Impostazioni">
+          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        </button>
+      </div>
     </div>
-    <p class="lead">La tua voce è la cometa. Tienila nella scia di luce e attraversa le porte. Nelle pause ascolta e respira.</p>
-    <button class="continue" id="continueBtn" hidden>
-      <span><small>Continua</small><b id="continueText"></b></span>
-      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-    </button>
-    <div class="list" id="exercises"></div>
-    <button class="book-entry" id="openBook">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg>
-      <span><b>Canzoniere</b><small>Canta brani veri, nella tonalità della tua voce</small></span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6-1.4-1.4L12.2 12 7.6 7.4z"/></svg>
-    </button>
-    <div class="row">
-      <button class="btn" id="openSettings">Impostazioni</button>
+    <nav class="tabs" role="tablist" aria-label="Sezioni" id="tabs">
+      <button role="tab" id="tab-sessione" data-tab="sessione" aria-selected="true">Sessione</button>
+      <button role="tab" id="tab-percorso" data-tab="percorso" aria-selected="false">Percorso</button>
+      <button role="tab" id="tab-palestra" data-tab="palestra" aria-selected="false">Palestra</button>
+    </nav>
+
+    <!-- Sessione: l'app propone cosa fare oggi -->
+    <div class="tabview" id="view-sessione">
+      <div class="hero">
+        <span class="eyebrow" id="sesEyebrow">Sessione di oggi</span>
+        <h2 id="sesTitle"></h2>
+        <ol class="steps" id="sesSteps"></ol>
+        <button class="btn go big" id="sesStart">Inizia</button>
+        <button class="linkish" id="casaBtn"></button>
+      </div>
+      <button class="week" id="weekBtn" aria-label="Apri i progressi">
+        <strong id="weekPct">–</strong>
+        <span><b>nella scia questa settimana</b><span id="weekSub"></span></span>
+      </button>
+      <div class="linkrow">
+        <button id="goPalestra">Palestra libera ›</button>
+        <button id="goBook">Canzoniere ›</button>
+      </div>
+    </div>
+
+    <!-- Percorso: tappe che si aprono una dopo l'altra -->
+    <div class="tabview" id="view-percorso" hidden>
+      <p class="lead" id="pathLead"></p>
+      <div class="path" id="path"></div>
+    </div>
+
+    <!-- Palestra: tutti gli esercizi, un tocco per partire -->
+    <div class="tabview" id="view-palestra" hidden>
+      <p class="lead">La tua voce è la cometa. Tienila nella scia di luce e attraversa le porte. Nelle pause ascolta e respira.</p>
+      <div class="seg" id="modeSeg">
+        <button data-v="allena">Allenati<small>prima senti tutto</small></button>
+        <button data-v="sfida">Sfida<small>solo la prima nota</small></button>
+      </div>
+      <div class="list" id="exercises"></div>
+      <button class="book-entry" id="openBook">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg>
+        <span><b>Canzoniere</b><small>Canta brani veri, nella tonalità della tua voce</small></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6-1.4-1.4L12.2 12 7.6 7.4z"/></svg>
+      </button>
       <a class="btn" href="/rullo">Rullo delle note</a>
+    </div>
+  </div>
+</section>
+
+<section class="sheet middle" id="nodePanel" hidden>
+  <div class="panel">
+    <span class="eyebrow" id="nodeEyebrow"></span>
+    <h2 class="quip" id="nodeTitle"></h2>
+    <p class="lead" id="nodeText"></p>
+    <div class="row">
+      <button class="btn" id="nodeClose">Chiudi</button>
+      <button class="btn go" id="nodeGo">Inizia</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet middle" id="trattiPanel" hidden>
+  <div class="panel">
+    <p class="say" id="say"></p>
+    <div class="points" id="points"></div>
+    <div class="seg" id="endSeg">
+      <button data-end="map" aria-pressed="true">Mappa</button>
+      <button data-end="notes" aria-pressed="false">Note</button>
+    </div>
+    <div id="endMap"><canvas class="map" id="runMap" aria-label="Mappa della partita: i tratti con la scia cantata"></canvas></div>
+    <div id="endNotes" hidden>
+      <div class="bars" id="bars"></div>
+      <div class="scale"><span></span><div><span>cala</span><span>giusta</span><span>cresce</span></div><span></span></div>
+    </div>
+    <p class="lead" id="flowNote" hidden></p>
+    <button class="btn go big" id="trattiMain"></button>
+    <div class="row">
+      <button class="btn" id="trattiSecond"></button>
+      <button class="btn" id="trattiMenu">Menu</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet middle" id="progPanel" hidden>
+  <div class="panel">
+    <h2 class="quip">Progressi</h2>
+    <div class="field">
+      <span>Nella scia, settimana per settimana</span>
+      <div class="weeks" id="progWeeks"></div>
+    </div>
+    <div class="field">
+      <span>Le tue note, nelle ultime partite a tratti</span>
+      <div class="bars" id="progBars"></div>
+      <div class="scale" id="progScale"><span></span><div><span>cala</span><span>giusta</span><span>cresce</span></div><span></span></div>
+    </div>
+    <textarea id="progOut" hidden readonly aria-label="Ultime partite, da copiare"></textarea>
+    <div class="row">
+      <button class="btn" id="progCopy">Copia per l’insegnante</button>
+      <button class="btn go" id="progClose">Chiudi</button>
     </div>
   </div>
 </section>
@@ -343,7 +547,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     </div>
     <textarea id="copyOut" hidden readonly></textarea>
     <div class="row">
-      <button class="btn" id="toMenu">Esercizi</button>
+      <button class="btn" id="toMenu">Menu</button>
       <button class="btn" id="endSecond"></button>
       <button class="btn go" id="endMain"></button>
     </div>
@@ -473,6 +677,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
         <button data-v="soft">Morbidi</button>
       </div>
     </div>
+    <div class="field">
+      <span>Nota di casa</span>
+      <button class="btn" id="casaSet">Cambia la casa</button>
+      <small>La nota comoda da cui partono tutti i percorsi: il «do» del do mobile. Si canta una volta e poi resta.</small>
+    </div>
     <div class="row">
       <button class="btn" id="settingsLevel">Cambia livello</button>
       <button class="btn go" id="closeSettings">Fatto</button>
@@ -495,6 +704,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 <script src="/shared/voce.js"></script>
 <script src="/shared/versioni.js"></script>
 <script src="/sirena/import.js"></script>
+<script src="/sirena/tratti.js"></script>
 <script>
 (() => {
   'use strict';
@@ -541,7 +751,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     { id: 'tempesta', name: 'Tempesta', desc: 'Gradini, onde e sirena, uno dopo l\u2019altro.', goal: 'Mette insieme tutto.',
       icon: 'M2 18 C8 6 12 6 16 16 H24 V8 H32 C40 8 44 28 52 24 L62 6' },
   ];
-  const MODE_NAME = { allena: 'Allenati', sfida: 'Sfida', studio: 'Studio', esplora: 'Libera' };
+  const MODE_NAME = { allena: 'Allenati', sfida: 'Sfida', studio: 'Studio', esplora: 'Libera', tratti: 'Tratti' };
 
   // ---- Canzoniere ----
   // Ogni brano ha le note assolute nella tonalità originale (come arriverebbero da un file ABC o MIDI),
@@ -596,11 +806,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   }
 
   // ---- Memoria locale ----
-  const KEYS = { settings: 'sirena.settings.v2', best: 'sirena.best.v2', history: 'sirena.history.v2', center: 'sirena.center.v1', songs: 'sirena.songs.v1' };
+  const KEYS = { settings: 'sirena.settings.v2', best: 'sirena.best.v2', history: 'sirena.history.v2', center: 'sirena.center.v1', songs: 'sirena.songs.v1', notes: 'sirena.notes.v1' };
   function load(k, fb) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch (e) { return fb; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   const old = load('sirena.settings.v1', {});
-  const settings = Object.assign({ level: null, names: 'mobile', fx: old.fx || 'full', last: null, highRuns: null, voice: null, songKeys: {}, songTempo: {}, studioVoice: true }, load(KEYS.settings, {}));
+  const settings = Object.assign({ level: null, names: 'mobile', fx: old.fx || 'full', last: null, highRuns: null, voice: null, songKeys: {}, songTempo: {}, studioVoice: true,
+    palMode: 'allena', path: 0, sessionDay: null, sessions: [], lastSong: null }, load(KEYS.settings, {}));
   const saveSettings = () => save(KEYS.settings, settings);
   let best = load(KEYS.best, {});
   // Onde e sirena sono state rifatte (e la tempesta le contiene): i loro vecchi record non si confrontano più.
@@ -611,6 +822,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     saveSettings();
   }
   let history = load(KEYS.history, []);
+  let noteLog = load(KEYS.notes, []); // scarti per nota delle ultime partite a tratti
   let lastCenter = load(KEYS.center, null);
   // brani importati: si aggiungono al canzoniere
   const validSong = (x) => x && x.id && Array.isArray(x.lines) && x.lines.length && typeof x.tonic === 'number';
@@ -622,7 +834,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   // ---- Audio ----
   // Contesto audio, microfono, rilevamento della nota, note di riferimento, voce cantata e gestione dell'iPhone
   // sono nel file condiviso dalle tre app (/shared/voce.js). Qui restano i suoni propri di Sirena.
-  const V = window.Voce;
+  const V = window.Voce, T = window.Tratti;
   const { tone, singSyl, voiceOsc } = V;
   let muteUntil = 0;
 
@@ -963,6 +1175,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     $('copyOut').hidden = true;
     $('endMain').textContent = 'Allenati';
     $('endSecond').textContent = 'Riascolta';
+    $('endSecond').hidden = false;
     $('endPanel').hidden = false;
     endChime(center);
   }
@@ -974,6 +1187,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     song = sg;
     songShift = songShiftOf(sg);
     exercise = null;
+    trattiPlan = null;
+    flow = null;
     mode = 'studio';
     beginRun();
   }
@@ -1180,6 +1395,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     $('copyOut').hidden = true;
     $('endMain').textContent = 'Ancora';
     $('endSecond').textContent = 'Prova le Onde';
+    $('endSecond').hidden = false;
     $('endPanel').hidden = false;
     endChime(center);
   }
@@ -1291,11 +1507,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   let ribbonT = 0, ribbonGt = 0;
   const calib = { anchor: NaN, since: 0, vals: [], last: -9, progress: 0 };
   let particles = [], floats = [];
+  // partite a tratti, sessione e percorso (vedi più sotto)
+  let trattiPlan = null;  // il piano della partita a tratti in corso: { title, stretches: [{ notes, dark, watch, index }], redo }
+  let tres = null;        // il suo risultato, mostrato a fine partita
+  let blind = null;       // il tratto che si sta cantando al buio, se c'è
+  let flow = null;        // la sessione o la tappa in corso
+  let fitDur = 0;         // nei tratti: quanti secondi di percorso devono stare sullo schermo
+  let pausedFrom = 'run', afterCalib = null;
 
   // ---- Grafica ----
   const canvas = $('sky');
   const g = canvas.getContext('2d');
-  let W = 0, H = 0, dpr = 1;
+  let W = 0, H = 0, dpr = 1, safeB = 0;
   let SPEED = 60, speedK = 0.16, speedFix = 0, cometX = 100, top = 80, bottom = 600, pxSemi = 30;
   const SPAN_MIN = 17, SPAN_MAX = 28; // semitoni visibili: la vista si allarga solo nei salti grandi dei brani
   let span = SPAN_MIN;
@@ -1332,9 +1555,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     H = window.innerHeight;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
-    SPEED = speedFix || Math.max(60, W * speedK);
     cometX = W * 0.28;
+    if (fitDur) speedFix = clamp((W - cometX - 16) / fitDur, 30, 84);
+    SPEED = speedFix || Math.max(60, W * speedK);
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+    safeB = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
     top = 92 + sat;
     bottom = H - Math.max(60, H * 0.09);
     pxSemi = (bottom - top) / span;
@@ -1360,7 +1585,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   function drawAxis() {
     const lo = Math.floor(viewMid - span / 2) - 1, hi = Math.ceil(viewMid + span / 2) + 1;
     const atonal = L().atonal, labels = state !== 'menu';
-    const sung = (state === 'run' || state === 'calib') && !Number.isNaN(voice.m) ? Math.round(voice.m) : null; // la nota che stai cantando
+    const sung = (state === 'run' || state === 'calib') && !blind && !Number.isNaN(voice.m) ? Math.round(voice.m) : null; // la nota che stai cantando (non al buio)
     g.textBaseline = 'middle';
     g.shadowColor = 'rgba(7,10,31,0.9)';
     g.shadowBlur = 4;
@@ -1460,7 +1685,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 
     // scia della cometa: la voce vera, sottile e luminosa; dorata dentro il percorso, azzurra fuori
     g.globalCompositeOperation = 'lighter';
-    drawRibbon();
+    if (!blind) drawRibbon();
     particles = particles.filter((p) => (p.age += dt) < p.life);
     for (const p of particles) {
       p.x += p.vx * dt;
@@ -1473,8 +1698,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     g.globalAlpha = 1;
 
     // cometa: un punto preciso con un anello sottile, e un alone allungato nel senso del moto, alto più o meno
-    // quanto il percorso: resta luminosa ma si vede se sei al centro o sul bordo
-    if (state !== 'end') {
+    // quanto il percorso: resta luminosa ma si vede se sei al centro o sul bordo. Al buio non si disegna.
+    if (state !== 'end' && !blind) {
       const cy = comet.y;
       const bt = beatNow();
       const pulse = 1 + (bt ? (bt.down ? 0.14 : 0.09) * bt.pulse : 0.06 * Math.sin(now * 7)) * fx; // nei brani respira a tempo
@@ -1502,6 +1727,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     g.globalCompositeOperation = 'source-over';
 
     if (world && world.explore && state !== 'end') drawExplore();
+    if (blind) drawBlind(blind);
 
     // anello di calibrazione
     if (state === 'calib' && calib.progress > 0) {
@@ -1534,17 +1760,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     let cur = null;
     for (let x = -8; x <= W + 8; x += 6) {
       const p = pathAt(world, gt + (x - cometX) / SPEED);
-      if (p) { if (!cur) { cur = []; runs.push(cur); } cur.push([x, yOf(center + p.v)]); }
+      if (p) { if (!cur || cur.seg !== p.s) { cur = []; cur.seg = p.s; runs.push(cur); } cur.push([x, yOf(center + p.v)]); }
       else cur = null;
     }
     g.lineJoin = 'round';
     g.lineCap = 'round';
     g.globalCompositeOperation = 'lighter';
     for (const pts of runs) {
+      const a = segAlpha(pts.seg); // nel buio totale il tratto sparisce
+      if (a < 0.01) continue;
+      g.globalAlpha = a;
       strokePts(pts, tolPx * 2 + 14, 'rgba(126,240,255,0.045)');
       strokePts(pts, tolPx * 2, 'rgba(126,240,255,0.10)');
       strokePts(pts, 1.5, 'rgba(210,250,255,0.55)');
     }
+    g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     // la parte già passata sfuma a sinistra
     const fade = g.createLinearGradient(0, 0, cometX, 0);
@@ -1562,7 +1792,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
       const y = yOf(center + s.fn(0));
       const ringing = now >= s.refWall && now < (s.refEnd || 0);
       const r = ringing ? 46 + 10 * Math.sin(now * 12) * fx : 30;
+      g.globalAlpha = segAlpha(s);
       g.drawImage(ringing ? SPR.gold : SPR.white, x - r / 2, y - r / 2, r, r);
+      g.globalAlpha = 1;
     }
     // porte di luce
     for (const gate of world.gates) {
@@ -1634,11 +1866,19 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     g.textBaseline = 'alphabetic';
     for (const s of world.segs) {
       if (!s.steps) continue;
+      const sa = segAlpha(s);
+      if (sa < 0.01) continue;
       s.steps.forEach((st, k) => {
         const x = xOfTime(s.t0 + st.t);
         if (x < cometX - 30 || x > W + 10) return;
-        const lab = labelFor(center + st.v);
+        const lab = s.kind === 'tratto' ? semiLabel(st.v) : labelFor(center + st.v);
         const y = yOf(center + st.v);
+        if (s.watch === st.v) { // tratto rifatto: la nota da curare in un riquadro rosa
+          g.strokeStyle = 'rgba(255,138,216,0.9)';
+          g.lineWidth = 1.5;
+          rr(g, x + 1, y - tolPx - 4, st.dur * SPEED - 2, tolPx * 2 + 8, 10);
+          g.stroke();
+        }
         if (st.w) { // sillaba del testo, sotto la scia
           g.font = `500 13px ${FONT}`;
           g.fillStyle = 'rgba(238,241,255,0.85)';
@@ -1655,7 +1895,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
           g.globalCompositeOperation = 'source-over';
         }
         g.fillStyle = lab.color;
-        g.globalAlpha = lit ? 1 : 0.9;
+        g.globalAlpha = (lit ? 1 : 0.9) * sa;
         g.beginPath();
         g.arc(x + 4, y, lit ? 5 : 3.5, 0, Math.PI * 2);
         g.fill();
@@ -1753,13 +1993,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   }
   let msgTimer = 0;
 
-  function beginCalib(ex, md) {
-    exercise = ex;
-    song = null;
-    speedFix = 0;
-    mode = md;
-    settings.last = { ex: ex.id, mode: md };
-    saveSettings();
+  // La casa si canta la prima volta, e poi solo quando si chiede di cambiarla. `next` è cosa fare dopo.
+  function beginCalib(next) {
+    afterCalib = next;
     state = 'calib';
     world = null;
     particles = [];
@@ -1767,10 +2003,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     floats = [];
     Object.assign(calib, { anchor: NaN, since: 0, vals: [], last: -9, progress: 0 });
     viewMid = (lastCenter ?? 55) + 2;
-    $('menu').hidden = true;
-    $('hud').hidden = true;
-    setCenterMsg('Canta una nota comoda e tienila', 'Diventa la "casa" del percorso.',
-      lastCenter != null ? `Usa ${noteName(lastCenter)}, come l'ultima volta` : null);
+    for (const id of ['menu', 'hud', 'settingsPanel', 'nodePanel']) $(id).hidden = true;
+    setCenterMsg('Canta una nota comoda e tienila', 'Diventa la "casa": il do da cui partono tutti i percorsi.', 'Annulla');
   }
 
   function stepCalib() {
@@ -1792,7 +2026,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
       lastCenter = center;
       save(KEYS.center, center);
       burst(cometX, comet.y, 24, SPR.gold);
-      beginRun();
+      const next = afterCalib;
+      afterCalib = null;
+      next();
     }
   }
 
@@ -1800,7 +2036,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     state = 'run';
     showExploreUi(false);
     syncNamesToggle();
+    for (const id of ['menu', 'reveal']) $(id).hidden = true;
+    if (trattiPlan) { beginTratti(); return; }
+    fitDur = 0;
     if (song) { beginSongRun(); return; }
+    speedFix = 0;
     if (exercise.free) { beginExplore(); return; }
     speedK = mode === 'allena' ? 0.12 : 0.16; // in allenamento la scia scorre più piano e se ne vede di più
     resize();
@@ -1855,6 +2095,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   }
 
   function stepRun(dt) {
+    if (world.tratti) { stepTratti(dt); return; }
     if (world.studio) { stepStudio(dt); return; }
     if (world.explore) { stepExplore(dt); return; }
     const r = world;
@@ -1961,7 +2202,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     if (sfida && score > prev) { best[key] = score; save(KEYS.best, best); }
     history.unshift({ at: Date.now(), ex: r.ex.id, name: r.ex.name, key: song ? `${keyName(song, songShift)}, ♩ ${world.bpm}` : null, mode: r.mode, level: settings.level, center, score,
       acc: +acc.toFixed(3), gates: `${r.gatesOk}/${r.gates.length}`, combo: r.bestCombo });
-    history = history.slice(0, 60);
+    history = history.slice(0, 300);
     save(KEYS.history, history);
 
     const quip = QUIPS.find(([k]) => acc >= k)[1];
@@ -1992,6 +2233,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     }
     $('endMain').textContent = sfida ? 'Ancora' : 'Ora in Sfida';
     $('endSecond').textContent = sfida ? 'Copia' : 'Ancora';
+    $('endSecond').hidden = false;
+    if (flow) { // in una sessione o in una tappa i pulsanti portano avanti
+      flowStepEnded();
+      const note = tappaNote(Math.round(acc * 100));
+      if (note) $('quip').textContent += ' ' + note;
+      const nx = flowNextLabel();
+      $('endMain').textContent = nx || 'Ancora';
+      $('endSecond').textContent = 'Ancora';
+      $('endSecond').hidden = !nx;
+    }
     $('copyOut').hidden = true;
     $('hud').hidden = true;
     setCenterMsg(null);
@@ -2002,6 +2253,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 
   function toMenu() {
     state = 'menu';
+    flow = null;
+    trattiPlan = null;
+    blind = null;
+    fitDur = 0;
     ribbon.length = 0;
     showExploreUi(false);
     speedK = 0.16;
@@ -2010,14 +2265,15 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     resize();
     world = buildDemo();
     gt = 0;
-    for (const id of ['endPanel', 'pausePanel', 'hud']) $(id).hidden = true;
+    for (const id of ['endPanel', 'pausePanel', 'hud', 'trattiPanel', 'reveal', 'nodePanel']) $(id).hidden = true;
     setCenterMsg(null);
     renderMenu();
     $('menu').hidden = false;
   }
 
   function pause() {
-    if (state !== 'run') return;
+    if (state !== 'run' && state !== 'reveal') return;
+    pausedFrom = state; // dalla mappa di un tratto al buio si torna alla mappa
     state = 'paused';
     $('pausePanel').hidden = false;
   }
@@ -2036,8 +2292,529 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     if (mode === 'studio') { V.ensureCtx(); V.resumeAudio(); } // lo Studio non usa il microfono
     else if (!(await ensureMic())) return;
     $('pausePanel').hidden = true;
-    state = 'run';
+    state = pausedFrom;
   }
+
+  // Di chi è il turno, scritto sotto il punteggio: "Ascolta" mentre suonano le note, poi "Tocca a te".
+  let turnKey = '';
+  function syncTurn() {
+    let kind = '', text = '';
+    const r = world;
+    if (state === 'reveal') { kind = 'listen'; text = 'Mappa del tratto'; }
+    else if (state === 'run' && r && r.mode && r.segs && !r.studio && !r.explore) {
+      const s = r.segs.find((q) => gt <= q.t1 + 0.3);
+      if (s) {
+        if (!s.audioDone || wall() < r.freezeUntil) { kind = 'listen'; text = 'Ascolta'; }
+        else if (s.dark) { kind = 'dark'; text = s.dark === 2 ? 'Buio totale' : 'Al buio'; }
+        else { kind = 'sing'; text = 'Tocca a te'; }
+      }
+    }
+    if (kind + text === turnKey) return;
+    turnKey = kind + text;
+    $('turn').hidden = !text;
+    $('turn').className = 'turn ' + kind;
+    $('turn').textContent = text;
+  }
+
+  // ---- Tratti ----
+  // Un tratto è una fila breve di note: prima si ascolta, poi si canta. In alcuni tratti la cometa sparisce
+  // ("al buio"): si canta senza vedere la propria voce, e subito dopo una mappa mostra com'è andata. Così non ci
+  // si abitua a correggere guardando. A fine partita ogni nota ha il suo scarto in cents, e il tratto venuto
+  // peggio si può rifare subito. La misura sta in /sirena/tratti.js, dove le prove automatiche la controllano.
+  const LEAD_T = 1.4; // secondi fra la fine dell'ascolto e la prima nota da cantare
+  const semiLabel = (v) => labelFor(center + v) || anyLabel(center + v);
+  // Nelle frasi e nelle barre il do un'ottava sopra la casa è «do alto», e una nota sotto la casa è «bassa»:
+  // con i nomi reali non serve, l'ottava è già nel nome.
+  const octaveWord = (v) => (nameStyle() === 'reali' ? '' : v >= 12 ? 'alto' : v < 0 ? 'basso' : '');
+  const spoken = (v) => semiLabel(v).text + (octaveWord(v) ? ' ' + octaveWord(v) : '');
+  function rr(c, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  // Cosa si sente prima di un tratto: la tonalità (solo la prima volta), tutte le note in fretta, poi di nuovo la prima.
+  function planTratto(seg, lv, first) {
+    const ev = [];
+    let t = 0;
+    if (first && !lv.atonal) {
+      if (lv.ctx === 'accordo') { for (const iv of [0, 4, 7, 12]) ev.push({ type: 'tone', midi: center + iv, at: t, dur: 1.1, vol: 0.4 }); t += 1.4; }
+      else if (lv.ctx === 'tonica') { ev.push({ type: 'tone', midi: center, at: t, dur: 1.0, vol: 0.8 }); t += 1.2; }
+    }
+    const per = lv.id === 'base' ? 0.55 : 0.45;
+    seg.steps.forEach((s, i) => { ev.push({ type: 'tone', midi: center + s.v, at: t, dur: per * 0.9, vol: 0.8, mark: i }); t += per; });
+    t += 0.4;
+    ev.push({ type: 'tone', midi: center + seg.steps[0].v, at: t, dur: 1.0, vol: 0.95, mark: 0 });
+    t += 1.0;
+    return { ev, dur: t };
+  }
+  function buildTrattiWorld(plan) {
+    const lv = L(), nd = T.noteDur(lv.id), segs = [];
+    let t = 0.4, lo = Infinity, hi = -Infinity;
+    plan.stretches.forEach((st, i) => {
+      const steps = st.notes.map((v, k) => ({ t: k * nd, v, dur: nd }));
+      const seg = { kind: 'tratto', index: st.index != null ? st.index : i, notes: st.notes, steps, hold: nd, dur: steps.length * nd,
+        dark: st.dark || 0, watch: st.watch, rec: [], res: null,
+        fn: (u) => st.notes[clamp(Math.floor(u / nd), 0, st.notes.length - 1)] };
+      seg.plan = planTratto(seg, lv, i === 0);
+      t += 0.6 + LEAD_T;
+      Object.assign(seg, { t0: t, t1: t + seg.dur, audioAt: t - LEAD_T, audioDone: false, marks: [], refWall: -9 });
+      segs.push(seg);
+      t = seg.t1 + 0.4;
+      lo = Math.min(lo, ...st.notes);
+      hi = Math.max(hi, ...st.notes);
+    });
+    return { ex: { id: 'tratti', name: plan.title }, mode: 'tratti', tratti: true, plan, segs, gates: [], end: t + 0.6, tol: lv.tol, freezeUntil: 0,
+      fit: LEAD_T + Math.max(...segs.map((s) => s.dur)),
+      score: 0, streak: 0, outFor: 0, combo: 1, bestCombo: 1, pathTime: 0, inTime: 0, lastIn: -9, gatesOk: 0,
+      lo: center + lo, hi: center + hi, mid: center + (lo + hi) / 2, pan: null };
+  }
+  function beginTratti() {
+    exercise = null;
+    song = null;
+    mode = 'tratti';
+    center = lastCenter ?? 55;
+    world = buildTrattiWorld(trattiPlan);
+    fitDur = world.fit; // il tratto intero si vede mentre lo si ascolta: la velocità si adatta alla larghezza dello schermo
+    resize();
+    gt = 0;
+    blind = null;
+    particles = particles.filter((p) => p.age < 0.2);
+    ribbon.length = 0;
+    $('hud').hidden = false;
+    $('combo').hidden = true;
+    $('score').textContent = '';
+    $('scoreLabel').textContent = trattiPlan.redo ? 'di nuovo il tratto' : 'tratto';
+    const casa = semiLabel(0), darkN = trattiPlan.stretches.filter((s) => s.dark).length;
+    setCenterMsg(trattiPlan.title, trattiPlan.redo
+      ? `Lo stesso tratto, con la cometa in vista.${trattiPlan.stretches[0].watch != null ? ' La nota nel riquadro rosa è quella da curare.' : ''}`
+      : `Casa: ${casa.text}${nameStyle() === 'reali' ? '' : ` (${noteName(center)})`}. Ascolta le note, poi cantale.${darkN ? ' In alcuni tratti la cometa sparisce: canta lo stesso, subito dopo vedi com’è andata.' : ''}`);
+    msgTimer = wall() + 4.5;
+  }
+  function stepTratti(dt) {
+    const r = world;
+    if (wall() >= r.freezeUntil) gt += dt;
+    for (const s of r.segs) {
+      if (!s.audioDone && gt >= s.audioAt) {
+        s.audioDone = true;
+        playPlan(s);
+        r.freezeUntil = wall() + s.plan.dur + 0.05;
+      }
+    }
+    const here = pathAt(r, gt);
+    let inside = false;
+    if (here) {
+      const s = here.s, q = T.sample(s.notes, s.hold, gt - s.t0, Number.isNaN(voice.m) ? NaN : voice.m - center, r.tol);
+      s.rec.push(q);
+      inside = q.inside;
+      if (q.settled) { r.pathTime += dt; if (inside) r.inTime += dt; }
+    }
+    comet.inside = inside;
+    const cur = r.segs.find((q) => gt <= q.t1 + 0.3) || r.segs[r.segs.length - 1];
+    const label = r.plan.redo ? String(cur.index + 1) : `${cur.index + 1}/${r.segs.length}`;
+    if ($('score').textContent !== label) $('score').textContent = label;
+    for (const s of r.segs) {
+      if (s.res || gt < s.t1 + 0.3) continue;
+      s.res = Object.assign(T.stats(s.notes, s.rec, r.tol), { nd: s.hold, index: s.index, dark: s.dark });
+      if (s.dark) { openReveal(s); return; } // dopo un tratto al buio ci si ferma a guardare la mappa
+    }
+    if (gt >= r.end) endTratti();
+  }
+  // Il tratto che si sta cantando al buio: da quando finisce l'ascolto a quando arriva la sua misura.
+  function blindSeg() {
+    if (state !== 'run' || !world || !world.tratti || wall() < world.freezeUntil) return null;
+    return world.segs.find((q) => q.dark && q.audioDone && !q.res) || null;
+  }
+  // Nel buio totale anche il percorso sparisce, poco prima della prima nota.
+  const segAlpha = (s) => (blind === s && s.dark === 2 ? clamp((s.t0 - gt) / 0.6, 0, 1) : 1);
+  // Al buio non si vede l'altezza della voce, ma si vede dove si è: la riga di "adesso" sul percorso e, in basso,
+  // una casella per nota con un cursore che avanza e si accende quando la voce si sente.
+  function drawBlind(s) {
+    const u = gt - s.t0, n = s.notes.length, voiced = !Number.isNaN(voice.m);
+    g.strokeStyle = 'rgba(238,241,255,0.55)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(cometX, top);
+    g.lineTo(cometX, bottom + 6);
+    g.stroke();
+    g.fillStyle = 'rgba(238,241,255,0.8)';
+    g.beginPath();
+    g.moveTo(cometX - 6, top - 9);
+    g.lineTo(cometX + 6, top - 9);
+    g.lineTo(cometX, top);
+    g.closePath();
+    g.fill();
+    const x0 = 16, x1 = W - 16, sh = 12, sy = H - 30 - safeB, total = LEAD_T + s.dur, leadW = (LEAD_T / total) * (x1 - x0);
+    const cellW = (x1 - x0 - leadW) / n, kNow = u < 0 ? -1 : Math.min(n - 1, Math.floor(u / s.hold));
+    g.fillStyle = 'rgba(163,172,220,0.3)'; // l'attesa prima della prima nota
+    g.fillRect(x0, sy + sh / 2 - 1, leadW - 4, 2);
+    for (let k = 0; k < n; k++) {
+      const cx = x0 + leadW + k * cellW;
+      g.fillStyle = k < kNow ? 'rgba(126,240,255,0.5)' : 'rgba(163,172,220,0.2)';
+      rr(g, cx + 1.5, sy, cellW - 3, sh, 5);
+      g.fill();
+      if (k === kNow) {
+        g.fillStyle = 'rgba(126,240,255,0.65)';
+        rr(g, cx + 1.5, sy, Math.max(6, (cellW - 3) * clamp((u - k * s.hold) / s.hold, 0, 1)), sh, 5);
+        g.fill();
+      }
+    }
+    const px = x0 + clamp((u + LEAD_T) / total, 0, 1) * (x1 - x0);
+    g.fillStyle = voiced ? '#ffd27a' : '#eef1ff';
+    g.fillRect(px - 1.5, sy - 5, 3, sh + 10);
+    g.beginPath();
+    g.arc(px, sy - 8, voiced ? 6 : 4, 0, Math.PI * 2);
+    g.fill();
+    g.font = `500 13px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.shadowColor = 'rgba(7,10,31,0.95)';
+    g.shadowBlur = 6;
+    g.fillStyle = 'rgba(214,220,246,0.95)';
+    g.fillText(kNow < 0 ? 'pronti…' : `nota ${kNow + 1} di ${n} · ${voiced ? 'ti sento' : 'non ti sento'}`, W / 2, sy - 20);
+    g.shadowBlur = 0;
+    g.textAlign = 'start';
+  }
+  function openReveal(s) {
+    state = 'reveal';
+    blind = null;
+    ribbon.length = 0;
+    $('revTitle').textContent = s.dark === 2 ? 'Buio totale: ecco com’è andata' : 'Al buio: ecco com’è andata';
+    $('revText').textContent = T.describe(s.res, s.notes.map(spoken));
+    $('reveal').hidden = false;
+    requestAnimationFrame(() => drawMap($('revMap'), s.res));
+  }
+  $('revNext').addEventListener('click', async () => {
+    if (state !== 'reveal' || !(await ensureMic())) return;
+    $('reveal').hidden = true;
+    state = 'run';
+  });
+
+  // Le mappe: il percorso del tratto con sopra la voce cantata, dorata dentro la tolleranza e azzurra fuori.
+  // Dove la voce non si è sentita la riga si interrompe.
+  function sizeCanvas(c) {
+    const k = Math.min(2, window.devicePixelRatio || 1), r = c.getBoundingClientRect();
+    c.width = Math.max(1, Math.round(r.width * k));
+    c.height = Math.max(1, Math.round(r.height * k));
+    const x = c.getContext('2d');
+    x.setTransform(k, 0, 0, k, 0, 0);
+    return { w: r.width, h: r.height, x };
+  }
+  function drawTrace(x, samples, X, Y, width) {
+    x.lineJoin = 'round';
+    x.lineCap = 'round';
+    x.lineWidth = width;
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1], b = samples[i];
+      if (Number.isNaN(a.m) || Number.isNaN(b.m)) continue;
+      x.strokeStyle = b.inside ? '#ffd27a' : '#7ef0ff';
+      x.beginPath();
+      x.moveTo(X(a.u), Y(a.m));
+      x.lineTo(X(b.u), Y(b.m));
+      x.stroke();
+    }
+  }
+  // Un tratto solo, grande: ogni nota con il suo nome; quelle fuori tolleranza in rosa, con verso e cents.
+  function drawMap(c, s) {
+    const z = sizeCanvas(c), x = z.x, mw = z.w, mh = z.h, dur = s.notes.length * s.nd;
+    const lo = Math.min(...s.notes) - 1.6, hi = Math.max(...s.notes) + 2.2, pad = 10;
+    const X = (u) => pad + (u / dur) * (mw - pad * 2), Y = (m) => mh - 6 - ((clamp(m, lo, hi) - lo) / (hi - lo)) * (mh - 12);
+    const band = Math.max(3, (s.tol / 100 / (hi - lo)) * (mh - 12));
+    x.clearRect(0, 0, mw, mh);
+    x.textBaseline = 'alphabetic';
+    x.textAlign = 'center';
+    x.font = `700 12px ${FONT}`;
+    s.notes.forEach((v, k) => {
+      const c2 = s.per[k], bad = c2 != null && Math.abs(c2) > s.tol, lab = semiLabel(v);
+      x.fillStyle = 'rgba(126,240,255,.14)';
+      x.fillRect(X(k * s.nd) + 1, Y(v) - band, X((k + 1) * s.nd) - X(k * s.nd) - 2, band * 2);
+      x.fillStyle = bad ? '#ff8ad8' : c2 == null ? 'rgba(163,172,220,.8)' : lab.color;
+      x.fillText(lab.text + (bad ? (c2 < 0 ? ' ↓' : ' ↑') + Math.abs(c2) : c2 == null ? ' ?' : ''), X((k + 0.5) * s.nd), Math.max(11, Y(v) - band - 4));
+    });
+    drawTrace(x, s.samples, X, Y, 2.2);
+  }
+  // Tutta la partita: i tratti uno accanto all'altro sulla stessa scala (su due righe se sono più di tre),
+  // con un riquadro rosa attorno a quello venuto peggio.
+  function drawRunMap(c, list, low) {
+    const n = list.length, cols = n <= 3 ? n : Math.ceil(n / 2), rows = Math.ceil(n / cols), rowH = rows > 1 ? 80 : 130;
+    c.style.height = rows * rowH + 'px';
+    const z = sizeCanvas(c), x = z.x, mw = z.w, cw = mw / cols, foot = 20;
+    const all = list.flatMap((s) => s.notes), lo = Math.min(...all) - 1.8, hi = Math.max(...all) + 2.4;
+    x.clearRect(0, 0, mw, z.h);
+    x.textBaseline = 'alphabetic';
+    list.forEach((s, i) => {
+      const ox = (i % cols) * cw, oy = Math.floor(i / cols) * rowH, dur = s.notes.length * s.nd, x0 = ox + 7, x1 = ox + cw - 7;
+      const X = (u) => x0 + (u / dur) * (x1 - x0);
+      const Y = (m) => oy + rowH - foot - 4 - ((clamp(m, lo, hi) - lo) / (hi - lo)) * (rowH - foot - 10);
+      const band = Math.max(2.5, (s.tol / 100 / (hi - lo)) * (rowH - foot - 10));
+      if (i === low) { x.strokeStyle = 'rgba(255,138,216,.75)'; x.lineWidth = 1.5; rr(x, ox + 2, oy + 2, cw - 4, rowH - 4, 10); x.stroke(); }
+      let far = -1; // in piccolo c'è posto per una scritta sola: la nota più lontana fra quelle fuori tolleranza
+      s.notes.forEach((v, k) => {
+        x.fillStyle = 'rgba(126,240,255,.16)';
+        x.fillRect(X(k * s.nd) + 0.5, Y(v) - band, X((k + 1) * s.nd) - X(k * s.nd) - 1, band * 2);
+        if (s.per[k] != null && Math.abs(s.per[k]) > s.tol && (far < 0 || Math.abs(s.per[k]) > Math.abs(s.per[far]))) far = k;
+      });
+      if (far >= 0) {
+        const text = semiLabel(s.notes[far]).text + (s.per[far] < 0 ? ' ↓' : ' ↑') + Math.abs(s.per[far]);
+        x.font = `700 ${cw < 105 ? 10 : 11}px ${FONT}`;
+        x.fillStyle = '#ff8ad8';
+        x.textAlign = 'center';
+        const half = x.measureText(text).width / 2 + 2;
+        x.fillText(text, clamp(X((far + 0.5) * s.nd), x0 + half, x1 - half), Math.max(oy + 13, Y(s.notes[far]) - band - 4));
+      }
+      drawTrace(x, s.samples, X, Y, 2);
+      x.font = `500 12px ${FONT}`;
+      x.textAlign = 'center';
+      x.fillStyle = i === low ? '#ff8ad8' : '#a3acdc';
+      x.fillText(`${i + 1}${s.dark ? ' · buio' : ''} · ${s.pct}%`, ox + cw / 2, oy + rowH - 7);
+    });
+  }
+  // Una riga per nota: quanto è stata sotto o sopra, con la fascia della tolleranza attorno al centro.
+  function barsHtml(av, tol) {
+    return av.map((n) => {
+      const out = Math.abs(n.c) > tol, w = clamp(Math.abs(n.c) / 100, 0.01, 0.5) * 100, lab = semiLabel(n.v);
+      return `<div class="bar${out ? ' out' : ''}"><span class="name" style="color:${lab.color}">${esc(lab.text)}${octaveWord(n.v) ? `<small>${octaveWord(n.v)}</small>` : ''}</span>`
+        + `<div class="track"><div class="zone" style="left:${50 - tol / 2}%;width:${tol}%"></div><div class="fill" style="${n.c < 0 ? 'right:50%' : 'left:50%'};width:${w}%"></div><div class="zero"></div></div>`
+        + `<span class="val">${T.far(n.c) ? `${T.semis(n.c)} ${n.c < 0 ? 'sotto' : 'sopra'}` : `${n.c > 0 ? '+' : n.c < 0 ? '−' : ''}${Math.abs(n.c)} cents${out ? (n.c < 0 ? ' · cala' : ' · cresce') : ''}`}</span></div>`;
+    }).join('');
+  }
+
+  function endTratti() {
+    state = 'end';
+    const r = world, plan = r.plan;
+    const res = r.segs.map((s) => s.res || Object.assign(T.stats(s.notes, s.rec, r.tol), { nd: s.hold, index: s.index, dark: s.dark }));
+    if (plan.redo && tres) { // un tratto rifatto prende il posto del suo primo tentativo
+      const i = plan.redo.index;
+      tres.before = tres.list[i];
+      tres.list[i] = Object.assign(res[0], { dark: tres.before.dark });
+      tres.redone = i;
+    } else {
+      tres = { title: plan.title, plan, list: res, redone: -1, before: null, low: -1, acts: [] };
+      const av = T.noteAverages(res);
+      if (av.length) { // una partita in cui la voce non si è sentita non si salva: sporcherebbe le medie
+        const per = {};
+        av.forEach((n) => { per[n.v] = n.c; });
+        history.unshift({ at: Date.now(), ex: 'tratti', name: plan.title, mode: 'tratti', level: settings.level, center, score: 0,
+          acc: +(res.reduce((a, s) => a + s.pct, 0) / res.length / 100).toFixed(3),
+          notes: av.map((n) => `${spoken(n.v)} ${n.c > 0 ? '+' : n.c < 0 ? '−' : ''}${Math.abs(n.c)}`).join(', ') });
+        history = history.slice(0, 300);
+        save(KEYS.history, history);
+        noteLog.unshift({ at: Date.now(), per });
+        noteLog = noteLog.slice(0, 30);
+        save(KEYS.notes, noteLog);
+      }
+      flowStepEnded();
+    }
+    blind = null;
+    $('hud').hidden = true;
+    setCenterMsg(null);
+    renderTrattiEnd();
+    $('trattiPanel').hidden = false;
+    endChime(center);
+  }
+  let endView = 'map';
+  function renderTrattiEnd() {
+    const list = tres.list, tol = list[0].tol;
+    const av = T.noteAverages(list), worst = av.slice().sort((a, b) => Math.abs(b.c) - Math.abs(a.c))[0];
+    const total = Math.round(list.reduce((a, s) => a + s.pct, 0) / list.length);
+    const nm = (v) => esc(spoken(v));
+    let say;
+    if (tres.redone >= 0) {
+      const was = tres.before.pct, is = list[tres.redone].pct;
+      say = `Tratto ${tres.redone + 1}: da <b>${was}%</b> a <b>${is}%</b>.${is > was ? ' Meglio di prima.' : is === was ? ' Uguale a prima.' : ' Stavolta meno bene: capita.'}`;
+    } else if (!av.length) say = 'Non ho sentito la voce in questa partita.';
+    else if (T.far(worst.c)) say = `Sul <b>${nm(worst.v)}</b> finisci su un’altra nota: in media <b>circa ${T.semis(worst.c)}</b> ${worst.c < 0 ? 'sotto' : 'sopra'}.`;
+    else if (Math.abs(worst.c) > tol) say = `Sul <b>${nm(worst.v)}</b> tendi a ${worst.c < 0 ? 'calare' : 'crescere'}: in media <b>${Math.abs(worst.c)} cents</b> ${worst.c < 0 ? 'sotto' : 'sopra'}.`;
+    else if (Math.abs(worst.c) >= 15) say = `Tutte le note dentro la tolleranza. La più lontana è il <b>${nm(worst.v)}</b>: ${Math.abs(worst.c)} cents ${worst.c < 0 ? 'sotto' : 'sopra'}.`;
+    else say = 'Tutte le note centrate.';
+    $('say').innerHTML = say;
+    $('points').textContent = `${total}% nella scia · tolleranza ±${tol} cents · casa ${noteName(center)}`;
+    let low = 0;
+    list.forEach((s, i) => { if (s.pct < list[low].pct) low = i; });
+    tres.low = av.length && list[low].pct < 90 ? low : -1;
+    $('bars').innerHTML = barsHtml(av, tol) || '<p class="lead">Nessuna nota sentita.</p>';
+    const note = tappaNote(total);
+    $('flowNote').hidden = !note;
+    $('flowNote').textContent = note;
+    const redo = tres.low >= 0 ? { id: 'redo', text: `Rifai il tratto ${tres.low + 1}` } : null, nx = flowNextLabel();
+    // Il tratto da rifare viene prima solo se è andato sotto la soglia: altrimenti si va avanti.
+    const acts = [], fresh = redo && tres.redone < 0, urgent = fresh && list[tres.low].pct < T.PASS;
+    if (urgent) acts.push(redo);
+    if (nx) acts.push({ id: 'next', text: nx });
+    if (fresh && !urgent) acts.push(redo);
+    acts.push({ id: 'again', text: 'Ancora' });
+    if (redo && tres.redone >= 0) acts.push(redo);
+    tres.acts = acts;
+    $('trattiMain').textContent = acts[0].text;
+    $('trattiSecond').hidden = acts.length < 2;
+    if (acts[1]) $('trattiSecond').textContent = acts[1].text;
+    setEndView(endView);
+  }
+  function setEndView(v) {
+    endView = v;
+    $('endSeg').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.end === v)));
+    $('endMap').hidden = v !== 'map';
+    $('endNotes').hidden = v !== 'notes';
+    if (v === 'map' && tres) requestAnimationFrame(() => { if (tres && !$('trattiPanel').hidden) drawRunMap($('runMap'), tres.list, tres.low); });
+  }
+  $('endSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-end]');
+    if (b) setEndView(b.dataset.end);
+  });
+  async function trattiAct(a) {
+    if (!a || !tres) return;
+    if (a.id === 'next') { flowNext(); return; }
+    if (!(await ensureMic())) return;
+    $('trattiPanel').hidden = true;
+    if (a.id === 'redo') { // lo stesso tratto con la cometa in vista, e la nota più lontana in un riquadro
+      const i = tres.low, s = tres.list[i];
+      let wk = -1;
+      s.per.forEach((c, k) => { if (c != null && (wk < 0 || Math.abs(c) > Math.abs(s.per[wk]))) wk = k; });
+      trattiPlan = { title: tres.title, redo: { index: i },
+        stretches: [{ notes: s.notes, dark: 0, index: i, watch: wk >= 0 && Math.abs(s.per[wk]) > s.tol ? s.notes[wk] : undefined }] };
+    } else trattiPlan = tres.plan;
+    beginRun();
+  }
+  $('trattiMain').addEventListener('click', () => trattiAct(tres && tres.acts[0]));
+  $('trattiSecond').addEventListener('click', () => trattiAct(tres && tres.acts[1]));
+  $('trattiMenu').addEventListener('click', toMenu);
+
+  // ---- Sessione di oggi e tappe del percorso: uno o più passi di fila ----
+  // `flow` tiene il filo: { kind: 'sessione' | 'tappa', steps, i, tappa }. Un passo è un esercizio della palestra,
+  // una partita a tratti o un brano; a fine passo i pulsanti portano al successivo.
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const dayIndex = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); };
+  const ICONS = { tratti: 'M2 18 H12 V11 H22 V15 H32 V5 H42', song: 'M16 17 a4 4 0 1 0 0 .1 V4 H30 V14 a4 4 0 1 0 0 .1' };
+  // senza una tonalità già scelta, il brano della sessione si mette attorno alla casa
+  function casaShift(sg) {
+    const [lo, hi] = songSpan(sg);
+    return clamp(Math.round((lastCenter ?? 55) + 3.5 - (lo + hi) / 2), -24, 24);
+  }
+  // La sessione: riscaldamento (onde e sirena a giorni alterni), precisione (tratti sulla nota che nelle ultime
+  // partite è stata più lontana, se c'è), e un brano, l'ultimo cantato.
+  function sessionSteps() {
+    const lv = L(), day = dayIndex();
+    const warm = EXERCISES.find((e) => e.id === (day % 2 ? 'sirena' : 'onde'));
+    const weak = lv.atonal ? null : T.weakNote(noteLog);
+    const pats = lv.atonal ? [0, 1, 2].map(() => walk(5, -3, 9, [1, 2, 3, 4, 5], Math.floor(Math.random() * 5), false))
+      : T.sessionPats(lv.id, weak ? weak.v : null, day);
+    const sg = SONGBOOK.find((x) => x.id === settings.lastSong) || SONGBOOK[0];
+    const secs = sg.lines.flat().reduce((a, e) => a + e[1], 0) * (60 / sg.bpm) * 2.2 + sg.lines.length * 5;
+    return [
+      { type: 'ex', ex: warm.id, mode: 'allena', label: 'Riscaldamento', sub: `${warm.name}, in Allenati`, min: 1, icon: warm.icon, vb: '0 0 64 30' },
+      { type: 'tratti', label: 'Precisione', min: 2, icon: ICONS.tratti, vb: '0 0 44 22',
+        sub: weak ? `Tratti sul ${spoken(weak.v)}, dove tendi a ${weak.c < 0 ? 'calare' : 'crescere'}` : 'Tratti di note tenute, alcuni al buio',
+        plan: { title: 'Precisione', stretches: T.stretchesFor(pats) } },
+      { type: 'song', id: sg.id, mode: 'allena', label: 'Brano', sub: sg.title, min: Math.max(1, Math.round(secs / 60)), icon: ICONS.song, vb: '0 0 44 22' },
+    ];
+  }
+  function startFlow(f) {
+    flow = f;
+    if (lastCenter == null) beginCalib(runFlowStep);
+    else runFlowStep();
+  }
+  function runFlowStep() {
+    const st = flow.steps[flow.i];
+    for (const id of ['endPanel', 'trattiPanel', 'nodePanel']) $(id).hidden = true;
+    center = lastCenter ?? 55;
+    if (st.type === 'ex') launchExercise(EXERCISES.find((x) => x.id === st.ex), st.mode);
+    else if (st.type === 'song') {
+      const sg = SONGBOOK.find((x) => x.id === st.id) || SONGBOOK[0];
+      launchSong(sg, st.mode, settings.songKeys[sg.id] ?? (settings.voice ? fitShift(sg, settings.voice) : casaShift(sg)));
+    } else {
+      trattiPlan = st.plan;
+      beginRun();
+    }
+  }
+  // Una tappa del percorso è superata con il 60% nella scia: apre la successiva. La frase va a fine partita.
+  function tappaNote(pct) {
+    if (!flow || flow.kind !== 'tappa') return '';
+    const i = flow.tappa, nxt = T.PERCORSO[i + 1];
+    if (pct >= T.PASS) {
+      if ((settings.path || 0) <= i) {
+        settings.path = i + 1;
+        saveSettings();
+        flow.note = nxt ? `Tappa superata: si apre «${nxt.name}».` : 'Tappa superata: hai finito il percorso.';
+      }
+      return flow.note || 'Tappa superata.';
+    }
+    return (settings.path || 0) > i ? '' : `Per aprire la prossima tappa serve il ${T.PASS}% nella scia.`;
+  }
+  function flowNextLabel() {
+    if (!flow) return null;
+    if (flow.kind === 'tappa') {
+      const nxt = T.PERCORSO[flow.tappa + 1];
+      return nxt && (settings.path || 0) > flow.tappa ? `Prossima tappa: ${nxt.name}` : null;
+    }
+    const nx = flow.steps[flow.i + 1];
+    return nx ? `Avanti: ${nx.label}` : 'Fine sessione';
+  }
+  async function flowNext() {
+    if (!flow) return;
+    if (flow.kind === 'tappa') { startTappa(flow.tappa + 1); return; }
+    if (flow.i + 1 >= flow.steps.length) { toMenu(); return; }
+    if (!(await ensureMic())) return;
+    flow.i++;
+    runFlowStep();
+  }
+  // Finito l'ultimo passo, la sessione di oggi è fatta (anche se poi si esce dal menu).
+  function flowStepEnded() {
+    if (!flow || flow.kind !== 'sessione' || flow.done || flow.i < flow.steps.length - 1) return;
+    flow.done = true;
+    settings.sessionDay = today();
+    settings.sessions = [Date.now(), ...(settings.sessions || [])].slice(0, 60);
+    saveSettings();
+  }
+  async function startTappa(i) {
+    const tp = T.PERCORSO[i];
+    if (!tp || !(await ensureMic())) return;
+    const step = tp.ex ? { type: 'ex', ex: tp.ex, mode: 'allena', label: tp.name }
+      : tp.song ? { type: 'song', id: tp.song, mode: 'allena', label: tp.name }
+      : { type: 'tratti', label: tp.name, plan: { title: `Percorso · ${tp.name}`, stretches: T.stretchesFor(tp.pats) } };
+    startFlow({ kind: 'tappa', tappa: i, steps: [step], i: 0 });
+  }
+
+  // ---- Progressi ----
+  function historyText() {
+    const lines = ['Sirena – ultime partite'];
+    for (const h of history.slice(0, 20)) {
+      const ex = EXERCISES.find((x) => x.id === h.ex), lv = LEVELS.find((x) => x.id === h.level);
+      const head = `${new Date(h.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${h.name || (ex ? ex.name : h.ex)} · ${MODE_NAME[h.mode] || h.mode} · ${lv ? lv.name : h.level} · ${h.key ? h.key : `casa ${noteName(h.center)}`}`;
+      lines.push(h.mode === 'tratti' ? `${head} · nella scia ${Math.round(h.acc * 100)}% · scarto per nota in cents: ${h.notes || '–'}`
+        : `${head} · ${h.score} punti · nella scia ${Math.round(h.acc * 100)}% · porte ${h.gates} · combo ×${h.combo}`);
+    }
+    return lines.join('\n');
+  }
+  async function copyText(text, btn, out) {
+    const label = btn.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copiato';
+      setTimeout(() => (btn.textContent = label), 1800);
+    } catch (err) {
+      out.hidden = false;
+      out.value = text;
+      out.focus();
+      out.select();
+    }
+  }
+  function openProgress() {
+    const wk = T.weeks(history, Date.now(), 4), NAMES_W = [['3 settimane fa', '3 sett. fa'], ['2 settimane fa', '2 sett. fa'], ['scorsa', 'scorsa'], ['questa', 'questa']];
+    $('progWeeks').innerHTML = wk.map((w, i) => `<div class="wk"><div class="col"><i style="height:${w.pct == null ? 0 : Math.max(4, w.pct)}%"></i></div>`
+      + `<b>${w.pct == null ? '–' : w.pct + '%'}</b><small><span class="l">${NAMES_W[i][0]}</span><span class="s">${NAMES_W[i][1]}</span></small></div>`).join('');
+    const av = T.logAverages(noteLog, 10);
+    $('progBars').innerHTML = barsHtml(av, L().tol) || '<p class="lead">Compaiono dopo la prima partita a tratti: il passo «Precisione» della sessione o una tappa del percorso.</p>';
+    $('progScale').hidden = !av.length;
+    $('progOut').hidden = true;
+    $('progPanel').hidden = false;
+  }
+  $('weekBtn').addEventListener('click', openProgress);
+  $('progClose').addEventListener('click', () => { $('progPanel').hidden = true; });
+  $('progCopy').addEventListener('click', () => copyText(historyText(), $('progCopy'), $('progOut')));
 
   // ---- Ciclo principale ----
   let last = wall();
@@ -2092,16 +2869,20 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
       comet.inside = false;
       if (comet.vis < 0.05 && state !== 'end') comet.y += (yOf(center) - comet.y) * (1 - Math.exp(-dt / 1.5));
     }
-    if (state !== 'paused' && state !== 'end') emitTrail(dt);
+    // al buio niente scintille e niente scia: la voce non si deve vedere
+    if (state !== 'paused') blind = blindSeg();
+    if (state !== 'paused' && state !== 'end' && !blind) emitTrail(dt);
     // la scia scorre con il percorso; in calibrazione il percorso è fermo e scorre da sola
     ribbonT += state === 'calib' ? dt : Math.max(0, gt - ribbonGt);
     ribbonGt = gt;
-    if (state !== 'paused') {
+    if (blind) ribbon.length = 0;
+    else if (state !== 'paused') {
       if (!Number.isNaN(voice.m) && comet.vis > 0.3) ribbon.push({ t: ribbonT, m: voice.m, inside: comet.inside });
       else if (ribbon.length && !Number.isNaN(ribbon[ribbon.length - 1].m)) ribbon.push({ t: ribbonT, m: NaN });
       while (ribbon.length && ribbon[0].t < ribbonT - 3.5) ribbon.shift();
     }
 
+    syncTurn();
     draw(now, state === 'paused' ? 0 : dt);
     requestAnimationFrame(frame);
   }
@@ -2109,27 +2890,105 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   requestAnimationFrame(frame);
 
   // ---- Menu e pannelli ----
+  // Tre sezioni: Sessione (l'app propone cosa fare oggi), Percorso (tappe che si aprono una dopo l'altra),
+  // Palestra (tutti gli esercizi e il canzoniere, un tocco per partire).
+  let menuTab = 'sessione';
+  function setTab(t) {
+    menuTab = t;
+    for (const k of ['sessione', 'percorso', 'palestra']) {
+      $('tab-' + k).setAttribute('aria-selected', String(k === t));
+      $('view-' + k).hidden = k !== t;
+    }
+    if (t === 'percorso') { // la tappa di adesso al centro
+      const view = $('view-percorso'), n = $('path').querySelector('.node.today');
+      view.scrollTop = n ? Math.max(0, $('path').offsetTop + n.offsetTop - view.offsetTop - view.clientHeight / 2) : 0;
+    }
+  }
+  $('tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tab]');
+    if (b) setTab(b.dataset.tab);
+  });
   function renderMenu() {
     $('levelChipText').textContent = L().name;
-    const lastSong = settings.last && settings.last.song && SONGBOOK.find((x) => x.id === settings.last.song);
-    const lastEx = settings.last && EXERCISES.find((e) => e.id === settings.last.ex);
-    const lastItem = lastSong || lastEx;
-    $('continueBtn').hidden = !lastItem;
-    if (lastItem) $('continueText').textContent = `${lastItem.name || lastItem.title} · ${MODE_NAME[settings.last.mode]}`;
+    $('casaSet').textContent = lastCenter != null ? `Cambia la casa (ora ${noteName(lastCenter)})` : 'Scegli la casa';
+    renderSession();
+    renderPath();
+    renderGym();
+    setTab(menuTab);
+  }
+  function renderSession() {
+    const steps = sessionSteps(), done = settings.sessionDay === today();
+    $('sesEyebrow').textContent = done ? 'Sessione di oggi · fatta' : 'Sessione di oggi';
+    $('sesTitle').textContent = `3 passi, circa ${steps.reduce((a, s) => a + s.min, 0)} minuti`;
+    $('sesSteps').innerHTML = steps.map((s) => `<li><span class="ico"><svg viewBox="${s.vb}" aria-hidden="true"><path d="${s.icon}"/></svg></span>`
+      + `<span><b>${s.label}</b><small>${esc(s.sub)}</small></span><time>${s.min} min</time></li>`).join('');
+    $('sesStart').textContent = done ? 'Rifai la sessione' : 'Inizia';
+    $('casaBtn').textContent = lastCenter != null ? `Casa: ${noteName(lastCenter)} · cambia` : 'La prima volta canti una nota comoda: diventa la «casa».';
+    const wk = T.weeks(history, Date.now(), 2), cur = wk[1], prev = wk[0];
+    $('weekPct').textContent = cur.pct == null ? '–' : `${cur.pct}%`;
+    const ses = (settings.sessions || []).filter((t) => Date.now() - t < 7 * 864e5).length, diff = prev.pct == null || cur.pct == null ? null : cur.pct - prev.pct;
+    $('weekSub').textContent = cur.pct == null ? 'Ancora nessuna partita ›'
+      : [`${cur.n} ${cur.n === 1 ? 'partita' : 'partite'}`, ses ? `${ses} ${ses === 1 ? 'sessione' : 'sessioni'}` : '',
+        diff == null ? '' : diff === 0 ? 'come la scorsa' : `${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'punto' : 'punti'} ${diff > 0 ? 'più' : 'meno'} della scorsa`].filter(Boolean).join(' · ') + ' ›';
+  }
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>';
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1.5v10h-13V10zm2.2 0h5.6V8a2.8 2.8 0 0 0-5.6 0z"/></svg>';
+  function renderPath() {
+    const P = T.PERCORSO, done = clamp(settings.path || 0, 0, P.length), stepH = 92, ph = P.length * stepH;
+    const pos = P.map((_, i) => [i % 2 ? 68 : 32, (i + 0.5) * stepH]);
+    let d = `M${pos[0][0]} ${pos[0][1]}`;
+    // La linea esce di lato da una stella e scende nella successiva: così non passa sopra i nomi.
+    for (let i = 1; i < pos.length; i++) d += ` Q${pos[i][0]} ${pos[i - 1][1]} ${pos[i][0]} ${pos[i][1]}`;
+    $('path').style.height = ph + 34 + 'px';
+    $('path').innerHTML = `<svg class="trace" viewBox="0 0 100 ${ph + 34}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(163,172,220,.35)" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`
+      + P.map((tp, i) => {
+        const st = i < done ? 'done' : i === done ? 'today' : 'locked';
+        return `<button class="node ${st}" data-node="${i}" style="left:${pos[i][0]}%;top:${pos[i][1] - (st === 'today' ? 34 : 29)}px"><span class="star">${st === 'locked' ? LOCK : STAR}</span>`
+          + `<span>${tp.name}</span><small>${st === 'done' ? 'fatta' : st === 'today' ? 'ora' : 'chiusa'}</small></button>`;
+      }).join('');
+    $('pathLead').textContent = done >= P.length ? 'Percorso finito. Ogni tappa si può rifare.'
+      : `Tappa ${done + 1} di ${P.length}. Ogni tappa apre la successiva con il ${T.PASS}% nella scia.`;
+  }
+  let nodeSel = 0;
+  $('path').addEventListener('click', (e) => {
+    const b = e.target.closest('.node');
+    if (!b) return;
+    nodeSel = +b.dataset.node;
+    const tp = T.PERCORSO[nodeSel], done = settings.path || 0, locked = nodeSel > done;
+    $('nodeEyebrow').textContent = locked ? 'Tappa chiusa' : nodeSel < done ? 'Tappa già fatta' : 'Tappa di adesso';
+    $('nodeTitle').textContent = tp.name;
+    $('nodeText').textContent = tp.text + (tp.pats ? ' Ogni disegno si canta prima con la cometa in vista e poi al buio.' : '')
+      + (locked ? ` Si apre dopo «${T.PERCORSO[done].name}».` : '');
+    $('nodeGo').textContent = locked ? 'Aprila lo stesso' : nodeSel < done ? 'Rifai' : 'Inizia';
+    $('nodeGo').classList.toggle('go', !locked);
+    $('nodePanel').hidden = false;
+  });
+  $('nodeClose').addEventListener('click', () => { $('nodePanel').hidden = true; });
+  $('nodeGo').addEventListener('click', () => startTappa(nodeSel));
+  function renderGym() {
     $('exercises').innerHTML = EXERCISES.map((ex) => {
       const rec = best[`${ex.id}|${settings.level}`];
-      return `<div class="ex">
+      return `<button class="exrow" data-ex="${ex.id}">
         <svg viewBox="0 0 64 30" aria-hidden="true"><path d="${ex.icon}"/></svg>
         <span><b>${ex.name}</b><small>${ex.desc}</small><small class="goal">${ex.goal}</small></span>
-        <span class="rec">${rec ? 'record<br>' + rec : ''}</span>
-        <div class="acts${ex.free ? ' one' : ''}">${ex.free
-          ? `<button class="btn small go" data-ex="${ex.id}" data-mode="esplora">Inizia</button>`
-          : `<button class="btn small" data-ex="${ex.id}" data-mode="allena">Allenati</button>
-          <button class="btn small go" data-ex="${ex.id}" data-mode="sfida">Sfida</button>`}
-        </div>
-      </div>`;
+        ${rec ? `<span class="rec">record<br>${rec}</span>` : '<span class="chev" aria-hidden="true">›</span>'}
+      </button>`;
     }).join('');
   }
+  $('sesStart').addEventListener('click', async () => {
+    if (!(await ensureMic())) return;
+    startFlow({ kind: 'sessione', steps: sessionSteps(), i: 0 });
+  });
+  // La casa si sceglie la prima volta e poi resta: si cambia da qui o dalle impostazioni.
+  async function changeCasa() {
+    if (!(await ensureMic())) return;
+    flow = null;
+    beginCalib(toMenu);
+  }
+  $('casaBtn').addEventListener('click', changeCasa);
+  $('casaSet').addEventListener('click', changeCasa);
+  $('goPalestra').addEventListener('click', () => setTab('palestra'));
+  $('goBook').addEventListener('click', () => { renderBook(); $('bookPanel').hidden = false; });
 
   function renderLevels() {
     $('levelList').innerHTML = LEVELS.map((l) =>
@@ -2153,25 +3012,28 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   $('levelChip').addEventListener('click', () => openLevels(false));
   $('settingsLevel').addEventListener('click', () => { $('settingsPanel').hidden = true; openLevels(false); });
 
+  // Avvio di un esercizio: la casa c'è già (si canta solo la prima volta), quindi si parte subito.
+  function launchExercise(ex, md) {
+    exercise = ex;
+    song = null;
+    trattiPlan = null;
+    mode = md;
+    settings.last = { ex: ex.id, mode: md };
+    saveSettings();
+    if (lastCenter == null) beginCalib(beginRun);
+    else { center = lastCenter; beginRun(); }
+  }
   async function start(exId, md) {
     const ex = EXERCISES.find((x) => x.id === exId);
-    if (!ex) return;
-    try { await V.startMic(); }
-    catch (err) {
-      $('msgText').textContent = V.micErrorText(err);
-      $('msgPanel').hidden = false;
-      return;
-    }
-    beginCalib(ex, md);
+    if (!ex || !(await ensureMic())) return;
+    flow = null;
+    launchExercise(ex, md);
   }
+  // Palestra: un tocco sulla riga fa partire l'esercizio, nel modo scelto in alto (Esplora è sempre libera).
   $('exercises').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-ex]');
-    if (b) start(b.dataset.ex, b.dataset.mode);
-  });
-  $('continueBtn').addEventListener('click', () => {
-    if (!settings.last) return;
-    if (settings.last.song) startSong(settings.last.song, settings.last.mode);
-    else start(settings.last.ex, settings.last.mode);
+    const b = e.target.closest('[data-ex]');
+    const ex = b && EXERCISES.find((x) => x.id === b.dataset.ex);
+    if (ex) start(ex.id, ex.free ? 'esplora' : settings.palMode);
   });
 
   // Canzoniere: elenco dei brani e scheda del brano con voce e tonalità.
@@ -2475,20 +3337,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     renderSong();
   });
 
-  async function startSong(id, md) {
-    const sg = SONGBOOK.find((x) => x.id === id);
-    if (!sg) return;
-    try { await V.startMic(); }
-    catch (err) {
-      $('msgText').textContent = V.micErrorText(err);
-      $('msgPanel').hidden = false;
-      return;
-    }
+  function launchSong(sg, md, shift) {
     song = sg;
-    songShift = songShiftOf(sg);
+    songShift = shift;
     exercise = null;
+    trattiPlan = null;
     mode = md;
     settings.last = { song: sg.id, mode: md };
+    settings.lastSong = sg.id;
     saveSettings();
     try { beginRun(); }
     catch (err) {
@@ -2496,11 +3352,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
       $('msgPanel').hidden = false;
     }
   }
-  $('skipCalib').addEventListener('click', () => {
-    if (state !== 'calib' || lastCenter == null) return;
-    center = lastCenter;
-    beginRun();
-  });
+  async function startSong(id, md) {
+    const sg = SONGBOOK.find((x) => x.id === id);
+    if (!sg || !(await ensureMic())) return;
+    flow = null;
+    launchSong(sg, md, songShiftOf(sg));
+  }
+  $('skipCalib').addEventListener('click', () => { if (state === 'calib') toMenu(); });
   $('msgOk').addEventListener('click', () => { $('msgPanel').hidden = true; $('msgTitle').textContent = 'Serve il microfono'; });
   $('pauseBtn').addEventListener('click', pause);
   $('resume').addEventListener('click', resume);
@@ -2512,13 +3370,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
   $('toMenu').addEventListener('click', toMenu);
   $('endMain').addEventListener('click', async () => {
     if (mode === 'studio') { $('endPanel').hidden = true; startSong(song.id, 'allena'); return; } // dallo Studio ad Allenati
+    if (flow && flowNextLabel()) { flowNext(); return; } // sessione o percorso: avanti
     if (!(await ensureMic())) return;
     $('endPanel').hidden = true;
+    if (flow) { beginRun(); return; } // tappa non superata: di nuovo
     if (mode === 'allena') { mode = 'sfida'; settings.last = song ? { song: song.id, mode } : { ex: exercise.id, mode }; saveSettings(); }
     beginRun();
   });
   $('endSecond').addEventListener('click', async () => {
     if (mode === 'studio') { $('endPanel').hidden = true; startStudio(song.id); return; } // riascolta
+    if (flow) { if (!(await ensureMic())) return; $('endPanel').hidden = true; beginRun(); return; } // lo stesso passo, di nuovo
     if (mode === 'esplora') { // dalla prova libera alle Onde, con la stessa casa
       if (!(await ensureMic())) return;
       $('endPanel').hidden = true;
@@ -2530,23 +3391,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
       return;
     }
     if (mode === 'allena') { if (!(await ensureMic())) return; $('endPanel').hidden = true; beginRun(); return; }
-    const lines = ['Sirena – ultime partite'];
-    for (const h of history.slice(0, 15)) {
-      const ex = EXERCISES.find((x) => x.id === h.ex), lv = LEVELS.find((x) => x.id === h.level);
-      lines.push(`${new Date(h.at).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${h.name || (ex ? ex.name : h.ex)} · ${MODE_NAME[h.mode] || h.mode} · ${lv ? lv.name : h.level} · ${h.key ? h.key : `casa ${noteName(h.center)}`} · ${h.score} punti · nella scia ${Math.round(h.acc * 100)}% · porte ${h.gates} · combo ×${h.combo}`);
-    }
-    const text = lines.join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      $('endSecond').textContent = 'Copiato';
-      setTimeout(() => ($('endSecond').textContent = 'Copia'), 1800);
-    } catch (err) {
-      const ta = $('copyOut');
-      ta.hidden = false;
-      ta.value = text;
-      ta.focus();
-      ta.select();
-    }
+    copyText(historyText(), $('endSecond'), $('copyOut'));
   });
   $('suggestYes').addEventListener('click', (e) => {
     settings.level = e.currentTarget.dataset.level;
@@ -2585,6 +3430,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
     syncNamesSeg();
   });
   bindSeg('fxSeg', 'fx');
+  bindSeg('modeSeg', 'palMode');
+  document.addEventListener('touchstart', () => {}, { passive: true }); // su iPhone i pulsanti reagiscono al tocco solo così
   // Versioni e novità, in fondo alle impostazioni: chiuse finché non si aprono.
   if (window.Versioni) {
     $('versionsSum').textContent = `Versioni e novità · ${Versioni.current('sirena')}`;

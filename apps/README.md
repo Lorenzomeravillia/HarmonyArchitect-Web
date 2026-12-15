@@ -17,11 +17,15 @@ solo i suoi suoni e i suoi parametri (volume, soglia del microfono, nota più gr
 L'elenco delle versioni di ogni app, con date e novità, sta in `apps/shared/versioni.js` e si legge in fondo alle
 impostazioni (Sirena), all'Area adulti (Canta con Lu) e alla scheda del gioco (Rullo): a ogni rilascio si aggiunge
 una voce in cima alla lista dell'app.
-Le prove automatiche stanno in `apps/tests/` e si lanciano con `node apps/tests/run.js` (meno di un minuto, nessuna
+Le prove automatiche stanno in `apps/tests/` e si lanciano con `node apps/tests/run.js` (poco più di un minuto, nessuna
 dipendenza). Controllano il rilevamento della nota con voci sintetiche, compresi i due errori già capitati (salti
 all'ottava sopra, voci ruvide lette un'ottava sotto), la lettura dei brani ABC e MIDI, l'elenco delle versioni e le
-pagine. Se c'è Playwright aprono anche le tre app in un browser con un microfono finto. Vanno lanciate prima di ogni
+pagine, e la misura dei tratti di Sirena (una nota cantata 34 cents sotto deve risultare 34 cents sotto). Se c'è
+Playwright aprono anche le tre app in un browser con un microfono finto. Vanno lanciate prima di ogni
 rilascio che tocca `apps/`.
+In Sirena la logica dei tratti (misura nota per nota, scelta dei disegni della sessione, tappe del percorso,
+medie per settimana) sta in `apps/sirena/tratti.js`, senza niente del browser dentro: così le prove la esercitano
+con voci sintetiche di cui si conosce l'intonazione vera.
 Il test del microfono resta a sé, per poter diagnosticare l'audio anche se il codice comune avesse un problema.
 
 I vecchi indirizzi (`/pitch-roll.html`, `/bimbi.html`, `/mic-test.html`) rimandano a quelli nuovi.

@@ -30,6 +30,19 @@ window.Versioni = (() => {
       { v: '1.0', date: '2026-10-26', items: ['Il rullo di pianoforte che scorre e mostra la nota cantata, con l’indicatore dei cents.'] },
     ],
     sirena: [
+      { v: '3.0', date: '2026-12-15', items: [
+        'Tratti: frasi brevi di note tenute. Prima ascolti, poi tocca a te. Ogni disegno si canta una volta con la cometa in vista '
+          + 'e una volta al buio: la cometa sparisce, in basso una striscia mostra a che punto sei e se ti sento, '
+          + 'e subito dopo vedi la mappa di com’è andata. L’ultimo tratto è al buio totale: sparisce anche il percorso.',
+        'Misura nota per nota: per ogni nota quanti cents sopra o sotto, sulla mappa e nelle barre. '
+          + 'Il tratto andato peggio si rifà con un tocco, e vedi il confronto con prima.',
+        'Menu in tre sezioni: Sessione di oggi (tre passi, pochi minuti: riscaldamento, tratti, brano), '
+          + 'Percorso (dieci tappe che si aprono una dopo l’altra) e Palestra (tutti gli esercizi, un tocco per partire).',
+        'La nota di casa si sceglie la prima volta e resta: si cambia dalla Sessione o dalle impostazioni.',
+        'Progressi: quanto sei stato nella scia settimana per settimana, le note su cui tendi a calare o crescere, '
+          + 'e un testo da copiare per l’insegnante.',
+        'In ogni esercizio un’etichetta in alto dice se è il momento di ascoltare o di cantare.',
+      ] },
       { v: '2.2', date: '2026-11-04', items: [
         'Prima dei Gradini, ai livelli Principiante e Intermedio, la tonalità si sente come accordo, con le note tutte insieme, '
           + 'e non più come arpeggio, che sembrava già la melodia da cantare. Lo stesso all\u2019inizio dei brani del Canzoniere.',
