@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prova della settimana</title>
-<meta name="claude:search" content="Bozza di una prova di intonazione da fare a ogni lezione di canto con ragazzi di 11-12 anni: si sceglie l'allievo, l'app canta brevi frasi di tre note e l'allievo le ripete al buio, senza vedere la propria voce; esce un punteggio da 0 a 100 confrontato con la media delle ultime prove. Dopo, un esercizio con la guida sulle frasi più difficili, che non conta nel punteggio. Cielo notturno con barre di luce per le note e una voce dorata. Simile a un test di intonazione o a un esercizio di ear training.">
+<meta name="claude:search" content="Bozza di una prova di intonazione da fare a ogni lezione di canto con ragazzi di 11-12 anni: si sceglie l'allievo, si canta una nota comoda, l'app suona come un pianoforte brevi frasi di tre note e l'allievo le ripete al buio, senza vedere la propria voce; esce un punteggio da 0 a 100 confrontato con la media delle ultime prove. Due livelli: il primo senza quarte e quinte. Dopo, un esercizio con la guida sulle frasi più difficili, che non conta nel punteggio. Cielo notturno con barre di luce per le note e una voce dorata. Simile a un test di intonazione o a un esercizio di ear training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -214,7 +214,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
 <div class="page">
   <header class="top">
     <h1>Prova della settimana</h1>
-    <p><span class="lead">Bozza 2, per i ragazzi di 11 anni in lezione: la prova si fa al buio, l’esercizio con la guida viene dopo e non conta. </span><span class="badge">Dati di prova · oggi finto: giovedì 17 dicembre</span></p>
+    <p><span class="lead">Bozza 3, per i ragazzi di 11 anni in lezione: a ogni prova si parte da una nota comoda, gli esempi suonano come un pianoforte e ci sono due livelli; il livello 1 è senza quarte e quinte. </span><span class="badge">Dati di prova · oggi finto: giovedì 17 dicembre</span></p>
   </header>
 
   <div class="stage">
@@ -229,7 +229,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
           <input id="addName" maxlength="24" placeholder="Nome di un nuovo allievo" aria-label="Nome di un nuovo allievo">
           <button type="submit" class="ghost press">Aggiungi</button>
         </form>
-        <p class="note">La prova è sempre la stessa: 8 frasi di 3 note, nella tonalità di ogni allievo.</p>
+        <p class="note">Ogni livello è una prova sempre uguale: 8 frasi di 3 note, nella tonalità della voce di quel giorno.</p>
       </div>
 
       <div class="scr" id="sStart" hidden>
@@ -275,15 +275,17 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
           <div class="chips" id="rChips"></div>
           <p id="rPrese"></p>
         </div>
+        <div class="card" id="rLevel" hidden><b>Pronto per il livello 2?</b><p id="rLevelT"></p>
+          <button type="button" class="ghost press" id="lvUp" style="width:100%;margin-top:10px">Dalla prossima prova: livello 2</button></div>
         <div class="card"><b>Settimana per settimana</b><div class="weeks" id="rWeeks"></div><p class="note" id="rTrend" style="margin-top:10px"></p></div>
         <div class="card"><b>Su cosa lavorare</b><div id="rWork"></div></div>
         <div class="card"><b>Dopo la prova: esercizio con la guida</b><p id="rPracT"></p>
-          <button type="button" class="ghost press" id="pracBtn" style="width:100%;margin-top:10px">Allenati con la guida</button></div>
+          <button type="button" class="go press" id="pracBtn" style="margin-top:12px">Allenati con la guida</button></div>
         <div class="card"><b>Le 8 frasi: la riga è la nota giusta, il punto è dove è arrivato</b><div class="phr" id="rPhr"></div></div>
         <details class="card" id="rDet"><summary>Dettaglio per l’insegnante</summary><div id="rTable"></div></details>
         <div class="row2">
           <button type="button" class="ghost press" id="copyRes">Copia per il registro</button>
-          <button type="button" class="go press" id="doneBtn" style="min-height:48px;font-size:18px">Fine</button>
+          <button type="button" class="ghost press" id="doneBtn">Fine</button>
         </div>
         <textarea id="resOut" hidden readonly aria-label="Testo da copiare"></textarea>
         <p class="note" id="rFake"></p>
@@ -331,19 +333,33 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   var V = window.Voce;
   document.addEventListener('touchstart', function () {}, { passive: true }); // :active su iPhone
 
-  // ---- La prova: sempre la stessa ----
-  // Semitoni dal "do" della prova, che sta 3 semitoni sotto la casa dell'allievo: così le frasi vanno
-  // da 6 semitoni sotto la casa a 6 sopra, un'ottava in tutto, attorno alla sua zona comoda.
-  var TEST = [
-    { name: 'Passi in su', v: [0, 2, 4] },
-    { name: 'Passi in giù', v: [4, 2, 0] },
-    { name: 'Salti in su', v: [0, 4, 7] },
-    { name: 'Salti in giù', v: [7, 4, 0] },
-    { name: 'La quarta', v: [0, 5, 4] },
-    { name: 'Fino al la', v: [4, 7, 9] },
-    { name: 'La terza sotto', v: [0, -3, 0] },
-    { name: 'La quinta', v: [0, 7, 4] }
-  ];
+  // ---- Le prove: una per livello, ognuna sempre uguale ----
+  // Semitoni dal "do" della prova, che sta 3 semitoni sotto la nota di casa cantata all'inizio di ogni prova:
+  // le frasi restano attorno alla zona comoda della voce di quel giorno (livello 2: da 6 sotto la casa a 6 sopra).
+  // Il livello 1 non ha quarte né quinte; 5 frasi su 8 sono uguali nei due livelli.
+  var LEVELS = {
+    1: { desc: 'passi e terze, niente quarte né quinte.', phrases: [
+      { name: 'Passi in su', v: [0, 2, 4] },
+      { name: 'Passi in giù', v: [4, 2, 0] },
+      { name: 'Il mezzo tono', v: [4, 5, 4] },
+      { name: 'Scendi da sol', v: [7, 5, 4] },
+      { name: 'Sol e mi', v: [7, 4, 7] },
+      { name: 'Salti in su', v: [0, 4, 7] },
+      { name: 'Salti in giù', v: [7, 4, 0] },
+      { name: 'La terza sotto', v: [0, -3, 0] }
+    ] },
+    2: { desc: 'come il livello 1, più la quarta, la quinta e il la in alto.', phrases: [
+      { name: 'Passi in su', v: [0, 2, 4] },
+      { name: 'Passi in giù', v: [4, 2, 0] },
+      { name: 'Salti in su', v: [0, 4, 7] },
+      { name: 'Salti in giù', v: [7, 4, 0] },
+      { name: 'La quarta', v: [0, 5, 4] },
+      { name: 'Fino al la', v: [4, 7, 9] },
+      { name: 'La terza sotto', v: [0, -3, 0] },
+      { name: 'La quinta', v: [0, 7, 4] }
+    ] }
+  };
+  var LEVEL_UP = 80; // con la media delle ultime 3 prove del livello 1 da qui in su, l'app propone il livello 2
   var ND = 1.2;          // secondi per ogni nota cantata dall'allievo
   var ARRIVE = 0.35, LEAVE = 0.08, MIN_SAMPLES = 5; // la nota si misura a voce ferma (come in Sirena)
   var LDUR = 0.72, LGAP = 0.12;                   // note di esempio
@@ -366,22 +382,23 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   function daysAgo(n) { var d = new Date(TODAY.getTime()); d.setDate(d.getDate() - n); return d; }
   function dShort(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
   function dLong(d) { return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }
-  function past(scores) { return scores.map(function (s, i) { return { at: daysAgo(7 * (scores.length - i)), score: s, mode: 'buio' }; }); }
-  // skill: quanto è intonata la voce finta di quell'allievo (0..1)
+  function past(level, scores, casas) { return scores.map(function (s, i) { return { at: daysAgo(7 * (scores.length - i)), level: level, casa: casas[i], score: s, mode: 'buio' }; }); }
+  // skill: quanto è intonata la voce finta di quell'allievo (0..1); fakeCasa: la nota comoda che canta oggi.
+  // Marco ha 12 anni e la sua casa scende da qualche settimana: la voce sta cambiando.
   var students = [
-    { id: 'giulia', name: 'Giulia', age: 11, casa: 67, fakeCasa: 67.2, skill: 0.76, runs: past([52, 58, 55, 63, 66]) },
-    { id: 'marco', name: 'Marco', age: 12, casa: 61, fakeCasa: 61.3, skill: 0.62, runs: past([41, 47, 45, 50]) },
-    { id: 'sofia', name: 'Sofia', age: 11, casa: null, fakeCasa: 66.4, skill: 0.55, runs: [] }
+    { id: 'giulia', name: 'Giulia', age: 11, level: 2, casa: 67, fakeCasa: 67.2, skill: 0.76, runs: past(2, [52, 58, 55, 63, 66], [67, 67, 66, 67, 67]) },
+    { id: 'marco', name: 'Marco', age: 12, level: 1, casa: 60, fakeCasa: 57.6, skill: 0.80, runs: past(1, [71, 75, 80, 83], [62, 62, 61, 60]) },
+    { id: 'sofia', name: 'Sofia', age: 11, level: 1, casa: null, fakeCasa: 66.4, skill: 0.55, runs: [] }
   ];
-  var version = 'buio', source = 'mic', current = null;
+  var source = 'mic', current = null;
 
   // ---- Compiti ----
   var TASKS = [
-    { id: 'start', t: 'Tocca Giulia e avvia la prova.' },
-    { id: 'end', t: 'Lasciala andare fino al risultato. Per fare prima c’è «Salta alla fine».' },
-    { id: 'detail', t: 'Nel risultato apri «Dettaglio per l’insegnante».' },
-    { id: 'guida', t: 'Tocca «Allenati con la guida»: l’esercizio sulle frasi più difficili, fuori punteggio.' },
-    { id: 'casa', t: 'Prova Sofia: è la prima volta, si parte dalla sua nota di casa.' },
+    { id: 'start', t: 'Tocca Giulia e avvia: all’inizio si canta una nota comoda e la prova parte da lì.' },
+    { id: 'end', t: 'Ascolta gli esempi, ora suonati come un pianoforte, e arriva al risultato (con la voce finta c’è «Salta alla fine»).' },
+    { id: 'guida', t: 'Tocca «Allenati con la guida»: ora è il pulsante principale del risultato.' },
+    { id: 'marco', t: 'Prova Marco, al livello 1: senza quarte né quinte. Nel «Dettaglio per l’insegnante» guarda la sua nota di casa.' },
+    { id: 'livello', t: 'Accetta la proposta di passare al livello 2, oppure cambia livello dalla pagina di un allievo.' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
   var doneT = {};
@@ -412,7 +429,8 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     return { avg: Math.round(mean(r.map(function (x) { return x.score; }))), n: r.length, last: r[r.length - 1] };
   }
   function vsText(ref) { return ref.n === 1 ? 'rispetto al ' + dLong(ref.last.at) : 'rispetto alla media delle ultime ' + ref.n + ' (' + ref.avg + ')'; }
-  function sameMode(st, mode) { return st.runs.filter(function (r) { return r.mode === mode; }); }
+  // Ogni livello ha il suo storico: i numeri di due prove diverse non si confrontano.
+  function sameLevel(st, level) { return st.runs.filter(function (r) { return r.level === level; }); }
   function spark(runs) {
     if (runs.length < 2) return '';
     var w = 74, h = 32, pts = runs.slice(-6).map(function (r, i, a) { return [4 + i * (w - 8) / (a.length - 1), h - 4 - (r.score / 100) * (h - 8)]; });
@@ -421,7 +439,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   }
   function renderList() {
     $('list').innerHTML = students.map(function (st) {
-      var runs = sameMode(st, version), last = runs[runs.length - 1], ref = refAvg(runs.slice(0, -1));
+      var runs = sameLevel(st, st.level), last = runs[runs.length - 1], ref = refAvg(runs.slice(0, -1));
       var right = '<span class="last"><span class="new">prima prova</span></span>';
       if (last) {
         var d = ref ? last.score - ref.avg : null;
@@ -429,7 +447,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
       }
       var lastAny = st.runs[st.runs.length - 1];
       return '<button type="button" class="stu press" data-id="' + esc(st.id) + '"><span class="av">' + esc(st.name.charAt(0).toUpperCase()) + '</span>'
-        + '<span class="who"><b>' + esc(st.name) + '</b><small>' + (st.age ? st.age + ' anni · ' : '') + (lastAny ? 'ultima prova ' + dLong(lastAny.at) : 'mai fatta') + '</small></span>'
+        + '<span class="who"><b>' + esc(st.name) + '</b><small>' + (st.age ? st.age + ' anni · ' : '') + 'livello ' + st.level + ' · ' + (lastAny ? 'ultima ' + dShort(lastAny.at) : 'mai fatta') + '</small></span>'
         + (spark(runs) || '<span></span>') + right + '</button>';
     }).join('');
   }
@@ -444,23 +462,27 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     e.preventDefault();
     var name = $('addName').value.trim();
     if (!name) { $('addName').focus(); return; }
-    students.push({ id: 'n' + Date.now(), name: name, age: null, casa: null, fakeCasa: 63 + Math.random() * 5, skill: 0.5 + Math.random() * 0.3, runs: [] });
+    students.push({ id: 'n' + Date.now(), name: name, age: null, level: 1, casa: null, fakeCasa: 63 + Math.random() * 5, skill: 0.5 + Math.random() * 0.3, runs: [] });
     $('addName').value = '';
     renderList();
-    toast(name + ' è nell’elenco. La prima prova parte dalla sua nota di casa.');
+    toast(name + ' è nell’elenco, al livello 1. Il livello si cambia dalla sua pagina.');
   });
 
   function renderStart() {
-    var st = current, runs = sameMode(st, version), last = runs[runs.length - 1];
+    var st = current, runs = sameLevel(st, st.level), last = runs[runs.length - 1];
     var best = runs.length ? Math.max.apply(null, runs.map(function (r) { return r.score; })) : null;
     $('stName').textContent = st.name;
     $('stFacts').innerHTML = '<div class="fact"><small>Ultima</small><b>' + (last ? last.score : '–') + '</b></div>'
       + '<div class="fact"><small>Record</small><b>' + (best == null ? '–' : best) + '</b></div>'
-      + '<div class="fact"><small>Casa' + (st.casa ? ' · <button type="button" id="remeasure">rimisura</button>' : '') + '</small><b>' + (st.casa ? noteName(st.casa) : '–') + '</b></div>';
-    $('stPlan').textContent = (st.casa ? 'Prova 1: ' : 'Prima la nota di casa, poi la prova 1: ') + '8 frasi di 3 note, sempre le stesse, nella sua tonalità. Circa un minuto e mezzo.';
-    $('stMode').textContent = 'Al buio: vede dove è arrivato solo dopo ogni frase. L’esercizio con la guida viene dopo.';
-    var rm = $('remeasure');
-    if (rm) rm.addEventListener('click', function () { st.casa = null; renderStart(); toast('Alla prossima prova si rimisura la casa.'); });
+      + '<div class="fact"><small>Livello · <button type="button" id="lvBtn">cambia</button></small><b>' + st.level + '</b></div>';
+    $('stPlan').textContent = 'Prima una nota comoda, poi il livello ' + st.level + ': 8 frasi di 3 note, sempre le stesse, nella tonalità della sua voce di oggi. Circa un minuto e mezzo.';
+    $('stMode').textContent = 'Livello ' + st.level + ': ' + LEVELS[st.level].desc + ' Al buio: vede dove è arrivato solo dopo ogni frase.';
+    $('lvBtn').addEventListener('click', function () {
+      st.level = 3 - st.level;
+      renderStart();
+      task('livello');
+      toast('Livello ' + st.level + ' dalla prossima prova. Ogni livello ha il suo storico: i numeri non si mescolano.');
+    });
   }
   $('backList').addEventListener('click', function () { renderList(); show('sList'); });
 
@@ -495,6 +517,59 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     o.start(t);
     o.stop(t + 0.2);
   }
+  // ---- Pianoforte per le note di esempio ----
+  // Suono sintetico, senza campioni: attacco secco con un colpetto di martelletto, gli armonici alti che si spengono prima dei bassi, e lo smorzatore
+  // alla fine della nota. Più la nota è grave, più armonici: l'altoparlante del telefono non riproduce bene le
+  // fondamentali gravi e l'orecchio ricostruisce la nota dagli armonici. Gli armonici restano esatti, non stirati
+  // come nelle corde vere: in una prova di intonazione il riferimento non deve calare né crescere.
+  // Gli armonici partono sfasati (fasi di Schroeder): all'orecchio non cambia nulla, ma l'onda non fa punte
+  // che il limitatore non riesce a contenere.
+  var hamBuf = null, hamCtx = null, phWaves = {};
+  function phaseWave(ctx, n, N) {
+    if (!phWaves[n]) { var f = -Math.PI * n * (n - 1) / N; phWaves[n] = ctx.createPeriodicWave(new Float32Array([0, Math.cos(f)]), new Float32Array([0, Math.sin(f)])); }
+    return phWaves[n];
+  }
+  function newPianoCtx(ctx) { // forme d'onda e rumore appartengono al contesto audio: si rifanno quando cambia
+    hamCtx = ctx;
+    phWaves = {};
+    hamBuf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
+    var d = hamBuf.getChannelData(0);
+    for (var j = 0; j < d.length; j++) d[j] = Math.random() * 2 - 1;
+  }
+  function piano(midi, t, dur, vol, dest) {
+    var ctx = V.ctx, f0 = V.mtof(midi);
+    if (hamCtx !== ctx) newPianoCtx(ctx);
+    var slope = f0 < 180 ? 0.75 : f0 < 350 ? 1.0 : 1.35;
+    var amps = [], sum = 0;
+    for (var k = 1; k <= 14 && k * f0 < 5500; k++) { var a = Math.pow(k, -slope); amps.push(a); sum += a; }
+    var norm = vol * (f0 < 200 ? 1 : 1.15) / Math.sqrt(sum), tau1 = clamp(1.5 * Math.sqrt(262 / f0), 0.5, 2.6), end = t + dur;
+    var bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(dest);
+    amps.forEach(function (a, i) {
+      var n = i + 1, o = ctx.createOscillator(), g = ctx.createGain(), peak = a * norm;
+      o.setPeriodicWave(phaseWave(ctx, n, 14));
+      o.frequency.value = n * f0;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.007);
+      g.gain.setTargetAtTime(peak * 0.5, t + 0.007, 0.05);         // il colpo iniziale si spegne subito
+      g.gain.setTargetAtTime(0, t + 0.14, tau1 / (1 + 0.45 * i));  // poi la corda risuona, gli acuti meno a lungo
+      g.gain.setTargetAtTime(0, end, 0.045);                        // smorzatore
+      o.connect(g).connect(bus);
+      o.start(t);
+      o.stop(end + 0.4);
+    });
+    var src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain();
+    src.buffer = hamBuf;
+    bp.type = 'bandpass'; bp.frequency.value = clamp(f0 * 7, 1400, 3800); bp.Q.value = 0.9;
+    hg.gain.setValueAtTime(vol * 0.09, t);
+    hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(bp).connect(hg).connect(bus);
+    src.start(t);
+    src.stop(t + 0.05);
+  }
+  window.ProvaPiano = piano; // solo per le prove automatiche della bozza
+
   var readMic = V.pitchReader({ gate: -50, fmin: 70 });
 
   // ---- Voce finta: un allievo simulato, un po' stonato come capita davvero ----
@@ -523,13 +598,15 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   // ---- La partita ----
   var run = null;
   // practice: indici delle frasi della prova da rifare con la guida (esercizio fuori punteggio)
+  // La nota di casa si canta all'inizio di ogni prova: la voce cambia da un giorno all'altro e, fra gli 11 e i
+  // 14 anni, scende con la muta. L'esercizio con la guida usa la casa della prova appena fatta.
   function startRun(practice) {
-    var st = current;
+    var st = current, prevR = practice ? lastResult.r : null, level = prevR ? prevR.level : st.level;
     if (!practice) task('start');
-    run = { st: st, mode: practice ? 'guida' : 'buio', practice: practice || null, fake: source === 'fake', p: -1, phase: '', until: 0, paused: 0, samples: [], results: [],
-      casa: st.casa, tonic: st.casa ? Math.round(st.casa) - 3 : null, cs: null };
+    run = { st: st, level: level, list: LEVELS[level].phrases, mode: practice ? 'guida' : 'buio', practice: practice || null, fake: source === 'fake', p: -1, phase: '', until: 0,
+      paused: 0, samples: [], results: [], casa: prevR ? prevR.casa : null, casaR: prevR ? prevR.casaR : null, tonic: prevR ? prevR.tonic : null, cs: null };
     $('skipBtn').hidden = !run.fake;
-    $('dots').innerHTML = (practice || TEST).map(function () { return '<i></i>'; }).join('');
+    $('dots').innerHTML = (practice || run.list).map(function () { return '<i></i>'; }).join('');
     $('hStep').textContent = ''; $('hName').textContent = st.name;
     setPill('Un attimo…', false);
     $('strip').hidden = true;
@@ -537,7 +614,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   }
   function begin() { if (!run) return; if (!run.casa) beginCasa(); else beginPhrase(); }
   function buildPhrases() {
-    run.phrases = (run.practice ? run.practice.map(function (i) { return TEST[i]; }) : TEST).map(function (t) { return { name: t.name, v: t.v, midi: t.v.map(function (v) { return run.tonic + v; }) }; });
+    run.phrases = (run.practice ? run.practice.map(function (i) { return run.list[i]; }) : run.list).map(function (t) { return { name: t.name, v: t.v, midi: t.v.map(function (v) { return run.tonic + v; }) }; });
   }
   function setPill(text, sing) {
     var p = $('pill');
@@ -546,7 +623,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   }
   function setHud() {
     var casaStep = run.phase === 'casa' || run.phase === 'casaDone';
-    $('hStep').textContent = casaStep ? 'Prima di cominciare' : (run.practice ? 'Esercizio con la guida · frase ' : 'Prova 1 · frase ') + (run.p + 1) + ' di ' + run.phrases.length;
+    $('hStep').textContent = casaStep ? 'Prima di cominciare' : (run.practice ? 'Esercizio con la guida · frase ' : 'Livello ' + run.level + ' · frase ') + (run.p + 1) + ' di ' + run.phrases.length;
     $('hName').textContent = casaStep ? 'La nota di casa' : run.phrases[run.p].name;
     $('dots').querySelectorAll('i').forEach(function (d, i) { d.className = i < run.p ? 'done' : i === run.p ? 'here' : ''; });
   }
@@ -575,14 +652,17 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     if (c.first.length && t - c.firstT >= 0.6) casa = median(c.first);
     else if (c.sung > 4) casa = median(c.all);
     if (casa != null) {
-      run.casa = clamp(casa, 52, 79);
-      run.st.casa = Math.round(run.casa);
-      run.tonic = run.st.casa - 3;
+      setCasa(casa);
       run.phase = 'casaDone';
       run.until = t + 1.8;
-      setPill('Casa: ' + noteName(run.st.casa), false);
-      task('casa');
+      setPill('Casa di oggi: ' + noteName(run.casaR), false);
     } else if (t - c.t0 > 10 && !c.sung) setPill('Non ti sento: canta più forte', true);
+  }
+
+  function setCasa(m) {
+    run.casa = clamp(m, 52, 79);
+    run.casaR = Math.round(run.casa);
+    run.tonic = run.casaR - 3;
   }
 
   function beginPhrase() {
@@ -592,7 +672,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     var ph = run.phrases[run.p], at = V.ctx.currentTime + 0.3;
     run.phase = 'listen';
     run.listenT = now() + 0.3;
-    ph.midi.forEach(function (m, i) { V.singSyl(m, at + i * (LDUR + LGAP), LDUR, 'la', 0.9, master, true); });
+    ph.midi.forEach(function (m, i) { piano(m, at + i * (LDUR + LGAP), LDUR, 0.9, master); });
     run.until = run.listenT + 3 * (LDUR + LGAP) + 0.2;
     $('strip').hidden = true;
     setHud();
@@ -645,9 +725,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   // Solo con la voce finta: le frasi che mancano si "cantano" in un attimo.
   function skipToEnd() {
     if (!run || !run.fake) return;
-    if (run.phase === 'casa' || run.phase === 'casaDone') {
-      run.st.casa = Math.round(run.st.fakeCasa || 65); run.casa = run.st.casa; run.tonic = run.st.casa - 3; task('casa');
-    }
+    if (run.phase === 'casa') setCasa(run.st.fakeCasa || 65);
     if (!run.phrases) buildPhrases();
     newMaster();
     if (run.phase === 'reveal') run.p++;
@@ -697,12 +775,15 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     });
     var score = Math.round(mean(per.map(noteScore)));
     var prese = per.filter(function (c) { return c != null && Math.abs(c) <= 50; }).length;
-    var prev = sameMode(st, r.mode), ref = refAvg(prev);
+    var prev = sameLevel(st, r.level), ref = refAvg(prev);
     var best = prev.length ? Math.max.apply(null, prev.map(function (x) { return x.score; })) : null;
-    st.runs.push({ at: TODAY, test: 1, score: score, mode: r.mode, items: items, fake: r.fake, now: true });
+    r.prevCasas = st.runs.slice(-3).map(function (x) { return x.casa; }).filter(function (c) { return c != null; });
+    st.runs.push({ at: TODAY, level: r.level, casa: r.casaR, score: score, mode: r.mode, items: items, fake: r.fake, now: true });
+    st.casa = r.casaR;
     task('end');
+    if (r.level === 1 && st.id === 'marco') task('marco');
 
-    $('rWho').textContent = st.name + ' · ' + dLong(TODAY) + ' · prova 1, al buio';
+    $('rWho').textContent = st.name + ' · ' + dLong(TODAY) + ' · livello ' + r.level + ', al buio';
     countUp($('rScore'), score);
     var chips = '';
     if (ref) {
@@ -713,12 +794,20 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     $('rChips').innerHTML = chips;
     $('rPrese').textContent = prese + ' note prese su ' + per.length + ' (entro un quarto di tono)';
 
-    var wk = sameMode(st, r.mode).slice(-7);
+    var wk = sameLevel(st, r.level).slice(-7);
     $('rWeeks').innerHTML = wk.map(function (x) {
       return '<div class="wk' + (x.now ? ' now' : '') + '"><b>' + x.score + '</b><i style="height:' + Math.max(4, x.score * 0.8) + 'px"></i><small>' + (x.now ? 'oggi' : dShort(x.at)) + '</small></div>';
     }).join('');
 
-    var all = sameMode(st, r.mode).map(function (x) { return x.score; }), tr;
+    var all = sameLevel(st, r.level).map(function (x) { return x.score; }), tr;
+    // Livello 2: l'app lo propone, l'insegnante decide.
+    var l3 = all.slice(-3), avg3 = Math.round(mean(l3)), up = r.level === 1 && st.level === 1 && l3.length === 3 && avg3 >= LEVEL_UP;
+    $('rLevel').hidden = !up;
+    if (up) {
+      $('rLevelT').textContent = 'Media delle ultime 3 prove: ' + avg3 + ' (si propone da ' + LEVEL_UP + '). Il livello 2 aggiunge la quarta e la quinta: '
+        + 'all’inizio il numero sarà più basso, e il suo storico parte da capo.';
+      $('lvUp').hidden = false;
+    }
     if (all.length >= 4) {
       var a = mean(all.slice(-3)), b = all.slice(-6, -3), mb = mean(b);
       tr = 'Media delle ultime 3 prove: ' + Math.round(a) + '; delle ' + b.length + ' prima: ' + Math.round(mb) + '. '
@@ -736,7 +825,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     var prac = order.filter(function (x) { return x.s < 90; }).slice(0, 2).map(function (x) { return x.p; });
     if (!prac.length) prac = [order[0].p];
     $('rPracT').innerHTML = (prac.length === 1 ? 'La frase più difficile di oggi, ' : 'Le due frasi più difficili di oggi, ')
-      + prac.map(function (p) { return '«' + esc(TEST[p].name) + '»'; }).join(' e ') + ', con la voce visibile mentre canta. Non conta nel punteggio.';
+      + prac.map(function (p) { return '«' + esc(r.phrases[p].name) + '»'; }).join(' e ') + ', con la voce visibile mentre canta. Non conta nel punteggio.';
     lastResult = { st: st, r: r, score: score, prese: prese, n: per.length, ref: ref, items: items, prac: prac };
     if (V.ctx) newMaster();
     show('sRes');
@@ -747,7 +836,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     task('guida');
     $('pRows').innerHTML = r.results.map(function (res, j) {
       var i = r.practice[j], before = lastResult && lastResult.r.results[i] ? lastResult.r.results[i].score : null;
-      return '<div class="prow"><span>' + esc(TEST[i].name) + (before == null ? '' : ' · nella prova ' + before) + '</span><b>' + res.score + '</b></div>';
+      return '<div class="prow"><span>' + esc(r.phrases[j].name) + (before == null ? '' : ' · nella prova ' + before) + '</span><b>' + res.score + '</b></div>';
     }).join('');
     if (V.ctx) newMaster();
     show('sPrac');
@@ -806,12 +895,23 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
       + items.map(function (x) {
         return '<tr><td>' + (x.k ? '' : esc(r.phrases[x.p].name)) + '</td><td>' + noteName(x.midi) + '</td><td>' + ivName(x.iv) + '</td><td class="n">'
           + (x.c == null ? '–' : signed(x.c)) + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px">Scarto in cents: −100 è un semitono sotto, +100 un semitono sopra. Casa: '
-      + noteName(r.st.casa) + '. Un’ottava sopra o sotto conta come la nota giusta. Fra una prova e l’altra il punteggio può variare di circa 5 punti per caso (stima con la voce finta): conta l’andamento su 3-4 settimane.</p>';
+      }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px">' + casaText(r) + '</p>'
+      + '<p class="note" style="margin-top:8px">Scarto in cents: −100 è un semitono sotto, +100 un semitono sopra. Un’ottava sopra o sotto conta come la nota giusta. '
+      + 'Fra una prova e l’altra il punteggio può variare di circa 5 punti per caso (stima con la voce finta): conta l’andamento su 3-4 settimane.</p>';
+  }
+  // La casa di oggi accanto a quelle delle prove prima: se scende di qualche semitono di seguito, la voce sta cambiando.
+  function casaText(r) {
+    var s = 'Nota di casa di oggi: <b>' + noteName(r.casaR) + '</b>', pc = r.prevCasas || [];
+    if (pc.length) {
+      s += ' · nelle prove prima: ' + pc.map(noteName).join(', ') + '.';
+      var drop = mean(pc) - r.casaR;
+      if (pc.length >= 2 && drop >= 2.5) s += ' È scesa di circa ' + Math.round(drop) + ' semitoni: può essere la muta della voce.';
+    } else s += '.';
+    return s;
   }
   function resultText() {
     var x = lastResult, r = x.r;
-    var lines = [x.st.name + ' · prova 1 · ' + TODAY.toLocaleDateString('it-IT') + ' · ' + (r.mode === 'buio' ? 'al buio' : 'con la guida'),
+    var lines = [x.st.name + ' · livello ' + r.level + ' · ' + TODAY.toLocaleDateString('it-IT') + ' · al buio · casa ' + noteName(r.casaR),
       'Punteggio ' + x.score + '/100' + (x.ref ? ' (' + signed(x.score - x.ref.avg) + ' ' + vsText(x.ref) + ')' : '') + ' · note prese ' + x.prese + '/' + x.n,
       'Su cosa lavorare: ' + work(x.items, r).join(' ').replace(/<[^>]+>/g, ''),
       'Frasi: ' + r.results.map(function (res, p) { return r.phrases[p].name + ' ' + res.score; }).join(' · ')];
@@ -827,6 +927,13 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   $('copyRes').addEventListener('click', function () { if (lastResult) copyText(resultText(), $('copyRes'), $('resOut'), 'Copia per il registro'); });
   $('doneBtn').addEventListener('click', function () { renderList(); show('sList'); });
   $('pracBtn').addEventListener('click', startPractice);
+  $('lvUp').addEventListener('click', function () {
+    if (!lastResult) return;
+    lastResult.st.level = 2;
+    $('rLevelT').textContent = 'Fatto: dalla prossima prova ' + lastResult.st.name + ' fa il livello 2. Lo storico del livello 1 resta a parte.';
+    $('lvUp').hidden = true;
+    task('livello');
+  });
   $('pAgain').addEventListener('click', startPractice);
   $('pDone').addEventListener('click', function () { show('sRes'); });
   $('rDet').addEventListener('toggle', function () { if ($('rDet').open) task('detail'); });
@@ -1000,28 +1107,27 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
       g.strokeStyle = '#ffd27a'; g.shadowColor = '#ffd27a'; g.shadowBlur = 18; g.lineCap = 'round';
       g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke(); g.shadowBlur = 0;
     }
-    if (done) label(noteName(run.st.casa), cx, cy, '#eef1ff', 34);
+    if (done) label(noteName(run.casaR), cx, cy, '#eef1ff', 34);
     else if (!isNaN(c.m)) label(noteName(c.m), cx, cy, 'rgba(238,241,255,.8)', 28);
     else label('…', cx, cy, '#a3acdc', 28);
   }
 
   // ---- Domande finali ----
   var QS = [
-    { id: 'q1', q: 'L’esercizio con la guida dopo la prova ti serve?', o: ['sì, sempre', 'solo a volte', 'no'] },
-    { id: 'q2', q: 'La prova dura circa un minuto e mezzo. È…', o: ['troppo lunga', 'giusta', 'potrebbe essere più lunga'] },
-    { id: 'q3', q: 'Per un ragazzo di 11 anni il punteggio da 0 a 100 funziona?', o: ['sì', 'meglio «note prese su 24»', 'meglio livelli o medaglie'] },
-    { id: 'q4', q: 'Le note di esempio come le vuoi?', o: ['cantate su «la»', 'cantate con do re mi', 'suonate, come un pianoforte'] },
-    { id: 'q5', q: 'In lezione la usi su…', o: ['iPhone', 'iPad', 'computer'] },
-    { id: 'q6', q: 'Il risultato lo daresti ai genitori?', o: ['no', 'sì, lo mostro a voce', 'sì, da mandare'] },
-    { id: 'q7', q: 'Le 8 frasi della prova vanno bene? Cosa toglieresti o aggiungeresti?', text: true },
-    { id: 'q8', q: 'Cosa ti ha rallentato o confuso?', text: true }
+    { id: 'q1', q: 'Il suono di pianoforte degli esempi va bene?', o: ['sì', 'va migliorato', 'meglio la voce cantata'] },
+    { id: 'q2', q: 'La nota comoda all’inizio di ogni prova…', o: ['va bene così', 'meglio solo la prima volta', 'la scelgo io a mano'] },
+    { id: 'q3', q: 'Il livello 1 va bene per un principiante?', o: ['sì', 'ancora troppo difficile', 'troppo facile'] },
+    { id: 'q4', q: 'Il passaggio al livello 2…', o: ['l’app lo propone da 80, decido io', 'lo decido io, senza proposte', 'lo fa l’app da sola'] },
+    { id: 'q5', q: 'Lo storico degli allievi dove lo vuoi tenere?', o: ['solo sul mio iPhone', 'sul mio iPhone, con una copia di sicurezza', 'non so: consigliami'] },
+    { id: 'q6', q: 'Le frasi del livello 1: cosa toglieresti o aggiungeresti?', text: true },
+    { id: 'q7', q: 'Cosa ti ha rallentato o confuso?', text: true }
   ];
   $('qList').innerHTML = QS.map(function (q) {
     return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulla bozza 2 «Prova della settimana»\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 3 «Prova della settimana»\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }

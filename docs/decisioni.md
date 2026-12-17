@@ -162,3 +162,52 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   https://claude.ai/artifact/RCvt83vE2t1aS5nmaihWv1
 - Il ramo è usa e getta e non va unito a `main`.
 - **In attesa:** la prova di Lorenzo su iPhone e le risposte alle domande della pagina.
+
+## 2026-12-17 · Prova della settimana: risposte di Lorenzo alla bozza 2
+
+- **Confermato:** l'esercizio con la guida si fa **sempre** dopo la prova (ora è il pulsante principale del
+  risultato); la durata, un minuto e mezzo circa, è giusta; il punteggio da 0 a 100 funziona; in lezione si usa
+  l'**iPhone**; ai genitori il risultato si **dice a voce**, quindi non serve un resoconto da mandare.
+
+- **Decisione, note di esempio:** **suonate come un pianoforte**, al posto della voce che canta «la».
+  Il pianoforte è sintetico, senza registrazioni. Gli armonici sono esatti, non stirati come nelle corde vere,
+  perché un riferimento che cala o cresce falserebbe la prova. Il volume è pari a quello della voce di prima.
+- **Motivo:** è il suono che Lorenzo usa in lezione.
+- **Da sapere:** il suono fa parte della prova congelata. Se si cambia dopo, i numeri prima e dopo non si
+  confrontano più.
+- **Scartate:** la voce su «la»; la voce con do re mi.
+- **La farebbe rivedere:** un suono che sull'altoparlante dell'iPhone non convince, o ragazzi che intonano molto
+  peggio sul pianoforte che sulla voce.
+
+- **Decisione, nota di casa:** si canta **una nota comoda all'inizio di ogni prova** (2-3 secondi), e la prova si
+  mette attorno a quella. La casa di ogni prova resta nello storico: se scende di 2,5 semitoni o più rispetto alla
+  media delle ultime prove, il dettaglio per l'insegnante lo segnala come possibile muta della voce.
+- **Motivo:** nella bozza 2 la prova partiva da una casa salvata e per Lorenzo le note alte erano difficili da
+  raggiungere; fra gli 11 e i 14 anni la voce cambia anche da un mese all'altro. La difficoltà resta la stessa,
+  perché le frasi sono fatte di intervalli attorno alla casa.
+- **Scartate:** la casa salvata con un pulsante «rimisura»; la casa scelta a mano dall'insegnante.
+- **La farebbe rivedere:** ragazzi che scelgono ogni volta una nota diversa e scomoda, o la nota comoda che
+  rallenta la lezione.
+
+- **Decisione, due livelli:** ogni livello è una prova fissa di 8 frasi di 3 note, con il suo storico.
+  - Il **livello 1** usa solo passi e terze, senza quarte né quinte: Passi in su, Passi in giù, Il mezzo tono,
+    Scendi da sol, Sol e mi, Salti in su, Salti in giù, La terza sotto.
+  - Il **livello 2** è la prova della bozza 2.
+  - Le frasi in comune sono 5 su 8.
+  - Si parte dal livello 1. Quando la media delle ultime 3 prove del livello 1 arriva a 80, l'app **propone** il
+    livello 2 e **decide l'insegnante**. Il livello si cambia anche a mano dalla pagina dell'allievo.
+- **Motivo:** per Lorenzo la prova va bene per un livello medio, ma per un principiante quarta e quinta sono
+  difficili. Con una prova sola, i principianti avrebbero numeri bassi e scoraggianti, oppure quelli bravi
+  arriverebbero subito al massimo.
+- **Scartate:**
+  - una prova unica più facile per tutti;
+  - una prova unica difficile;
+  - il passaggio di livello automatico;
+  - mescolare i numeri dei due livelli nello stesso grafico.
+- **La farebbe rivedere:** un livello 1 ancora troppo difficile per chi comincia, o la soglia di 80 raggiunta
+  troppo presto o mai.
+- **Precisazione alla decisione «Prova 1 ferma»:** dopo la prova di Lorenzo si congelano **tutti e due i
+  livelli**, con il suono di pianoforte.
+
+- **In attesa:** la prova di Lorenzo sulla bozza 3 (pianoforte sull'iPhone, livello 1, nota comoda a ogni prova) e
+  la scelta di dove tenere lo storico degli allievi.
