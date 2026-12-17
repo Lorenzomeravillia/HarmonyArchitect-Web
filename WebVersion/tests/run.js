@@ -464,14 +464,17 @@ console.log('\n8. Suono a file');
             this.sblocca = (f) => f && f(true); this.prepara = noop; this.stato = () => 'fermo';
             this.suona = (audio, cues) => { this._a = audio; played.push({ name, audio, cues: cues || [] }); };
             this.ferma = noop; this.attuale = () => this._a;
+            this.cambiaLettore = (l) => { this.lettore = l; };
         },
         Campioni: function () {
             const cache = {};
             this.decoder = 'prova';
-            this.pronto = () => true; this.richiedi = () => Promise.resolve(); this.riscalda = noop;
+            this.pronto = (u) => !(window.__lenti && window.__lenti[u]);
+            this.richiedi = () => window.__lenti ? new Promise(() => {}) : Promise.resolve(); this.riscalda = noop;
             this.conteggio = () => ({ pronti: 0, falliti: 0, inCoda: 0, mb: 0 });
             // a sine at the pitch the FILE NAME says ('Fs2.mp3' → F#2)
             this.get = (url) => {
+                if (window.__lenti && window.__lenti[url]) return null;
                 if (!cache[url]) {
                     const m = /([A-G])(s?)(-?\d)\.mp3$/.exec(url);
                     const midi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) + (+m[3] + 1) * 12;
@@ -571,7 +574,137 @@ console.log('\n8. Suono a file');
         const s = FA.rendi([{ tipo: 'nota', t: 0, dur: 0.8, gain: 0.5, midi: 69, campione: null, prog: 71 }]);
         check('nota senza campione: suona lo stesso (voce sintetica), all\'altezza giusta',
             s.sintetiche === 1 && Math.abs(cents(freqIn(s.mix, A + 0.3, A + 0.7), 440)) < 5);
+    }).then(() => stradeDiRiserva(eng, played, chordA, noop));
+}
+
+// ── 9. Suono fermo: accorgersene e cambiare strada ───────────────────────
+// iOS 26, app aperta dalla schermata Home dopo una chiusura: play() dice di
+// sì ma il file non va avanti (niente suono, niente note illuminate). Qui:
+// il lettore Web Audio e la sonda su un contesto finto il cui orologio corre
+// o resta fermo; il magazzino dei campioni con decodifiche e download che
+// non rispondono; il motore che, dopo un silenzio, prova le altre strade.
+function stradeDiRiserva(eng, played, chordA, noop) {
+    console.log('\n9. Suono fermo e strade di riserva');
+    const FA = require(path.join(JS, 'file_audio.js'));
+    const aspetta = (ms) => new Promise(r => setTimeout(r, ms));
+    function Ctx(corre) {
+        const t0 = Date.now();
+        this.state = corre ? 'running' : 'suspended'; this.sampleRate = 44100; this.destination = {};
+        Object.defineProperty(this, 'currentTime', { get: () => corre ? (Date.now() - t0) / 1000 : 0 });
+        this.sources = [];
+        this.createBuffer = (ch, n, fr) => { const d = new Float32Array(n); return { length: n, sampleRate: fr, getChannelData: () => d, copyToChannel: (x) => d.set(x) }; };
+        this.createBufferSource = () => { const src = { connect: noop, disconnect: noop, stop: noop, start: (w) => { src.at = w; } }; this.sources.push(src); return src; };
+        this.resume = () => Promise.resolve(); this.addEventListener = noop;
+    }
+    const audio = FA.rendi([{ tipo: 'nota', t: 0, dur: 0.3, gain: 0.5, midi: 69, campione: null, prog: 0 }]);
+    const lavori = [];
+
+    // Web Audio road: same samples, same rate; finishes on 'ended'; a stuck clock is reported.
+    const c1 = new Ctx(true), wa = new FA.LettoreWA(c1), esiti1 = [];
+    let partito = false;
+    wa.suona(audio, { inizio: () => { partito = true; }, fine: (e) => esiti1.push(e) });
+    const buf = c1.sources[0].buffer;
+    check('strada Web Audio: stesso mix, stessa frequenza', buf.sampleRate === audio.freq && buf.length === audio.mix.length
+        && buf.getChannelData(0)[Math.round((audio.attesa + 0.1) * audio.freq)] === audio.mix[Math.round((audio.attesa + 0.1) * audio.freq)]);
+    lavori.push(aspetta(120).then(() => {
+        c1.sources[0].onended();
+        check('strada Web Audio: parte col suo orologio e finisce con "ended"', partito && esiti1.join() === 'finito' && wa.stato() === 'fermo');
+    }));
+    const c2 = new Ctx(false), wa2 = new FA.LettoreWA(c2), esiti2 = [];
+    wa2.suona(audio, { fine: (e) => esiti2.push(e) });
+    lavori.push(aspetta(1700).then(() => check('strada Web Audio: orologio fermo → "bloccato" in 1,5 s', esiti2.join() === 'bloccato')));
+    const sonde = [];
+    FA.sondaWA(new Ctx(true), (ok) => sonde.push('corre:' + ok));
+    FA.sondaWA(new Ctx(false), (ok, why) => sonde.push('fermo:' + ok + ' ' + why));
+    lavori.push(aspetta(800).then(() => check('sonda Web Audio: sì se l\'orologio corre, no se è fermo',
+        sonde.sort().join('|') === 'corre:true|fermo:false suspended, clock +0.00 s', sonde.join('|'))));
+
+    // Sample store: two decodes that never answer stop the decoder; a download that hangs is dropped.
+    const righe = [];
+    const st = new FA.Campioni({ carica: (u) => Promise.resolve(u), decodifica: () => Promise.reject(new Error('decode timeout')), registro: (m) => righe.push(m) });
+    lavori.push(st.richiedi(['a', 'b', 'c']).then(() => check('decodifica ferma due volte: il resto passa subito al suono sintetico',
+        st.conteggio().decoderFermo && st.conteggio().falliti === 3 && righe.some(r => /c NON decodificato: decoder stuck/.test(r)), righe.join(' / '))));
+    const righe2 = [];
+    const st2 = new FA.Campioni({ carica: (u) => u === 'lento' ? new Promise(() => {}) : Promise.resolve(u),
+        decodifica: () => Promise.resolve({ dati: new Float32Array(10), freq: 22050 }), attesaRete: 60, registro: (m) => righe2.push(m) });
+    lavori.push(st2.richiedi(['lento', 'ok']).then(() => check('download che non risponde: lasciato dopo il tempo massimo',
+        st2.pronto('lento') && !st2.get('lento') && !!st2.get('ok') && righe2.some(r => /download timeout/.test(r)), righe2.join(' / '))));
+
+    // The engine: after a silent play, the next tap probes the other roads and plays on the one that runs.
+    const eventi = [];
+    window.dispatchEvent = (e) => eventi.push(e.type);
+    const fresh = [], ctxs = [];
+    let elementoVa = false, webAudioVa = true, rifiuta = false;
+    window.SuonoFile = Object.assign({}, window.SuonoFile, {
+        Lettore: function () {
+            fresh.push(this);
+            this.sblocca = noop; this.togli = () => { this.tolto = true; };
+            this.sonda = (f) => setTimeout(() => f(elementoVa, elementoVa ? '' : (rifiuta ? 'rifiutato NotAllowedError' : 'clock stuck at 0.00 s')), 5);
+        }
     });
+    window.AudioContext = function () { ctxs.push(this); this.close = () => { this.chiuso = true; return Promise.resolve(); }; };
+    window.CVFileAudio.sondaWA = (ctx, f) => setTimeout(() => f(webAudioVa, webAudioVa ? '' : 'suspended, clock +0.00 s'), 5);
+    window.CVFileAudio.LettoreWA = function (ctx) { this.ctx = ctx; this.wa = true; };
+    const score = [{ t: 0, chord: chordA, dur: 1, chordIdx: 0 }];
+    const musica = () => eng._file.uscite.musica;
+
+    eng._fileOutcome('musica', 'bloccato', {});
+    check('silenzio rilevato: segnato, e il prossimo tocco cambierà strada', eng._fileBroken && /clock stuck/.test(eng.lastAudioError));
+    played.length = 0;
+    eng.playScore(score);
+    check('tocco dopo il silenzio: prima la prova delle strade, niente musica alla cieca', played.length === 0 && fresh.length === 3 && ctxs.length === 1);
+    lavori.push(aspetta(40).then(() => {
+        check('elemento nuovo fermo, Web Audio va: la musica parte su Web Audio',
+            played.length === 1 && musica().lettore.wa && musica().lettore.ctx === ctxs[0] && !ctxs[0].chiuso
+            && fresh.every(f => f.tolto) && eng._fileVia === 'webaudio' && !eng._fileBroken && /via=webaudio/.test(eng.getAudioStatus()));
+        // Silent again, and now nothing runs: the message, no music.
+        eng._fileOutcome('musica', 'bloccato', {});
+        webAudioVa = false; played.length = 0; eventi.length = 0;
+        eng.playScore(score);
+        return aspetta(40);
+    }).then(() => {
+        check('nessuna strada va: messaggio chiaro, niente musica, il contesto nuovo chiuso',
+            played.length === 0 && eventi.join() === 'cv-audio-trouble' && /file-muted/.test(eng.lastAudioError) && ctxs[1].chiuso && ctxs[0].chiuso);
+        // Next tap, a fresh element runs: it takes over.
+        elementoVa = true; played.length = 0;
+        eng.playScore(score);
+        return aspetta(40);
+    }).then(() => {
+        const n = fresh.length;
+        check('elemento nuovo che va: preferito, Web Audio chiuso',
+            played.length === 1 && musica().lettore === fresh[n - 3] && !fresh[n - 3].tolto && ctxs[2].chiuso && eng._fileVia === 'element (fresh)');
+        // Stopped while the probe runs (Next question): nothing plays afterwards.
+        eng._fileOutcome('musica', 'bloccato', {});
+        played.length = 0;
+        const h = eng.playScore(score);
+        h.stop();
+        return aspetta(40);
+    }).then(() => {
+        check('fermato durante la prova: dopo non suona nulla', played.length === 0);
+        // The browser refuses the new players (no tap): ask for a tap, no alarm about iOS.
+        eng._fileOutcome('musica', 'bloccato', {});
+        elementoVa = false; webAudioVa = false; rifiuta = true; eventi.length = 0; played.length = 0;
+        eng.playScore(score);
+        return aspetta(40);
+    }).then(() => {
+        check('prova rifiutata (nessun tocco): chiede un tocco, nessun allarme',
+            played.length === 0 && eventi.length === 0 && !eng._fileProbeFailed && eng._fileBroken
+            && eng._log.some(l => /told: Tocca ▶ PLAY per ascoltare/.test(l)));
+        elementoVa = true; rifiuta = false;
+        // Samples that never arrive: play anyway after the wait, with the built-in sound for them.
+        window.__lenti = {};
+        eng._fileUrls(chordA).forEach(u => { window.__lenti[u] = true; });
+        eng.fileSampleWait = 50;
+        played.length = 0;
+        eng.playScore(score);
+        const subito = played.length;
+        return aspetta(120).then(() => {
+            check('campioni che non arrivano: dopo l\'attesa massima suona lo stesso (voce sintetica)',
+                subito === 0 && played.length === 1 && played[0].audio.sintetiche === 4);
+            window.__lenti = null;
+        });
+    }));
+    return Promise.all(lavori);
 }
 
 Promise.resolve(global.__fileAudioPending).then(() => {

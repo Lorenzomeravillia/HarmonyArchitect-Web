@@ -12,6 +12,9 @@
 //               and a lowpass at 8 kHz on the instruments; clicks and earcons dry, as before.
 //   Uscita    — one <audio> element (SuonoFile.Lettore) plus "cues": functions fired when the file actually
 //               reaches a given time (note highlights, countdown numbers), so the picture follows the sound.
+//   LettoreWA — the same player on a Web Audio context, playing the same mix: the second road for when the
+//               <audio> element's clock is stuck (iOS 26 Home Screen apps after a close). sondaWA tells, inside
+//               a tap, whether a context's clock really runs. audio_engine.js chooses the road (_fileProbe).
 //
 // No DOM at load time: the Node tests in WebVersion/tests/run.js load it with require().
 (function (root) {
@@ -38,7 +41,7 @@
         var dec = function (buf) {
             return new Promise(function (ok, ko) {
                 var chiuso = false;
-                var t = setTimeout(function () { if (!chiuso) { chiuso = true; ko(new Error('decode timeout')); } }, 12000);
+                var t = setTimeout(function () { if (!chiuso) { chiuso = true; ko(new Error('decode timeout')); } }, 8000);
                 var bene = function (ab) { if (chiuso) return; chiuso = true; clearTimeout(t); ok(ab); };
                 var male = function (e) { if (chiuso) return; chiuso = true; clearTimeout(t); ko(e || new Error('decode failed')); };
                 try {
@@ -78,6 +81,16 @@
         var carica = opz.carica || function (url) {
             return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
         };
+        var ATTESA_RETE = opz.attesaRete || 15000;     // a download that hangs must not hold its slot for ever
+        function scarica(url) {
+            return new Promise(function (ok, ko) {
+                var t = setTimeout(function () { ko(new Error('download timeout')); }, ATTESA_RETE);
+                Promise.resolve().then(function () { return carica(url); }).then(function (b) { clearTimeout(t); ok(b); }, function (e) { clearTimeout(t); ko(e); });
+            });
+        }
+        // Two decodes in a row that never answer: the decoder is stuck (it happened nowhere so far, but an
+        // iPhone whose audio is broken might do it). Then the rest fail at once and the built-in sound plays.
+        var timeoutDiFila = 0, decoderFermo = false;
         var decodifica = opz.decodifica || decoderOffline();
         var registro = opz.registro || function () {};
         var pronti = {}, falliti = {}, attese = {}, coda = [], inCorso = 0, byte = 0, PARALLELI = 2;
@@ -94,13 +107,18 @@
                     var t0 = Date.now();
                     Promise.resolve().then(function () {
                         if (!decodifica) throw new Error('no decoder');
-                        return carica(v.url);
+                        if (decoderFermo) throw new Error('decoder stuck');
+                        return scarica(v.url);
                     }).then(decodifica).then(function (dec) {
                         var c = conserva(dec);
-                        pronti[v.url] = c; byte += c.dati.length * 2;
+                        pronti[v.url] = c; byte += c.dati.length * 2; timeoutDiFila = 0;
                         if (v.prioritaria) registro('campione ' + nomeBreve(v.url) + ' pronto in ' + (Date.now() - t0) + ' ms');
                     }, function (e) {
                         falliti[v.url] = (e && e.message) || String(e);
+                        if (falliti[v.url] === 'decode timeout' && ++timeoutDiFila >= 2 && !decoderFermo) {
+                            decoderFermo = true;
+                            registro('decoder FERMO: due decodifiche senza risposta — suono sintetico per i campioni restanti');
+                        }
                         registro('campione ' + nomeBreve(v.url) + ' NON decodificato: ' + falliti[v.url] + ' — suono sintetico al suo posto');
                     }).then(function () {
                         inCorso--; delete attese[v.url]; v.fatto(); lavora();
@@ -131,7 +149,7 @@
         this.pronto = function (url) { return !!(pronti[url] || falliti[url]); };
         this.get = function (url) { return pronti[url] || null; };
         this.conteggio = function () {
-            return { pronti: Object.keys(pronti).length, falliti: Object.keys(falliti).length, inCoda: coda.length + inCorso, mb: Math.round(byte / 1e5) / 10 };
+            return { pronti: Object.keys(pronti).length, falliti: Object.keys(falliti).length, inCoda: coda.length + inCorso, mb: Math.round(byte / 1e5) / 10, decoderFermo: decoderFermo };
         };
         this._self = self;
     }
@@ -267,6 +285,7 @@
             if (eventi[i].tipo === 'tono') aggiungiTono(mix, eventi[i], freq);
         }
         var audio = SF.daMix(mix, freq, { normalizza: false });
+        audio.mix = mix;                                // the same samples, for the Web Audio road (LettoreWA)
         audio.ms = Date.now() - t0;
         audio.sintetiche = sintetiche;
         return audio;
@@ -331,10 +350,121 @@
         this.attuale = function () { return attuale; };
         this.stato = function () { return lettore.stato(); };
         this.tempo = function () { return lettore.tempo(); };
+        // Another road: a fresh <audio> element or a LettoreWA. The old player is stopped and taken away.
+        this.cambiaLettore = function (nuovo) {
+            giro++;
+            clearTimeout(timer);
+            try { lettore.togli(); } catch (e) { /* niente */ }
+            if (attuale && !attuale.tieni) SF.libera(attuale);
+            attuale = null;
+            lettore = nuovo; self.lettore = nuovo; self.sbloccato = true;
+        };
+    }
+
+    /* ───────────────────────── the Web Audio road ───────────────────────── */
+
+    // Same interface and outcomes as SuonoFile.Lettore ('finito', 'interrotto', 'errore', 'bloccato'),
+    // playing audio.mix through one AudioBufferSourceNode. Several players can share one context.
+    function LettoreWA(ctx) {
+        var giro = 0, stato = 'fermo', cb = null, sorgente = null, inizio = 0, timer = null, registro = [];
+        function nota(s) { registro.push(s); if (registro.length > 40) registro.shift(); }
+        function spegni() {
+            var s = sorgente; sorgente = null;
+            if (!s) return;
+            s.onended = null;
+            try { s.stop(); } catch (e) { /* niente */ }
+            try { s.disconnect(); } catch (e2) { /* niente */ }
+        }
+        function chiudi(esito) {
+            if (stato === 'fermo') return;
+            nota('fine: ' + esito);
+            var c = cb; cb = null; stato = 'fermo';
+            clearTimeout(timer); spegni();
+            if (c && c.fine) c.fine(esito);
+        }
+        function riprendi() {
+            try { if (ctx.state !== 'running' && ctx.resume) { var p = ctx.resume(); if (p && p.then) p.then(function () {}, function () {}); } } catch (e) { /* niente */ }
+        }
+        try {
+            ctx.addEventListener('statechange', function () {
+                if (stato === 'suona' && ctx.state !== 'running') { nota('contesto: ' + ctx.state); chiudi('interrotto'); }
+            });
+        } catch (e) { /* niente */ }
+        this.sblocca = function (fatto) {
+            riprendi();
+            try { var s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) { /* niente */ }
+            if (fatto) fatto(true);
+        };
+        this.prepara = function () { riprendi(); };
+        this.suona = function (audio, richiami) {
+            spegni(); clearTimeout(timer);
+            var mio = ++giro;
+            cb = richiami || {}; stato = 'avvio'; nota('avvio (' + ctx.state + ')');
+            riprendi();
+            var s;
+            try {
+                if (!audio.mix) throw new Error('no mix');
+                var buf = ctx.createBuffer(1, audio.mix.length, audio.freq);
+                if (buf.copyToChannel) buf.copyToChannel(audio.mix, 0); else buf.getChannelData(0).set(audio.mix);
+                s = ctx.createBufferSource();
+                s.buffer = buf;
+                s.connect(ctx.destination);
+                inizio = ctx.currentTime + 0.03;
+                s.onended = function () { if (mio === giro && sorgente === s) { sorgente = null; chiudi('finito'); } };
+                sorgente = s;
+                s.start(inizio);
+            } catch (e) { nota('avvio: ' + e.message); chiudi('errore'); return; }
+            var c0 = ctx.currentTime, t0 = Date.now();
+            (function guarda() {
+                if (mio !== giro || stato === 'fermo') return;
+                var ora = ctx.currentTime;
+                if (stato === 'avvio' && ora >= inizio) { stato = 'suona'; nota('suona'); if (cb && cb.inizio) cb.inizio(); }
+                if (Date.now() - t0 >= 1500) {
+                    if (ora - c0 < 0.25) { nota('orologio fermo (' + ctx.state + ')'); chiudi('bloccato'); }
+                    return;                                  // the clock runs: onended takes it from here
+                }
+                timer = setTimeout(guarda, 40);
+            })();
+        };
+        this.ferma = function () {
+            giro++; cb = null;
+            clearTimeout(timer);
+            if (stato !== 'fermo') nota('fermato');
+            stato = 'fermo';
+            spegni();
+        };
+        this.togli = function () { this.ferma(); };
+        this.tempo = function () { return stato === 'fermo' ? 0 : Math.max(0, ctx.currentTime - inizio); };
+        this.stato = function () { return stato; };
+        this.registro = function () { return registro.slice(); };
+        this.elemento = null;
+    }
+
+    // Inside a tap: does this context's clock really run? Plays 0.8 s of silence and looks after 0.7 s.
+    function sondaWA(ctx, fatto) {
+        var finito = false, c0 = 0;
+        function esito(ok, motivo) { if (finito) return; finito = true; fatto(ok, motivo); }
+        try {
+            if (ctx.resume) {
+                var p = ctx.resume();
+                if (p && p.then) p.then(function () {}, function (e) { esito(false, 'resume refused ' + ((e && e.name) || '?')); });
+            }
+            var s = ctx.createBufferSource();
+            s.buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.8), ctx.sampleRate);
+            s.connect(ctx.destination);
+            s.start(0);
+            c0 = ctx.currentTime;
+        } catch (e) { esito(false, 'exception ' + e.message); return; }
+        setTimeout(function () {
+            var d = ctx.currentTime - c0;
+            if (ctx.state === 'running' && d > 0.3) esito(true);
+            else esito(false, ctx.state + ', clock +' + d.toFixed(2) + ' s');
+        }, 700);
     }
 
     var api = { FREQ: FREQ, MAX_SEC: MAX_SEC, Campioni: Campioni, decoderOffline: decoderOffline, conserva: conserva,
-        rendi: rendi, TONI: TONI, Uscita: Uscita, _riverbero: riverbero, _passaBasso: passaBasso };
+        rendi: rendi, TONI: TONI, Uscita: Uscita, LettoreWA: LettoreWA, sondaWA: sondaWA,
+        _riverbero: riverbero, _passaBasso: passaBasso };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.CVFileAudio = api;
 })(typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this));

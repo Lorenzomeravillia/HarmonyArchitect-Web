@@ -1,4 +1,7 @@
 const USER_MIX_KEY = 'cv_user_mix';
+// File engine: longest wait for a question's samples before playing anyway
+// (late notes get the built-in sound; see _fileScore).
+const FILE_SAMPLE_WAIT = 5000;
 
 class AudioEngine {
     constructor() {
@@ -146,7 +149,10 @@ class AudioEngine {
         // on-device debug trail shows whether the API exists on this device.
         // Not for the file engine: <audio> elements already play as media,
         // and it touches nothing of Web Audio's.
-        if (this.fileMode) this.logEvent('engine: suono a file (no AudioContext for playback)');
+        if (this.fileMode) {
+            this.logEvent('engine: suono a file (no AudioContext for playback)');
+            this._fileQuietActivator('load');
+        }
         else this._configureAudioSession();
     }
 
@@ -368,6 +374,14 @@ class AudioEngine {
                 // playing for a force-quit to orphan.
                 if (!hard) this.logEvent('lifecycle: ' + source + ' — stopping file playback');
                 this._fileStop(true);
+                // The Web Audio road, if a probe chose it: nothing left running for a force-quit to orphan.
+                const fctx = this._fileCtx;
+                if (fctx) {
+                    try {
+                        if (hard) { fctx.close().catch(() => {}); this._fileCtx = null; this._fileBroken = true; }
+                        else if (fctx.state === 'running') fctx.suspend().catch(() => {});
+                    } catch (e) {}
+                }
                 return;
             }
             if (this.useNativeAudio && this.nativeAudio) {
@@ -1689,6 +1703,8 @@ class AudioEngine {
     }
 
     _fileUnlock() {
+        this._fileQuietActivator('unlock');
+        this._fileLogEnv();
         ['musica', 'tocco', 'segnali'].forEach(name => {
             this._fileOutput(name).sblocca(ok => {
                 this.logEvent('[file] ' + name + (ok ? ' unlocked' : ' NOT unlocked (needs a tap)'));
@@ -1699,6 +1715,44 @@ class AudioEngine {
         // Background loading of the whole preset, after the first question's own samples.
         clearTimeout(this._fileWarmTimer);
         this._fileWarmTimer = setTimeout(() => this._fileWarmUp(), 1500);
+    }
+
+    // index.html's looping silence element belongs to the Web Audio engine.
+    // In file mode it must never play: an element left looping is exactly the
+    // "audio still active at force-close" state that breaks iOS audio.
+    _fileQuietActivator(when) {
+        try {
+            const el = document.getElementById('ios_audio_activator');
+            if (!el) return;
+            const was = el.paused ? 'paused' : 'PLAYING';
+            el.autoplay = false;
+            el.removeAttribute('autoplay');
+            el.pause();
+            if (el.getAttribute('src')) { el.removeAttribute('src'); el.load(); }
+            if (when === 'unlock' || was !== 'paused') this.logEvent('[file] silence activator ' + was + ' at ' + when + ' — now off');
+        } catch (e) {}
+    }
+
+    // One line with what matters for the iOS audio bugs: iOS version, Home
+    // Screen app or Safari, the audio session state.
+    _fileLogEnv() {
+        const ua = navigator.userAgent || '';
+        const m = ua.match(/OS (\d+)_(\d+)(?:_(\d+))? like Mac OS X/);
+        const v = ua.match(/Version\/(\d+(?:\.\d+)*)/);
+        let standalone = false;
+        try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+        let session = 'n/a';
+        try { if (navigator.audioSession) session = navigator.audioSession.type + '/' + navigator.audioSession.state; } catch (e) {}
+        this._fileEnv = {
+            ios: m ? m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') : null,
+            safari: v ? v[1] : null,
+            standalone
+        };
+        this.logEvent('[file] env: ' + (this._fileEnv.ios ? 'iOS ' + this._fileEnv.ios : 'not iOS')
+            + (this._fileEnv.safari ? ', Safari ' + this._fileEnv.safari : '')
+            + ', ' + (standalone ? 'Home Screen app' : 'browser tab')
+            + ', audioSession ' + session
+            + ', userActivation ' + (navigator.userActivation ? 'yes' : 'no'));
     }
 
     _fileStop(all) {
@@ -1762,8 +1816,85 @@ class AudioEngine {
         };
     }
 
+    // The road in use went silent (clock stuck: iOS 26 Home Screen apps after
+    // a close). Inside this tap, try two others at once: fresh <audio>
+    // elements and a fresh Web Audio context, each playing a moment of
+    // silence while we watch its clock. Keep the first that runs (elements
+    // first: they ignore the mute switch); if neither does, say so on screen.
+    // Returns false if it cannot run now (no tap to run it in).
+    _fileProbe(done) {
+        if (this._fileProbing) return true;
+        const act = navigator.userActivation;
+        if (act && !act.isActive) { this.logEvent('[file] probe postponed: not inside a tap'); return false; }
+        const SF = window.SuonoFile, FA = window.CVFileAudio;
+        const names = ['musica', 'tocco', 'segnali'];
+        const n = this._fileProbes = (this._fileProbes || 0) + 1;
+        this._fileProbing = true;
+        this._fileStop(true);
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        if (this._fileCtx) { try { this._fileCtx.close().catch(() => {}); } catch (e) {} this._fileCtx = null; }
+        const fresh = {};
+        names.forEach(k => { fresh[k] = new SF.Lettore(); });
+        let ctx = null;
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+        } catch (e) { this.logEvent('[file] probe: no AudioContext (' + e.message + ')'); }
+        const res = {};
+        let left = ctx ? 2 : 1;
+        const fmt = (r) => !r ? 'not tried' : (r.ok ? 'runs' : 'stuck (' + r.why + ')');
+        const finish = () => {
+            this._fileProbing = false;
+            let via = null;
+            if (res.element && res.element.ok) {
+                names.forEach(k => this._fileOutput(k).cambiaLettore(fresh[k]));
+                if (ctx) { try { ctx.close().catch(() => {}); } catch (e) {} }
+                via = 'element (fresh)';
+            } else if (res.webaudio && res.webaudio.ok) {
+                names.forEach(k => { fresh[k].togli(); this._fileOutput(k).cambiaLettore(new FA.LettoreWA(ctx)); });
+                this._fileCtx = ctx;
+                via = 'webaudio';
+            } else {
+                names.forEach(k => fresh[k].togli());
+                if (ctx) { try { ctx.close().catch(() => {}); } catch (e) {} }
+            }
+            this.logEvent('[file] probe #' + n + ': fresh element ' + fmt(res.element) + ', Web Audio ' + fmt(res.webaudio)
+                + ' → ' + (via ? 'playing via ' + via : 'NO ROAD PLAYS'));
+            if (via) {
+                this._fileBroken = false;
+                this._fileProbeFailed = false;
+                this._fileVia = via;
+                this.lastAudioError = null;
+            } else if (res.element && /rifiutato/.test(res.element.why || '')) {
+                // The browser refused the new player: not a broken phone, just no tap. Ask for one.
+                this._fileTell('Tocca ▶ PLAY per ascoltare.');
+            } else {
+                this._fileProbeFailed = true;
+                this.lastAudioError = 'file-muted: no road plays (fresh <audio> and Web Audio clocks both stuck)';
+                window.dispatchEvent(new CustomEvent('cv-audio-trouble', { detail: this.getAudioStatus() }));
+            }
+            done(!!via);
+        };
+        fresh.tocco.sblocca();
+        fresh.segnali.sblocca();
+        fresh.musica.sonda((ok, why) => { res.element = { ok, why }; if (--left === 0) finish(); });
+        if (ctx) FA.sondaWA(ctx, (ok, why) => { res.webaudio = { ok, why }; if (--left === 0) finish(); });
+        return true;
+    }
+
     _fileScore(items, opts) {
         const FA = window.CVFileAudio;
+        if (this._fileBroken && !opts._afterProbe) {
+            // Last time nothing came out: find a road that plays (in this tap), then play.
+            const session = window._playbackSessionId;
+            const outer = { stopped: false, inner: null, stop() { outer.stopped = true; if (outer.inner) outer.inner.stop(); } };
+            const started = this._fileProbe((ok) => {
+                if (!ok || outer.stopped || window._playbackSessionId !== session) return;
+                outer.inner = this._fileScore(items, Object.assign({}, opts, { _afterProbe: true }));
+            });
+            if (!started) this._fileTell('Tocca ▶ PLAY per ascoltare.');
+            return outer;
+        }
         const name = opts.output || 'musica';
         const out = this._fileOutput(name);
         const session = window._playbackSessionId;
@@ -1829,14 +1960,28 @@ class AudioEngine {
         if (!missing.length) { play(); return handle; }
         // Not ready yet: keep the tap's permission with a moment of silence,
         // show the loading toast, play as soon as the samples are in.
+        // Never wait for ever: after FILE_SAMPLE_WAIT ms, play what is there
+        // (a note whose sample is late gets the built-in sound of its family).
         out.prepara();
         this._setLoading(true);
         const t0 = Date.now();
-        campioni.richiedi(missing).then(() => {
+        const wait = this.fileSampleWait || FILE_SAMPLE_WAIT;     // fileSampleWait: tests only
+        let went = false;
+        const go = (late) => {
+            if (went) return;
+            went = true;
             this._setLoading(false);
-            this.logEvent('[file] waited ' + (Date.now() - t0) + ' ms for ' + missing.length + ' samples');
+            if (late) {
+                const still = missing.filter(u => !campioni.pronto(u)).length;
+                this.logEvent('[file] samples late: ' + still + ' of ' + missing.length + ' not in after ' + wait
+                    + ' ms — those play with the built-in sound (' + this._fileStatus() + ')');
+            } else {
+                this.logEvent('[file] waited ' + (Date.now() - t0) + ' ms for ' + missing.length + ' samples');
+            }
             play();
-        });
+        };
+        campioni.richiedi(missing).then(() => go(false));
+        setTimeout(() => go(true), wait);
         return handle;
     }
 
@@ -1845,22 +1990,40 @@ class AudioEngine {
         if (outcome === 'gesto') {
             // The browser wants a tap before this element may play.
             this.lastAudioError = name + ': needs a tap';
-            window.coachInstance?.showCoachMark('Tap ▶ PLAY to hear it.', 4000);
-        } else if (outcome === 'errore') {
-            this.lastAudioError = name + ': the audio file did not play';
-            window.dispatchEvent(new CustomEvent('cv-audio-trouble', { detail: this.getAudioStatus() }));
+            this._fileTell('Tocca ▶ PLAY per ascoltare.');
+        } else if (outcome === 'bloccato' || outcome === 'errore') {
+            // Nothing came out on this road. The next tap tries the others (_fileProbe).
+            const via = this._fileVia || 'element';
+            this._fileBroken = true;
+            this._fileFailures = (this._fileFailures || 0) + 1;
+            this.lastAudioError = name + ': ' + (outcome === 'bloccato' ? 'no sound came out (clock stuck)' : 'the audio file did not play')
+                + ' via ' + via;
+            this.logEvent('[file] ' + name + ' ' + outcome + ' via ' + via + ' — the next tap tries another road');
+            if (this._fileProbeFailed) window.dispatchEvent(new CustomEvent('cv-audio-trouble', { detail: this.getAudioStatus() }));
+            else this._fileTell('Non è uscito nessun suono. Tocca di nuovo ▶ PLAY: provo un\'altra strada.');
         }
+    }
+
+    // A short message on screen (main.js's toast). window.coachInstance, used
+    // here before, is never set, so those hints never showed.
+    _fileTell(text) {
+        this.logEvent('[file] told: ' + text);
+        if (window.cvToast) window.cvToast(text);
     }
 
     _fileStatus() {
         const f = this._file;
-        const parts = ['engine=File', 'ready=' + !!this.ready];
+        const parts = ['engine=File', 'ready=' + !!this.ready, 'via=' + (this._fileVia || 'element')];
+        if (this._fileProbes) parts.push('probes=' + this._fileProbes);
+        if (this._fileFailures) parts.push('silent=' + this._fileFailures);
+        const env = this._fileEnv;
+        if (env) parts.push((env.ios ? 'iOS ' + env.ios : 'not iOS') + (env.standalone ? ' Home Screen app' : ' browser'));
         if (f) {
             parts.push('out=' + Object.keys(f.uscite).map(n => n + ':' + f.uscite[n].stato()
                 + (f.uscite[n].sbloccato === false ? '(not unlocked)' : '')).join(','));
             const c = f.campioni.conteggio();
             parts.push('samples=' + c.pronti + ' ready/' + c.falliti + ' failed/' + c.inCoda + ' queued (' + c.mb + ' MB)');
-            parts.push('decoder=' + f.campioni.decoder);
+            parts.push('decoder=' + f.campioni.decoder + (c.decoderFermo ? ' (STUCK)' : ''));
         }
         if (this.lastAudioError) parts.push('err=' + this.lastAudioError);
         return parts.join(' · ');

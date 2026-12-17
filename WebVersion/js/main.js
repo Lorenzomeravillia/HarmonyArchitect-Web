@@ -201,22 +201,50 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const log = window.audioEngine ? window.audioEngine.getDebugLog() : '';
         const wedged = (status || '').includes('audio-system-wedged');
-        const headline = wedged
-            ? '<b style="color:#E8873D;">L\'audio di iOS è bloccato a livello di sistema.</b> Riavvia il telefono per ripristinarlo (non dipende dall\'app).<br>'
-            : '<b style="color:#E8873D;">Audio didn\'t start.</b> Check the side mute switch.<br>';
+        const fileMuted = (status || '').includes('file-muted');
+        let homeApp = false;
+        try { homeApp = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
+        const host = String(location.host).replace(/[&<>"']/g, '');
+        let headline;
+        if (fileMuted && homeApp) {
+            // iOS 26: a Home Screen app reopened after a close can stay silent
+            // while the same page in Safari plays (AI_MEMORY.md §8).
+            headline = '<b style="color:#E8873D;">iPhone non fa uscire il suono da questa app aperta dalla schermata Home.</b> '
+                + 'È un difetto di iOS, non dell\'app. Aprila in Safari (' + host + '): lì il suono funziona. '
+                + 'Riavviare il telefono aiuta solo fino alla prossima chiusura dell\'app.<br>';
+        } else if (fileMuted) {
+            headline = '<b style="color:#E8873D;">Il telefono non fa uscire il suono.</b> Chiudi le altre app che suonano; se non basta, riavvia il telefono.<br>';
+        } else if (wedged) {
+            headline = '<b style="color:#E8873D;">L\'audio di iOS è bloccato a livello di sistema.</b> Riavvia il telefono per ripristinarlo (non dipende dall\'app).<br>';
+        } else {
+            headline = '<b style="color:#E8873D;">Audio didn\'t start.</b> Check the side mute switch.<br>';
+        }
         b.innerHTML = '<button id="audio_trouble_close" aria-label="Close" style="position:absolute;top:6px;right:8px;width:26px;height:26px;border:none;background:transparent;color:#FFD9B0;font-size:20px;line-height:1;cursor:pointer;">&times;</button>'
             + headline
-            + '<span id="audio_trouble_status" style="opacity:.8;font-weight:400;">' + status + '</span>'
-            + '<pre id="audio_trouble_log" style="white-space:pre-wrap;font:400 10px/1.4 monospace;opacity:.7;margin:8px 0 0;max-height:22vh;overflow-y:auto;">' + log + '</pre>'
-            + '<div style="display:flex;gap:8px;margin-top:8px;">'
+            // Buttons right under the message: on a small phone the log below would push them out of sight.
+            + '<div style="display:flex;gap:8px;margin:8px 0;">'
             + '<button id="audio_trouble_retry" style="flex:1;padding:8px;border-radius:6px;border:1px solid #E8873D;background:#E8873D;color:#1a0f08;font-weight:700;">Retry</button>'
             + '<button id="audio_trouble_copy" style="flex:1;padding:8px;border-radius:6px;border:1px solid #FFD9B0;background:transparent;color:#FFD9B0;font-weight:700;">Copy log</button>'
-            + '</div>';
+            + '</div>'
+            + '<span id="audio_trouble_status" style="opacity:.8;font-weight:400;">' + status + '</span>'
+            + '<pre id="audio_trouble_log" style="white-space:pre-wrap;font:400 10px/1.4 monospace;opacity:.7;margin:8px 0 0;max-height:22vh;overflow-y:auto;">' + log + '</pre>';
+        // The engine's short hint ("tap PLAY again") is out of date once this shows.
+        const toastEl = document.getElementById('cv_toast');
+        if (toastEl) toastEl.classList.remove('visible');
 
         document.getElementById('audio_trouble_close').onclick = () => hideAudioTrouble();
         startAudioTroubleRefresh();
 
         document.getElementById('audio_trouble_retry').onclick = async () => {
+            // File engine: everything must happen inside this tap (no await
+            // before PLAY), or iOS may refuse the probe's new players.
+            if (window.audioEngine && window.audioEngine.fileMode) {
+                try { window.audioEngine.forceRecover(); } catch (e) {}
+                hideAudioTrouble();
+                const pb = document.getElementById('play_btn');
+                if (pb) pb.click();
+                return;
+            }
             try { if (window.audioEngine) await window.audioEngine.forceRecover(); } catch (e) {}
             // If recovery worked, dismiss the banner and play; otherwise refresh
             // the diagnostic in place so the user can see the latest state/log.
@@ -1288,6 +1316,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         clearTimeout(showToast._timer);
         showToast._timer = setTimeout(() => t.classList.remove('visible'), 5000);
     }
+    // Short messages from the audio engine (e.g. "no sound came out, tap PLAY again").
+    window.cvToast = showToast;
 
     // Resolve the key/root for a challenge. Returns { root, minor }, where
     // minor is null when the mode is not constrained (the pool decides).

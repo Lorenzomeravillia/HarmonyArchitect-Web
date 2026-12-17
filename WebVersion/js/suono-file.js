@@ -28,7 +28,8 @@
   var CODA = 0.35;          // silenzio dopo l'ultima nota
   var TAB = 2048;           // lunghezza delle tabelle d'onda
   var PICCO = 0.85;         // livello massimo del file (1 = fondo scala)
-  var ATTESA_AVVIO = 4000;  // millisecondi concessi all'elemento <audio> per partire
+  var ATTESA_AVVIO = 3000;  // millisecondi concessi all'elemento <audio> per partire
+  var PROVA_OROLOGIO = 1500; // dopo la partenza: se in questo tempo il file non è andato avanti, il suono è bloccato
 
   /* ---------- timbro: triangolo + un po' di ottava sopra, senza frequenze oltre il limite del file ---------- */
   var tabelle = {};
@@ -165,10 +166,15 @@
   // un suono di prova: una nota sola
   function bip(nota, durata) { return rendi([{ t: 0, d: durata || 0.5, p: nota || 69, v: 100, prog: 73 }], { subito: true }); }
 
-  var silenzio = null;
+  var silenzio = null, silenzioLungo = null;
   function silenzioUri() {
     if (!silenzio) silenzio = 'data:audio/wav;base64,' + base64(wavBytes(new Float32Array(1102), 22050, 1));
     return silenzio;
+  }
+  // 0,8 secondi di silenzio a 8000 Hz (13 KB): per la sonda, che guarda se l'orologio dell'elemento avanza
+  function silenzioLungoUri() {
+    if (!silenzioLungo) silenzioLungo = 'data:audio/wav;base64,' + base64(wavBytes(new Float32Array(6400), 8000, 1));
+    return silenzioLungo;
   }
 
   /* ---------- lettore: un elemento <audio> ---------- */
@@ -177,6 +183,8 @@
   //   'interrotto'  fermato dal telefono (telefonata, altro suono, comandi sulla schermata di blocco)
   //   'gesto'       il browser vuole un tocco: richiamare suona() dentro il tocco
   //   'errore'      non riesce a suonare questo file
+  //   'bloccato'    il telefono dice che suona ma il file non va avanti (succede alle app aperte dalla
+  //                 schermata Home su iOS 26 dopo una chiusura): serve un'altra strada, vedi sonda()
   function Lettore(opz) {
     opz = opz || {};
     var doc = root.document, el = doc.createElement('audio');
@@ -187,27 +195,36 @@
 
     var giro = 0, stato = 'fermo', cb = null, attuale = null, ripiego = 0;   // ripiego: 0 indirizzo blob, 1 in preparazione, 2 data URI
     var guardia = null;      // se dopo l'avvio non succede nulla (né suono né errore) non si resta ad aspettare per sempre
+    var orologio = null;     // controllo che, partito, il file vada davvero avanti
+    var accettato = false;   // play() ha detto di sì
     var registro = [];
     function nota(s) { registro.push(s); if (registro.length > 40) registro.shift(); }
+    function svuota() {
+      try { el.pause(); } catch (e) { /* niente */ }
+      try { el.removeAttribute('src'); el.load(); } catch (e2) { /* niente */ }
+    }
 
     function chiudi(esito) {
       if (stato === 'fermo') return;
       nota('fine: ' + esito);
       var c = cb; cb = null; stato = 'fermo';
-      root.clearTimeout(guardia);
+      root.clearTimeout(guardia); root.clearTimeout(orologio);
+      if (esito === 'bloccato') { giro++; attuale = null; svuota(); }   // niente resta appeso a un elemento che non va
       if (c && c.fine) c.fine(esito);
     }
     function avvia(src, mio) {
       root.clearTimeout(guardia);
+      accettato = false;
       guardia = root.setTimeout(function () {
         if (mio !== giro || stato !== 'avvio') return;
-        nota('nessuna partenza in ' + (ATTESA_AVVIO / 1000) + ' s');
-        erroreSorgente();
+        nota('nessuna partenza in ' + (ATTESA_AVVIO / 1000) + ' s' + (accettato ? ' (play accettato)' : ''));
+        // play() ha detto di sì ma non parte, oppure non parte nemmeno la seconda volta: è il telefono, non il file
+        if (accettato || ripiego === 2) chiudi('bloccato'); else erroreSorgente();
       }, ATTESA_AVVIO);
       try {
         el.src = src;
         var p = el.play();
-        if (p && p.then) p.then(function () { /* parte: lo dice l'evento playing */ }, function (e) {
+        if (p && p.then) p.then(function () { if (mio === giro) accettato = true; }, function (e) {
           if (mio !== giro || stato === 'fermo') return;
           var nome = (e && e.name) || 'Errore';
           nota('play rifiutato: ' + nome);
@@ -237,6 +254,17 @@
     el.addEventListener('playing', function () {
       if (stato !== 'avvio') return;
       stato = 'suona'; nota('suona');
+      root.clearTimeout(guardia);
+      var mio = giro, t0 = el.currentTime || 0;
+      root.clearTimeout(orologio);
+      orologio = root.setTimeout(function () {
+        // (el.paused is not trusted here: a pause by the phone already closed with 'interrotto')
+        if (mio !== giro || stato !== 'suona' || el.ended) return;
+        var t = el.currentTime || 0;
+        if (t - t0 >= 0.25) return;
+        nota('orologio fermo: ' + t0.toFixed(2) + ' > ' + t.toFixed(2) + ' s in ' + (PROVA_OROLOGIO / 1000) + ' s');
+        chiudi('bloccato');
+      }, PROVA_OROLOGIO);
       if (cb && cb.inizio) cb.inizio();
     });
     el.addEventListener('ended', function () {
@@ -272,11 +300,34 @@
     // Ferma e toglie la sorgente: il telefono non resta con una sessione audio aperta.
     this.ferma = function () {
       giro++; cb = null;
-      root.clearTimeout(guardia);
+      root.clearTimeout(guardia); root.clearTimeout(orologio);
       if (stato !== 'fermo') nota('fermato');
       stato = 'fermo'; attuale = null;
-      try { el.pause(); } catch (e) { /* niente */ }
-      try { el.removeAttribute('src'); el.load(); } catch (e2) { /* niente */ }
+      svuota();
+    };
+    // Dentro un tocco: fa partire 0,8 s di silenzio e guarda se l'orologio dell'elemento avanza davvero.
+    // fatto(true) se sì; fatto(false, motivo) se il browser rifiuta o se il file resta fermo.
+    // Così si sa se questa strada suona prima di affidarle la musica.
+    this.sonda = function (fatto) {
+      if (stato !== 'fermo') this.ferma();
+      var mio = ++giro, finito = false, t0 = 0;
+      stato = 'sonda'; nota('sonda');
+      function esito(ok, motivo) {
+        if (finito) return; finito = true;
+        if (mio === giro) { stato = 'fermo'; svuota(); }
+        nota('sonda: ' + (ok ? 'va' : 'NON va (' + motivo + ')'));
+        if (fatto) fatto(ok, motivo);
+      }
+      try {
+        el.src = silenzioLungoUri();
+        var p = el.play();
+        if (p && p.then) p.then(function () {}, function (e) { esito(false, 'rifiutato ' + ((e && e.name) || '?')); });
+      } catch (e) { esito(false, 'eccezione'); return; }
+      root.setTimeout(function () {
+        var t = el.currentTime || 0;
+        if (el.ended || t - t0 > 0.3) esito(true);
+        else esito(false, 'orologio fermo a ' + t.toFixed(2) + ' s');
+      }, 700);
     };
     // Dentro un tocco: fa partire un istante di silenzio, così il browser autorizza questo elemento a suonare
     // anche più tardi, fuori dal tocco. fatto(true) se il browser l'ha accettato, fatto(false) se no.
