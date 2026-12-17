@@ -253,5 +253,54 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Provato da Lorenzo sull'iPhone (17 dicembre):** «Salva copia» e «Ripristina» funzionano.
   Il bordo dell'avviso nascosto restava visibile in fondo all'app: corretto. «Salva copia» si trovava male, in
   fondo all'elenco: ora c'è anche in cima quando manca una copia da più di 7 giorni.
-- **In attesa:** le risposte alle domande della bozza 4: se il nuovo livello 1 va bene, se serve un livello di
-  mezzo, ogni quanto ricordare la copia.
+
+## 2026-12-18 · Prova della settimana: risposte alla bozza 4, prova congelata
+
+- **Decisione:** il **livello 1 della bozza 4 va bene** per i principianti. **Nessun livello di mezzo.**
+  Il **promemoria della copia** arriva **ogni settimana**: dopo 7 giorni dall'ultima copia.
+- **Decisione, prova congelata:** da qui le due prove non cambiano più.
+  - **Livello 1:** Passi in su, Passi in giù, Su e giù, Giù e su, Il mezzo tono, Terza in su, Terza in giù,
+    La terza sotto. Il "do" sta 1 semitono sotto la nota comoda.
+  - **Livello 2:** Passi in su, Passi in giù, Salti in su, Salti in giù, La quarta, Fino al la, La terza sotto,
+    La quinta. Il "do" sta 3 semitoni sotto la nota comoda.
+  - Esempi al pianoforte: 0,72 secondi per nota, 0,12 di pausa. Si canta 1,2 secondi per nota.
+  - Punteggio come nella decisione del 17 dicembre.
+- **Motivo:** i numeri di settimana in settimana si confrontano solo se la prova resta identica.
+- **La farebbe rivedere:** un errore scoperto nelle prime lezioni. Si corregge subito e lo storico di quei
+  giorni si mette da parte.
+
+## 2026-12-18 · Prova della settimana: piano del cantiere (proposta, da confermare)
+
+- **Default proposti:**
+  - il nome resta «Prova della settimana»;
+  - l'indirizzo è clearvoicing.vercel.app/prova;
+  - Canta con Lu (/bimbi) non si tocca.
+- **Tappe:**
+  1. **Ramo nuovo da `main`** con l'app in `apps/prova` e queste decisioni. Dalla bozza si tolgono:
+     - gli allievi finti;
+     - la voce finta;
+     - i compiti e le domande;
+     - «Ricomincia dai dati di prova».
+
+     Si parte con l'elenco vuoto. *Finita quando* una prova completa con il microfono finto si salva e resta
+     dopo aver ricaricato la pagina.
+  2. **Quello che serve in lezione e manca:**
+     - eliminare un allievo, con «Annulla»;
+     - correggere il nome;
+     - «Non contare questa prova» sul risultato, con «Annulla», per una prova andata storta (rumore,
+       interruzione).
+
+     *Finita quando* le tre azioni sono provate con tocchi veri.
+  3. **Schermata Home:** icona, apertura a tutto schermo, margini dell'iPhone, richiesta di memoria
+     persistente. *Finita quando* su iPhone «Aggiungi a Home» apre l'app a tutto schermo con i dati.
+  4. **Prove automatiche nel repository** (`node apps/tests/run.js`): prova completa, livelli, nota comoda,
+     copia e ripristino, file rovinati, nomi. Più l'elenco delle versioni e il README.
+     *Finita quando* tutte le prove passano.
+  5. **Pubblicazione** su `main`, quindi all'indirizzo pubblico: **solo con l'ok esplicito di Lorenzo**. Poi
+     Lorenzo la aggiunge alla schermata Home e fa la prima prova vera. *Finita quando* la prima prova vera
+     è salvata.
+  6. **Dopo 3-4 lezioni vere:** controllo dei numeri.
+- **Più probabili da rivedere, da guardare per prime nelle lezioni vere:**
+  - la soglia di 80 per il livello 2;
+  - l'oscillazione di circa 5 punti fra una prova e l'altra, stimata con la voce finta;
+  - il livello 1 con i principianti veri.
