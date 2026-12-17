@@ -1052,6 +1052,8 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     // Su iPhone si apre il foglio di condivisione: «Salva in File» mette la copia su iCloud Drive.
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: 'Copia della prova della settimana' }).then(done, function (err) { if (!err || err.name !== 'AbortError') download(); });
+    } else if (window.self !== window.top) {
+      toast('Dentro questa pagina di anteprima i file non si scaricano: la copia si prova dall’indirizzo per l’iPhone.'); // claude.ai non lo permette
     } else download();
   });
   $('bkFile').addEventListener('change', function () {
