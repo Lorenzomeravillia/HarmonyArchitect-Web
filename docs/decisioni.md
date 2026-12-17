@@ -250,5 +250,8 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 
 - **Anteprime:** ogni indirizzo di anteprima ha la sua memoria. I dati di una bozza si portano alla successiva con
   la copia di sicurezza.
-- **In attesa:** la prova di Lorenzo sulla bozza 4 (nuovo livello 1, copia in File, ripristino) e le risposte alle
-  domande, fra cui il livello di mezzo e ogni quanto ricordare la copia.
+- **Provato da Lorenzo sull'iPhone (17 dicembre):** «Salva copia» e «Ripristina» funzionano.
+  Il bordo dell'avviso nascosto restava visibile in fondo all'app: corretto. «Salva copia» si trovava male, in
+  fondo all'elenco: ora c'è anche in cima quando manca una copia da più di 7 giorni.
+- **In attesa:** le risposte alle domande della bozza 4: se il nuovo livello 1 va bene, se serve un livello di
+  mezzo, ogni quanto ricordare la copia.
