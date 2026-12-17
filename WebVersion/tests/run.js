@@ -590,7 +590,7 @@ function stradeDiRiserva(eng, played, chordA, noop) {
     function Ctx(corre) {
         const t0 = Date.now();
         this.state = corre ? 'running' : 'suspended'; this.sampleRate = 44100; this.destination = {};
-        Object.defineProperty(this, 'currentTime', { get: () => corre ? (Date.now() - t0) / 1000 : 0 });
+        Object.defineProperty(this, 'currentTime', { configurable: true, get: () => corre ? (Date.now() - t0) / 1000 : 0 });
         this.sources = [];
         this.createBuffer = (ch, n, fr) => { const d = new Float32Array(n); return { length: n, sampleRate: fr, getChannelData: () => d, copyToChannel: (x) => d.set(x) }; };
         this.createBufferSource = () => { const src = { connect: noop, disconnect: noop, stop: noop, start: (w) => { src.at = w; } }; this.sources.push(src); return src; };
@@ -616,8 +616,20 @@ function stradeDiRiserva(eng, played, chordA, noop) {
     const sonde = [];
     FA.sondaWA(new Ctx(true), (ok) => sonde.push('corre:' + ok));
     FA.sondaWA(new Ctx(false), (ok, why) => sonde.push('fermo:' + ok + ' ' + why));
-    lavori.push(aspetta(800).then(() => check('sonda Web Audio: sì se l\'orologio corre, no se è fermo',
+    lavori.push(aspetta(1000).then(() => check('sonda Web Audio: sì se l\'orologio corre, no se è fermo',
         sonde.sort().join('|') === 'corre:true|fermo:false suspended, clock +0.00 s', sonde.join('|'))));
+    // iOS 26 Home Screen app: resume() refused with InvalidStateError; suspend() then resume() brings it back.
+    const ctxRifiuta = new Ctx(false);
+    let tentativi = 0, partenza = 0;
+    Object.defineProperty(ctxRifiuta, 'currentTime', { get: () => partenza ? (Date.now() - partenza) / 1000 : 0 });
+    ctxRifiuta.resume = () => ++tentativi === 1
+        ? Promise.reject({ name: 'InvalidStateError' })
+        : (ctxRifiuta.state = 'running', partenza = Date.now(), Promise.resolve());
+    ctxRifiuta.suspend = () => Promise.resolve();
+    const sonde2 = [];
+    FA.sondaWA(ctxRifiuta, (ok, why) => sonde2.push(ok + ' ' + why));
+    lavori.push(aspetta(1000).then(() => check('sonda Web Audio: "resume" rifiutato → suspend e resume, e se riparte va bene',
+        sonde2.join() === 'true resume refused InvalidStateError, suspend+resume ok' && tentativi === 2, sonde2.join())));
 
     // Sample store: two decodes that never answer stop the decoder; a download that hangs is dropped.
     const righe = [];
@@ -647,6 +659,9 @@ function stradeDiRiserva(eng, played, chordA, noop) {
     window.CVFileAudio.LettoreWA = function (ctx) { this.ctx = ctx; this.wa = true; };
     const score = [{ t: 0, chord: chordA, dur: 1, chordIdx: 0 }];
     const musica = () => eng._file.uscite.musica;
+    const tipi = [];
+    navigator.audioSession = { set type(v) { tipi.push(v); }, get type() { return tipi[tipi.length - 1] || 'auto'; } };
+    const detti = () => eng._log.filter(l => /told:/.test(l));
 
     eng._fileOutcome('musica', 'bloccato', {});
     check('silenzio rilevato: segnato, e il prossimo tocco cambierà strada', eng._fileBroken && /clock stuck/.test(eng.lastAudioError));
@@ -656,23 +671,31 @@ function stradeDiRiserva(eng, played, chordA, noop) {
     lavori.push(aspetta(40).then(() => {
         check('elemento nuovo fermo, Web Audio va: la musica parte su Web Audio',
             played.length === 1 && musica().lettore.wa && musica().lettore.ctx === ctxs[0] && !ctxs[0].chiuso
-            && fresh.every(f => f.tolto) && eng._fileVia === 'webaudio' && !eng._fileBroken && /via=webaudio/.test(eng.getAudioStatus()));
-        // Silent again, and now nothing runs: the message, no music.
+            && fresh.every(f => f.tolto) && /^webaudio, session playback$/.test(eng._fileVia) && !eng._fileBroken
+            && /via=webaudio/.test(eng.getAudioStatus()) && tipi.join() === 'playback');
+        // Silent again, and now nothing runs: first the other sound mode, then the message.
         eng._fileOutcome('musica', 'bloccato', {});
         webAudioVa = false; played.length = 0; eventi.length = 0;
         eng.playScore(score);
         return aspetta(40);
     }).then(() => {
-        check('nessuna strada va: messaggio chiaro, niente musica, il contesto nuovo chiuso',
-            played.length === 0 && eventi.join() === 'cv-audio-trouble' && /file-muted/.test(eng.lastAudioError) && ctxs[1].chiuso && ctxs[0].chiuso);
+        check('nessuna strada va col modo normale: niente allarme, "provo in un altro modo"',
+            played.length === 0 && eventi.length === 0 && /Ancora niente.*\(2 di 2\)/.test(detti().pop()) && ctxs[1].chiuso);
+        eng.playScore(score);
+        return aspetta(40);
+    }).then(() => {
+        check('nemmeno col modo "ambient": messaggio chiaro, niente musica, contesti chiusi',
+            played.length === 0 && eventi.join() === 'cv-audio-trouble' && /file-muted/.test(eng.lastAudioError)
+            && ctxs[2].chiuso && ctxs[0].chiuso && tipi.join() === 'playback,playback,ambient', tipi.join());
         // Next tap, a fresh element runs: it takes over.
         elementoVa = true; played.length = 0;
         eng.playScore(score);
         return aspetta(40);
     }).then(() => {
         const n = fresh.length;
-        check('elemento nuovo che va: preferito, Web Audio chiuso',
-            played.length === 1 && musica().lettore === fresh[n - 3] && !fresh[n - 3].tolto && ctxs[2].chiuso && eng._fileVia === 'element (fresh)');
+        check('elemento nuovo che va: preferito, Web Audio chiuso, si riparte dal modo normale',
+            played.length === 1 && musica().lettore === fresh[n - 3] && !fresh[n - 3].tolto && ctxs[3].chiuso
+            && eng._fileVia === 'element (fresh), session playback' && tipi[tipi.length - 1] === 'playback');
         // Stopped while the probe runs (Next question): nothing plays afterwards.
         eng._fileOutcome('musica', 'bloccato', {});
         played.length = 0;

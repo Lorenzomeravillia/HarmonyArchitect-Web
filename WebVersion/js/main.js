@@ -211,6 +211,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             // while the same page in Safari plays (AI_MEMORY.md §8).
             headline = '<b style="color:#E8873D;">iPhone non fa uscire il suono da questa app aperta dalla schermata Home.</b> '
                 + 'È un difetto di iOS, non dell\'app. Aprila in Safari (' + host + '): lì il suono funziona. '
+                + 'Se in Impostazioni › Generale › Aggiornamento software c\'è un aggiornamento di iOS, installalo: '
+                + 'dopo la versione 26.0 il difetto capita meno. '
                 + 'Riavviare il telefono aiuta solo fino alla prossima chiusura dell\'app.<br>';
         } else if (fileMuted) {
             headline = '<b style="color:#E8873D;">Il telefono non fa uscire il suono.</b> Chiudi le altre app che suonano; se non basta, riavvia il telefono.<br>';

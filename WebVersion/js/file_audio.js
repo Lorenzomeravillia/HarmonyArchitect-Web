@@ -440,26 +440,36 @@
         this.elemento = null;
     }
 
-    // Inside a tap: does this context's clock really run? Plays 0.8 s of silence and looks after 0.7 s.
+    // Inside a tap: does this context's clock really run? Plays 1 s of silence and looks after 0.9 s.
+    // If resume() is refused (iOS 26 Home Screen apps: "InvalidStateError: Failed to start the audio device"),
+    // tries once suspend() then resume(), a workaround reported to bring such a context back.
     function sondaWA(ctx, fatto) {
-        var finito = false, c0 = 0;
+        var finito = false, c0 = 0, nota = '';
         function esito(ok, motivo) { if (finito) return; finito = true; fatto(ok, motivo); }
+        function nome(e) { return (e && e.name) || '?'; }
+        function riprova(e) {
+            nota = 'resume refused ' + nome(e);
+            try {
+                ctx.suspend().then(function () { return ctx.resume(); })
+                    .then(function () { nota += ', suspend+resume ok'; }, function (e2) { nota += ', suspend+resume refused ' + nome(e2); });
+            } catch (e3) { nota += ', suspend+resume threw'; }
+        }
         try {
             if (ctx.resume) {
                 var p = ctx.resume();
-                if (p && p.then) p.then(function () {}, function (e) { esito(false, 'resume refused ' + ((e && e.name) || '?')); });
+                if (p && p.then) p.then(function () {}, riprova);
             }
             var s = ctx.createBufferSource();
-            s.buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.8), ctx.sampleRate);
+            s.buffer = ctx.createBuffer(1, Math.round(ctx.sampleRate * 1.0), ctx.sampleRate);
             s.connect(ctx.destination);
             s.start(0);
             c0 = ctx.currentTime;
         } catch (e) { esito(false, 'exception ' + e.message); return; }
         setTimeout(function () {
             var d = ctx.currentTime - c0;
-            if (ctx.state === 'running' && d > 0.3) esito(true);
-            else esito(false, ctx.state + ', clock +' + d.toFixed(2) + ' s');
-        }, 700);
+            if (ctx.state === 'running' && d > 0.3) esito(true, nota);
+            else esito(false, (nota ? nota + '; ' : '') + ctx.state + ', clock +' + d.toFixed(2) + ' s');
+        }, 900);
     }
 
     var api = { FREQ: FREQ, MAX_SEC: MAX_SEC, Campioni: Campioni, decoderOffline: decoderOffline, conserva: conserva,

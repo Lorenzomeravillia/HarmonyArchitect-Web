@@ -217,9 +217,10 @@
       accettato = false;
       guardia = root.setTimeout(function () {
         if (mio !== giro || stato !== 'avvio') return;
-        nota('nessuna partenza in ' + (ATTESA_AVVIO / 1000) + ' s' + (accettato ? ' (play accettato)' : ''));
-        // play() ha detto di sì ma non parte, oppure non parte nemmeno la seconda volta: è il telefono, non il file
-        if (accettato || ripiego === 2) chiudi('bloccato'); else erroreSorgente();
+        nota('nessuna partenza in ' + (ATTESA_AVVIO / 1000) + ' s' + (accettato ? ' (play accettato)' : ' (play senza risposta)'));
+        // Né suono né errore: è il telefono, non il file (un file che non va dà un errore, e lì si riprova
+        // come data URI). Sull'iPhone del 17/12/2026 play() restava senza risposta: riprovare costava 3 s in più.
+        chiudi('bloccato');
       }, ATTESA_AVVIO);
       try {
         el.src = src;

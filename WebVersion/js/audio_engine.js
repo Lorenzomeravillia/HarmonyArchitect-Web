@@ -2,6 +2,8 @@ const USER_MIX_KEY = 'cv_user_mix';
 // File engine: longest wait for a question's samples before playing anyway
 // (late notes get the built-in sound; see _fileScore).
 const FILE_SAMPLE_WAIT = 5000;
+// File engine: iPhone audio-session types tried one per tap when no sound comes out (see _fileProbe).
+const FILE_SESSION_TYPES = ['playback', 'ambient'];
 
 class AudioEngine {
     constructor() {
@@ -921,7 +923,7 @@ class AudioEngine {
         // the START tap (iOS then lets each of them play later, outside any
         // tap: the auto-play, the long-press blend). Synchronous on purpose.
         if (this.fileMode) {
-            this._fileUnlock();
+            this._fileUnlock(true);
             return;
         }
 
@@ -1702,7 +1704,7 @@ class AudioEngine {
         return f.uscite[name];
     }
 
-    _fileUnlock() {
+    _fileUnlock(fromStart) {
         this._fileQuietActivator('unlock');
         this._fileLogEnv();
         ['musica', 'tocco', 'segnali'].forEach(name => {
@@ -1710,6 +1712,7 @@ class AudioEngine {
                 this.logEvent('[file] ' + name + (ok ? ' unlocked' : ' NOT unlocked (needs a tap)'));
             });
         });
+        if (fromStart) this._fileStartCheck();
         this.ready = true;
         this.lastAudioError = null;
         // Background loading of the whole preset, after the first question's own samples.
@@ -1742,7 +1745,7 @@ class AudioEngine {
         let standalone = false;
         try { standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch (e) {}
         let session = 'n/a';
-        try { if (navigator.audioSession) session = navigator.audioSession.type + '/' + navigator.audioSession.state; } catch (e) {}
+        try { if (navigator.audioSession) session = navigator.audioSession.type + '/' + (navigator.audioSession.state || 'no state'); } catch (e) {}
         this._fileEnv = {
             ios: m ? m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') : null,
             safari: v ? v[1] : null,
@@ -1753,6 +1756,24 @@ class AudioEngine {
             + ', ' + (standalone ? 'Home Screen app' : 'browser tab')
             + ', audioSession ' + session
             + ', userActivation ' + (navigator.userActivation ? 'yes' : 'no'));
+    }
+
+    // In the START tap: does an <audio> element's clock run at all? A spare
+    // element plays 0.8 s of silence. If it is stuck (iOS 26 Home Screen app
+    // reopened), we know before the first question plays, and say so.
+    _fileStartCheck() {
+        const SF = window.SuonoFile;
+        if (!SF || !SF.Lettore) return;
+        let chk;
+        try { chk = new SF.Lettore(); } catch (e) { this.logEvent('[file] START check THREW: ' + e.message); return; }
+        chk.sonda((ok, why) => {
+            chk.togli();
+            this.logEvent('[file] START check: <audio> clock ' + (ok ? 'runs' : 'stuck (' + why + ')'));
+            if (ok || /rifiutato/.test(why || '')) return;
+            this._fileBroken = true;
+            this.lastAudioError = 'START check: <audio> clock stuck';
+            this._fileTell('Il telefono non fa partire il suono. Tocca ▶ PLAY: provo un\'altra strada.');
+        });
     }
 
     _fileStop(all) {
@@ -1829,9 +1850,16 @@ class AudioEngine {
         const SF = window.SuonoFile, FA = window.CVFileAudio;
         const names = ['musica', 'tocco', 'segnali'];
         const n = this._fileProbes = (this._fileProbes || 0) + 1;
+        // One iPhone "sound mode" per tap: 'playback' (the normal one, ignores the
+        // mute switch), then 'ambient' (mixes with other sounds; iOS lets a mixable
+        // sound start where it refuses the normal one, but the mute switch silences it).
+        const types = FILE_SESSION_TYPES;
+        const round = this._fileRound || 0;
+        const tipo = types[round];
+        let session = 'n/a';
+        try { if (navigator.audioSession) { navigator.audioSession.type = tipo; session = tipo; } } catch (e) { session = 'refused'; }
         this._fileProbing = true;
         this._fileStop(true);
-        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
         if (this._fileCtx) { try { this._fileCtx.close().catch(() => {}); } catch (e) {} this._fileCtx = null; }
         const fresh = {};
         names.forEach(k => { fresh[k] = new SF.Lettore(); });
@@ -1842,7 +1870,7 @@ class AudioEngine {
         } catch (e) { this.logEvent('[file] probe: no AudioContext (' + e.message + ')'); }
         const res = {};
         let left = ctx ? 2 : 1;
-        const fmt = (r) => !r ? 'not tried' : (r.ok ? 'runs' : 'stuck (' + r.why + ')');
+        const fmt = (r) => !r ? 'not tried' : (r.ok ? 'runs' + (r.why ? ' (' + r.why + ')' : '') : 'stuck (' + r.why + ')');
         const finish = () => {
             this._fileProbing = false;
             let via = null;
@@ -1858,19 +1886,26 @@ class AudioEngine {
                 names.forEach(k => fresh[k].togli());
                 if (ctx) { try { ctx.close().catch(() => {}); } catch (e) {} }
             }
-            this.logEvent('[file] probe #' + n + ': fresh element ' + fmt(res.element) + ', Web Audio ' + fmt(res.webaudio)
-                + ' → ' + (via ? 'playing via ' + via : 'NO ROAD PLAYS'));
+            this.logEvent('[file] probe #' + n + ' (session ' + session + '): fresh element ' + fmt(res.element)
+                + ', Web Audio ' + fmt(res.webaudio) + ' → ' + (via ? 'playing via ' + via : 'NO ROAD PLAYS'));
             if (via) {
                 this._fileBroken = false;
                 this._fileProbeFailed = false;
-                this._fileVia = via;
+                this._fileRound = 0;
+                this._fileVia = via + (session !== 'n/a' ? ', session ' + session : '');
                 this.lastAudioError = null;
+                if (session === 'ambient') this._fileTell('Il suono riparte in modo ridotto: se non senti nulla, togli il silenzioso (tasto sul lato).');
             } else if (res.element && /rifiutato/.test(res.element.why || '')) {
                 // The browser refused the new player: not a broken phone, just no tap. Ask for one.
                 this._fileTell('Tocca ▶ PLAY per ascoltare.');
+            } else if (round + 1 < types.length) {
+                // Another sound mode to try, at the next tap.
+                this._fileRound = round + 1;
+                this._fileTell('Ancora niente. Tocca di nuovo ▶ PLAY: provo in un altro modo (' + (round + 2) + ' di ' + types.length + ').');
             } else {
+                this._fileRound = 0;
                 this._fileProbeFailed = true;
-                this.lastAudioError = 'file-muted: no road plays (fresh <audio> and Web Audio clocks both stuck)';
+                this.lastAudioError = 'file-muted: no road plays (fresh <audio> and Web Audio clocks both stuck, sessions ' + types.join('+') + ')';
                 window.dispatchEvent(new CustomEvent('cv-audio-trouble', { detail: this.getAudioStatus() }));
             }
             done(!!via);
