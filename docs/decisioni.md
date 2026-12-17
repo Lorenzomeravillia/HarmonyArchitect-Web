@@ -211,3 +211,44 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 
 - **In attesa:** la prova di Lorenzo sulla bozza 3 (pianoforte sull'iPhone, livello 1, nota comoda a ogni prova) e
   la scelta di dove tenere lo storico degli allievi.
+
+## 2026-12-17 · Prova della settimana: risposte di Lorenzo alla bozza 3
+
+- **Confermato:** il suono di pianoforte; la nota comoda all'inizio di ogni prova; il livello 2 proposto dall'app
+  da 80 di media e deciso dall'insegnante.
+
+- **Decisione, livello 1 più facile:** **nessuna frase va oltre la terza**, né con un salto né in tutto.
+  - Tolte «Salti in su» e «Salti in giù»: ogni salto è una terza, ma do-mi-sol copre una quinta.
+  - Tolte anche «Scendi da sol» e «Sol e mi», che portavano la voce più in alto.
+  - Nuove: «Su e giù» (do re do), «Giù e su» (mi re mi), «Terza in su» (do mi re) e «Terza in giù» (mi do re).
+  - Restano: Passi in su, Passi in giù, Il mezzo tono, La terza sotto.
+  - Il livello 1 sta tutto fra 4 semitoni sotto e 4 sopra la nota comoda; il livello 2 resta fra 6 sotto e 6 sopra.
+- **Motivo:** per Lorenzo il livello 1 era «ancora troppo difficile» e andavano tolti gli «intervalli sopra la
+  terza». Nessun singolo intervallo superava la terza: andare oltre la terza era l'ampiezza di do-mi-sol. Con la
+  stessa voce finta, il nuovo livello 1 dà circa 10 punti più del livello 2 (prima circa 5).
+- **Scartate:** togliere anche le terze (solo passi), che resta possibile se Lorenzo intendeva questo; un terzo
+  livello di mezzo, chiesto a Lorenzo nelle domande della bozza 4.
+- **La farebbe rivedere:** principianti veri ancora in difficoltà sulle terze, o un salto troppo grande fra
+  livello 1 e livello 2.
+
+- **Decisione, storico degli allievi:** resta **sull'iPhone**, nella memoria della pagina. La **copia di sicurezza**
+  è un file salvato in File, su iCloud Drive: «Salva copia» apre il foglio di condivisione e si sceglie
+  «Salva in File».
+  - Si ripristina scegliendo il file, con «Annulla» per 6 secondi.
+  - Un file rovinato non tocca i dati.
+  - Da una copia si tiene solo ciò che ha senso, e i nomi restano testo.
+  - L'elenco ricorda la copia quando l'ultima ha più di 7 giorni.
+- **Motivo:** scelta di Lorenzo. Nessun account e nessun server, e i dati dei ragazzi, che sono minori, non
+  escono dai dispositivi di Lorenzo, a parte il suo iCloud.
+- **Scartate:**
+  - solo iPhone senza copia: un telefono perso o la memoria cancellata da Safari fanno perdere tutto;
+  - una copia automatica in rete: serve un server, e i dati dei minori andrebbero fuori.
+- **Limite noto:** Safari può cancellare la memoria di un sito che non si apre per 7 giorni di uso del telefono.
+  Le app aggiunte alla schermata Home ne sono escluse. Per l'uso vero l'app va aggiunta alla schermata Home,
+  all'indirizzo pubblico: sulle anteprime protette non si può.
+- **La farebbe rivedere:** copie dimenticate per settimane; più insegnanti o più dispositivi.
+
+- **Anteprime:** ogni indirizzo di anteprima ha la sua memoria. I dati di una bozza si portano alla successiva con
+  la copia di sicurezza.
+- **In attesa:** la prova di Lorenzo sulla bozza 4 (nuovo livello 1, copia in File, ripristino) e le risposte alle
+  domande, fra cui il livello di mezzo e ogni quanto ricordare la copia.

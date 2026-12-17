@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prova della settimana</title>
-<meta name="claude:search" content="Bozza di una prova di intonazione da fare a ogni lezione di canto con ragazzi di 11-12 anni: si sceglie l'allievo, si canta una nota comoda, l'app suona come un pianoforte brevi frasi di tre note e l'allievo le ripete al buio, senza vedere la propria voce; esce un punteggio da 0 a 100 confrontato con la media delle ultime prove. Due livelli: il primo senza quarte e quinte. Dopo, un esercizio con la guida sulle frasi più difficili, che non conta nel punteggio. Cielo notturno con barre di luce per le note e una voce dorata. Simile a un test di intonazione o a un esercizio di ear training.">
+<meta name="claude:search" content="Bozza di una prova di intonazione da fare a ogni lezione di canto con ragazzi di 11-12 anni: si sceglie l'allievo, si canta una nota comoda, l'app suona come un pianoforte brevi frasi di tre note e l'allievo le ripete al buio, senza vedere la propria voce; esce un punteggio da 0 a 100 confrontato con la media delle ultime prove. Due livelli: il primo non va mai oltre la terza. Allievi e prove restano sul telefono, con una copia di sicurezza da salvare in un file. Dopo, un esercizio con la guida sulle frasi più difficili, che non conta nel punteggio. Cielo notturno con barre di luce per le note e una voce dorata. Simile a un test di intonazione o a un esercizio di ear training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
@@ -122,7 +122,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 .ovc b { font-size: 26px; }
 .toast { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 12px 14px; border-radius: 16px; background: #283270; border: 1px solid rgba(126, 240, 255, .35);
   font-size: 14px; transform: translateY(140%); transition: transform 300ms var(--out); pointer-events: none; }
-.toast.on { transform: none; transition: transform 340ms var(--spring); }
+.toast.on { transform: none; transition: transform 340ms var(--spring); pointer-events: auto; }
+.toast { display: flex; align-items: center; }
+.toast span { flex: 1 1 auto; }
+.toast button { flex: none; margin-left: 12px; border: 0; background: none; color: var(--cyan); font-weight: 700; font-size: 15px; min-height: 36px; padding: 0 4px; }
+.bkRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-gap: 8px; gap: 8px; margin-top: 10px; }
+.bkRow label { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.note.warn { color: var(--gold); }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
 
 /* Risultato */
 .resTop { text-align: center; padding-top: 4px; }
@@ -214,7 +221,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
 <div class="page">
   <header class="top">
     <h1>Prova della settimana</h1>
-    <p><span class="lead">Bozza 3, per i ragazzi di 11 anni in lezione: a ogni prova si parte da una nota comoda, gli esempi suonano come un pianoforte e ci sono due livelli; il livello 1 è senza quarte e quinte. </span><span class="badge">Dati di prova · oggi finto: giovedì 17 dicembre</span></p>
+    <p><span class="lead">Bozza 4, per i ragazzi di 11 anni in lezione: il livello 1 non va mai oltre la terza, e allievi e prove restano sul telefono, con una copia di sicurezza da salvare in File. </span><span class="badge">Dati di prova · restano su questo telefono</span></p>
   </header>
 
   <div class="stage">
@@ -230,6 +237,14 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
           <button type="submit" class="ghost press">Aggiungi</button>
         </form>
         <p class="note">Ogni livello è una prova sempre uguale: 8 frasi di 3 note, nella tonalità della voce di quel giorno.</p>
+        <div class="card"><b>Copia di sicurezza</b><p class="note" id="bkState"></p>
+          <div class="bkRow">
+            <button type="button" class="ghost press" id="bkSave">Salva copia</button>
+            <label class="ghost press" for="bkFile">Ripristina</label>
+          </div>
+          <input type="file" id="bkFile" class="vh" accept=".json,application/json" tabindex="-1" aria-label="File della copia da ripristinare">
+        </div>
+        <button type="button" class="back" id="resetDemo" style="font-size:14px">Ricomincia dai dati di prova</button>
       </div>
 
       <div class="scr" id="sStart" hidden>
@@ -335,20 +350,23 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
 
   // ---- Le prove: una per livello, ognuna sempre uguale ----
   // Semitoni dal "do" della prova, che sta 3 semitoni sotto la nota di casa cantata all'inizio di ogni prova:
-  // le frasi restano attorno alla zona comoda della voce di quel giorno (livello 2: da 6 sotto la casa a 6 sopra).
-  // Il livello 1 non ha quarte né quinte; 5 frasi su 8 sono uguali nei due livelli.
+  // le frasi restano attorno alla zona comoda della voce di quel giorno. below: di quanti semitoni il "do" sta sotto
+  // la casa, scelto in modo che la casa stia al centro delle note del livello (livello 1: da 4 sotto a 4 sopra;
+  // livello 2: da 6 sotto a 6 sopra).
+  // Livello 1, per chi comincia: nessuna frase va oltre la terza, né per salto né in tutto (niente do-mi-sol).
+  // Livello 2: la prova della bozza 2, con do-mi-sol, la quarta, la quinta e il la in alto. 3 frasi sono in comune.
   var LEVELS = {
-    1: { desc: 'passi e terze, niente quarte né quinte.', phrases: [
+    1: { below: 1, desc: 'passi e terze, nessuna frase va oltre la terza.', phrases: [
       { name: 'Passi in su', v: [0, 2, 4] },
       { name: 'Passi in giù', v: [4, 2, 0] },
+      { name: 'Su e giù', v: [0, 2, 0] },
+      { name: 'Giù e su', v: [4, 2, 4] },
       { name: 'Il mezzo tono', v: [4, 5, 4] },
-      { name: 'Scendi da sol', v: [7, 5, 4] },
-      { name: 'Sol e mi', v: [7, 4, 7] },
-      { name: 'Salti in su', v: [0, 4, 7] },
-      { name: 'Salti in giù', v: [7, 4, 0] },
+      { name: 'Terza in su', v: [0, 4, 2] },
+      { name: 'Terza in giù', v: [4, 0, 2] },
       { name: 'La terza sotto', v: [0, -3, 0] }
     ] },
-    2: { desc: 'come il livello 1, più la quarta, la quinta e il la in alto.', phrases: [
+    2: { below: 3, desc: 'aggiunge do-mi-sol, la quarta, la quinta e il la in alto.', phrases: [
       { name: 'Passi in su', v: [0, 2, 4] },
       { name: 'Passi in giù', v: [4, 2, 0] },
       { name: 'Salti in su', v: [0, 4, 7] },
@@ -378,31 +396,81 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   function noteScore(c) { if (c == null) return 0; var a = Math.abs(c); return a <= 15 ? 100 : a >= 100 ? 0 : Math.round(100 * (100 - a) / 85); }
 
   // ---- Dati di prova ----
-  var TODAY = new Date(2026, 11, 17);
+  var TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
   function daysAgo(n) { var d = new Date(TODAY.getTime()); d.setDate(d.getDate() - n); return d; }
   function dShort(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
   function dLong(d) { return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }
   function past(level, scores, casas) { return scores.map(function (s, i) { return { at: daysAgo(7 * (scores.length - i)), level: level, casa: casas[i], score: s, mode: 'buio' }; }); }
   // skill: quanto è intonata la voce finta di quell'allievo (0..1); fakeCasa: la nota comoda che canta oggi.
   // Marco ha 12 anni e la sua casa scende da qualche settimana: la voce sta cambiando.
-  var students = [
-    { id: 'giulia', name: 'Giulia', age: 11, level: 2, casa: 67, fakeCasa: 67.2, skill: 0.76, runs: past(2, [52, 58, 55, 63, 66], [67, 67, 66, 67, 67]) },
-    { id: 'marco', name: 'Marco', age: 12, level: 1, casa: 60, fakeCasa: 57.6, skill: 0.80, runs: past(1, [71, 75, 80, 83], [62, 62, 61, 60]) },
-    { id: 'sofia', name: 'Sofia', age: 11, level: 1, casa: null, fakeCasa: 66.4, skill: 0.55, runs: [] }
-  ];
+  function sample() {
+    return [
+      { id: 'giulia', name: 'Giulia', age: 11, level: 2, casa: 67, fakeCasa: 67.2, skill: 0.76, runs: past(2, [52, 58, 55, 63, 66], [67, 67, 66, 67, 67]) },
+      { id: 'marco', name: 'Marco', age: 12, level: 1, casa: 60, fakeCasa: 57.6, skill: 0.80, runs: past(1, [71, 75, 80, 83], [62, 62, 61, 60]) },
+      { id: 'sofia', name: 'Sofia', age: 11, level: 1, casa: null, fakeCasa: 66.4, skill: 0.55, runs: [] }
+    ];
+  }
+
+  // ---- Salvataggio sul telefono ----
+  // Allievi e prove restano nel browser di questo iPhone (memoria della pagina). Safari può cancellarla se il sito
+  // non si apre per 7 giorni di uso del telefono, a meno che la pagina non sia aggiunta alla schermata Home: per
+  // questo c'è la copia di sicurezza, un file da tenere in File (iCloud Drive) e da cui si ripristina tutto.
+  var KEY = 'prova-settimana-1', KEY_COPY = 'prova-settimana-copia', KEY_TASKS = 'prova-settimana-compiti', store = null;
+  try { store = window.localStorage; store.setItem('prova-t', '1'); store.removeItem('prova-t'); } catch (e) { store = null; }
+  function num(x, a, b) { if (x === null || x === undefined || x === '') return null; x = Number(x); return isFinite(x) && x >= a && x <= b ? x : null; }
+  function pack() {
+    return { app: 'Prova della settimana', v: 1, students: students.map(function (st) {
+      return { id: st.id, name: st.name, age: st.age, level: st.level, casa: st.casa, fakeCasa: st.fakeCasa, skill: st.skill, runs: st.runs.map(function (r) {
+        return { at: r.at.toISOString(), level: r.level, casa: r.casa, score: r.score, items: r.items || null, fake: !!r.fake };
+      }) };
+    }) };
+  }
+  // Legge dati salvati o una copia: tiene solo ciò che ha senso, il resto lo scarta (un file può essere rovinato).
+  function unpack(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.students)) return null;
+    var seen = {}, out = [];
+    o.students.forEach(function (s, i) {
+      if (!s || typeof s.name !== 'string' || !s.name.trim()) return;
+      var id = typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) && !seen[s.id] ? s.id : 'n' + i + '-' + Date.now();
+      seen[id] = true;
+      var runs = (Array.isArray(s.runs) ? s.runs : []).map(function (r) {
+        if (!r || typeof r !== 'object') return null;
+        var at = new Date(r.at), score = num(r.score, 0, 100), level = LEVELS[r.level] ? Number(r.level) : null;
+        if (isNaN(at.getTime()) || score == null || !level) return null;
+        var items = Array.isArray(r.items) ? r.items.map(function (x) {
+          return x && typeof x === 'object' ? { p: num(x.p, 0, 20), k: num(x.k, 0, 5), c: num(x.c, -2400, 2400), midi: num(x.midi, 20, 110), iv: num(x.iv, -24, 24) } : null;
+        }).filter(function (x) { return x && x.p != null && x.k != null && x.midi != null; }) : null;
+        return { at: at, level: level, casa: num(r.casa, 20, 110), score: Math.round(score), mode: 'buio', items: items, fake: !!r.fake };
+      }).filter(Boolean).sort(function (a, b) { return a.at - b.at; });
+      var lv = LEVELS[s.level] ? Number(s.level) : 1;
+      out.push({ id: id, name: s.name.trim().slice(0, 40), age: num(s.age, 3, 99), level: lv, casa: num(s.casa, 20, 110),
+        fakeCasa: num(s.fakeCasa, 40, 90) || 65, skill: num(s.skill, 0, 1) || 0.6, runs: runs });
+    });
+    return out;
+  }
+  function save() {
+    if (!store) return;
+    try { store.setItem(KEY, JSON.stringify(pack())); } catch (e) {}
+    if (!save.asked && navigator.storage && navigator.storage.persist) { save.asked = true; navigator.storage.persist().catch(function () {}); }
+  }
+  function load() { if (!store) return null; try { var o = JSON.parse(store.getItem(KEY)); return o ? unpack(o) : null; } catch (e) { return null; } }
+  function lastCopy() { var d = store && new Date(store.getItem(KEY_COPY) || ''); return d && !isNaN(d.getTime()) ? d : null; }
+  var loaded = load();
+  var students = loaded || sample();
   var source = 'mic', current = null;
 
   // ---- Compiti ----
   var TASKS = [
-    { id: 'start', t: 'Tocca Giulia e avvia: all’inizio si canta una nota comoda e la prova parte da lì.' },
-    { id: 'end', t: 'Ascolta gli esempi, ora suonati come un pianoforte, e arriva al risultato (con la voce finta c’è «Salta alla fine»).' },
-    { id: 'guida', t: 'Tocca «Allenati con la guida»: ora è il pulsante principale del risultato.' },
-    { id: 'marco', t: 'Prova Marco, al livello 1: senza quarte né quinte. Nel «Dettaglio per l’insegnante» guarda la sua nota di casa.' },
-    { id: 'livello', t: 'Accetta la proposta di passare al livello 2, oppure cambia livello dalla pagina di un allievo.' },
+    { id: 'liv1', t: 'Tocca Sofia e falle fare il livello 1: ora nessuna frase va oltre la terza.' },
+    { id: 'end', t: 'Arriva al risultato (con la voce finta c’è «Salta alla fine») e torna all’elenco con «Fine».' },
+    { id: 'save', t: 'Nell’elenco, sotto gli allievi, tocca «Salva copia» e scegli «Salva in File».' },
+    { id: 'reload', t: 'Ricarica la pagina: allievi e prove restano sul telefono.' },
+    { id: 'restore', t: 'Tocca «Ripristina» e scegli il file della copia.' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
   var doneT = {};
-  function task(id) { if (doneT[id]) return; doneT[id] = true; renderTasks(); }
+  try { doneT = JSON.parse(store && store.getItem(KEY_TASKS)) || {}; } catch (e) { doneT = {}; }
+  function task(id) { if (doneT[id]) return; doneT[id] = true; if (store) try { store.setItem(KEY_TASKS, JSON.stringify(doneT)); } catch (e) {} renderTasks(); }
   function renderTasks() {
     var cur = -1;
     TASKS.forEach(function (t, i) { if (cur < 0 && !doneT[t.id]) cur = i; });
@@ -419,7 +487,16 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     if (id === 'sRun') resize();
   }
   var toastT = 0;
-  function toast(text) { var t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 4200); }
+  // Avviso breve; con undo compare «Annulla» per 6 secondi (al posto delle conferme).
+  function toast(text, undo) {
+    var t = $('toast');
+    t.innerHTML = '<span></span>' + (undo ? '<button type="button" id="undoBtn">Annulla</button>' : '');
+    t.firstChild.textContent = text;
+    if (undo) $('undoBtn').addEventListener('click', function () { t.classList.remove('on'); undo(); });
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { t.classList.remove('on'); }, undo ? 6000 : 4200);
+  }
 
   // Confronto con la media delle ultime 3 prove (o meno, se non ci sono): fra una prova e l'altra il punteggio
   // oscilla di qualche punto per caso, quindi l'ultima prova da sola non basta.
@@ -450,6 +527,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
         + '<span class="who"><b>' + esc(st.name) + '</b><small>' + (st.age ? st.age + ' anni · ' : '') + 'livello ' + st.level + ' · ' + (lastAny ? 'ultima ' + dShort(lastAny.at) : 'mai fatta') + '</small></span>'
         + (spark(runs) || '<span></span>') + right + '</button>';
     }).join('');
+    renderBackup();
   }
   $('list').addEventListener('click', function (e) {
     var b = e.target.closest('.stu');
@@ -464,6 +542,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     if (!name) { $('addName').focus(); return; }
     students.push({ id: 'n' + Date.now(), name: name, age: null, level: 1, casa: null, fakeCasa: 63 + Math.random() * 5, skill: 0.5 + Math.random() * 0.3, runs: [] });
     $('addName').value = '';
+    save();
     renderList();
     toast(name + ' è nell’elenco, al livello 1. Il livello si cambia dalla sua pagina.');
   });
@@ -479,6 +558,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     $('stMode').textContent = 'Livello ' + st.level + ': ' + LEVELS[st.level].desc + ' Al buio: vede dove è arrivato solo dopo ogni frase.';
     $('lvBtn').addEventListener('click', function () {
       st.level = 3 - st.level;
+      save();
       renderStart();
       task('livello');
       toast('Livello ' + st.level + ' dalla prossima prova. Ogni livello ha il suo storico: i numeri non si mescolano.');
@@ -662,7 +742,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   function setCasa(m) {
     run.casa = clamp(m, 52, 79);
     run.casaR = Math.round(run.casa);
-    run.tonic = run.casaR - 3;
+    run.tonic = run.casaR - LEVELS[run.level].below;
   }
 
   function beginPhrase() {
@@ -778,10 +858,12 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     var prev = sameLevel(st, r.level), ref = refAvg(prev);
     var best = prev.length ? Math.max.apply(null, prev.map(function (x) { return x.score; })) : null;
     r.prevCasas = st.runs.slice(-3).map(function (x) { return x.casa; }).filter(function (c) { return c != null; });
-    st.runs.push({ at: TODAY, level: r.level, casa: r.casaR, score: score, mode: r.mode, items: items, fake: r.fake, now: true });
+    st.runs.forEach(function (x) { delete x.now; });
+    st.runs.push({ at: new Date(), level: r.level, casa: r.casaR, score: score, mode: r.mode, items: items, fake: r.fake, now: true });
     st.casa = r.casaR;
+    save();
     task('end');
-    if (r.level === 1 && st.id === 'marco') task('marco');
+    if (r.level === 1) task('liv1');
 
     $('rWho').textContent = st.name + ' · ' + dLong(TODAY) + ' · livello ' + r.level + ', al buio';
     countUp($('rScore'), score);
@@ -804,7 +886,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
     var l3 = all.slice(-3), avg3 = Math.round(mean(l3)), up = r.level === 1 && st.level === 1 && l3.length === 3 && avg3 >= LEVEL_UP;
     $('rLevel').hidden = !up;
     if (up) {
-      $('rLevelT').textContent = 'Media delle ultime 3 prove: ' + avg3 + ' (si propone da ' + LEVEL_UP + '). Il livello 2 aggiunge la quarta e la quinta: '
+      $('rLevelT').textContent = 'Media delle ultime 3 prove: ' + avg3 + ' (si propone da ' + LEVEL_UP + '). Il livello 2 aggiunge do-mi-sol, la quarta e la quinta: '
         + 'all’inizio il numero sarà più basso, e il suo storico parte da capo.';
       $('lvUp').hidden = false;
     }
@@ -930,11 +1012,75 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
   $('lvUp').addEventListener('click', function () {
     if (!lastResult) return;
     lastResult.st.level = 2;
+    save();
     $('rLevelT').textContent = 'Fatto: dalla prossima prova ' + lastResult.st.name + ' fa il livello 2. Lo storico del livello 1 resta a parte.';
     $('lvUp').hidden = true;
     task('livello');
   });
   $('pAgain').addEventListener('click', startPractice);
+
+  // ---- Copia di sicurezza ----
+  function renderBackup() {
+    var el = $('bkState');
+    if (!store) { el.className = 'note warn'; el.textContent = 'In questa pagina i dati non restano: per provarlo usa l’indirizzo per l’iPhone.'; return; }
+    var last = lastCopy(), days = last ? Math.floor((Date.now() - last.getTime()) / 864e5) : null, old = last == null || days >= 7;
+    el.className = 'note' + (old ? ' warn' : '');
+    el.textContent = 'Allievi e prove restano su questo telefono. '
+      + (last == null ? 'Non hai ancora una copia: salvala in File, su iCloud Drive.' : 'Ultima copia: ' + (days === 0 ? 'oggi' : days === 1 ? 'ieri' : days + ' giorni fa') + '.' + (old ? ' Salvane una nuova.' : ''));
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  $('bkSave').addEventListener('click', function () {
+    var d = new Date(), name = 'prova-settimana-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+    var data = pack(); data.copia = d.toISOString();
+    var text = JSON.stringify(data), file = null;
+    try { file = new File([text], name, { type: 'application/json' }); } catch (e) {}
+    function done() {
+      if (store) try { store.setItem(KEY_COPY, new Date().toISOString()); } catch (e) {}
+      renderBackup();
+      task('save');
+      toast('Copia salvata: ' + name + '.');
+    }
+    function download() {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      done();
+    }
+    // Su iPhone si apre il foglio di condivisione: «Salva in File» mette la copia su iCloud Drive.
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Copia della prova della settimana' }).then(done, function (err) { if (!err || err.name !== 'AbortError') download(); });
+    } else download();
+  });
+  $('bkFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var raw = null, data = null;
+      try { raw = JSON.parse(rd.result); data = unpack(raw); } catch (e) {}
+      if (!data || !data.length) { toast('Questo file non è una copia della prova della settimana.'); return; }
+      var prev = students, when = raw && new Date(raw.copia), nr = data.reduce(function (n, s) { return n + s.runs.length; }, 0);
+      students = data;
+      save();
+      renderList();
+      task('restore');
+      toast('Ripristinati ' + data.length + (data.length === 1 ? ' allievo' : ' allievi') + ' e ' + nr + ' prove'
+        + (when && !isNaN(when.getTime()) ? ' dalla copia del ' + dLong(when) : '') + '.', function () { students = prev; save(); renderList(); toast('Ripristino annullato.'); });
+    };
+    rd.onerror = function () { toast('Non riesco a leggere questo file.'); };
+    rd.readAsText(f);
+  });
+  $('resetDemo').addEventListener('click', function () {
+    var prev = students;
+    students = sample();
+    save();
+    renderList();
+    toast('Di nuovo i dati di prova.', function () { students = prev; save(); renderList(); });
+  });
   $('pDone').addEventListener('click', function () { show('sRes'); });
   $('rDet').addEventListener('toggle', function () { if ($('rDet').open) task('detail'); });
 
@@ -1114,20 +1260,19 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
 
   // ---- Domande finali ----
   var QS = [
-    { id: 'q1', q: 'Il suono di pianoforte degli esempi va bene?', o: ['sì', 'va migliorato', 'meglio la voce cantata'] },
-    { id: 'q2', q: 'La nota comoda all’inizio di ogni prova…', o: ['va bene così', 'meglio solo la prima volta', 'la scelgo io a mano'] },
-    { id: 'q3', q: 'Il livello 1 va bene per un principiante?', o: ['sì', 'ancora troppo difficile', 'troppo facile'] },
-    { id: 'q4', q: 'Il passaggio al livello 2…', o: ['l’app lo propone da 80, decido io', 'lo decido io, senza proposte', 'lo fa l’app da sola'] },
-    { id: 'q5', q: 'Lo storico degli allievi dove lo vuoi tenere?', o: ['solo sul mio iPhone', 'sul mio iPhone, con una copia di sicurezza', 'non so: consigliami'] },
-    { id: 'q6', q: 'Le frasi del livello 1: cosa toglieresti o aggiungeresti?', text: true },
-    { id: 'q7', q: 'Cosa ti ha rallentato o confuso?', text: true }
+    { id: 'q1', q: 'Il livello 1 adesso va bene per un principiante?', o: ['sì', 'ancora troppo difficile', 'ora troppo facile'] },
+    { id: 'q2', q: 'Fra il livello 1 e il livello 2 serve un livello di mezzo?', o: ['no, bastano due', 'sì', 'lo vedo con i ragazzi'] },
+    { id: 'q3', q: '«Salva copia» ha funzionato (Salva in File, su iCloud Drive)?', o: ['sì', 'no', 'non trovavo «Salva in File»'] },
+    { id: 'q4', q: 'Il ripristino dalla copia ha funzionato?', o: ['sì', 'no', 'non l’ho provato'] },
+    { id: 'q5', q: 'Ogni quanto vuoi che l’app ti ricordi di salvare una copia?', o: ['ogni settimana', 'ogni mese', 'mai, ci penso io'] },
+    { id: 'q6', q: 'Cosa ti ha rallentato o confuso?', text: true }
   ];
   $('qList').innerHTML = QS.map(function (q) {
     return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulla bozza 3 «Prova della settimana»\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 4 «Prova della settimana»\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }
@@ -1139,6 +1284,7 @@ details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; fo
 
   renderTasks();
   renderList();
+  if (loaded && doneT.end) task('reload'); // la pagina è stata ricaricata dopo una prova: i dati sono rimasti
   requestAnimationFrame(loop);
 })();
 </script>
