@@ -5,3 +5,4 @@ __pycache__/
 node_modules/
 ios/App/Pods/
 ios/DerivedData/
+.env
