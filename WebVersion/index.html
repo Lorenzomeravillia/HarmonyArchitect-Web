@@ -278,7 +278,7 @@
     <div id="start_overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg-main);z-index:9999;display:flex;align-items:center;justify-content:center;color:var(--text-primary);flex-direction:column;gap:28px;">
         <img src="assets/icons/cv-app-icon.png" alt="ClearVoicing" width="80" height="80" style="border-radius: 18px; box-shadow: 0 4px 24px rgba(46, 196, 182, 0.2);" loading="eager">
         <img src="assets/logos/cv-logo-full.svg" alt="ClearVoicing" height="32" style="margin-top: 16px;">
-        <p style="color:var(--cyan);font-size:12px;margin-top:-20px;font-family:monospace;">BUILD 2026-11-19 · v138 — Percorso a tappe, più progressioni jazz</p>
+        <p style="color:var(--cyan);font-size:12px;margin-top:-20px;font-family:monospace;">BUILD 2026-12-17 · v139 — Suono a file: niente Web Audio su iPhone</p>
         <p style="color:var(--text-muted);font-size:15px;margin:0;text-align:center;">Start hearing every single voice.</p>
         <button style="background:linear-gradient(135deg,var(--start-from),var(--start-to));color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:18px 44px;cursor:pointer;letter-spacing:0.04em;box-shadow:0 0 24px rgba(74,101,165,0.5);margin-top:12px;">▶ START TRAINING</button>
         
@@ -335,18 +335,29 @@
         </div>
     </div>
 
-    <!-- Tone.js is intentionally NOT loaded inside the Capacitor iOS app.
-         Native iOS playback must stay completely outside WebKit/AudioContext.
-         Browsers and PWAs keep the existing Tone.js engine. -->
+    <!-- Playback engine (AI_MEMORY.md §8).
+         Browsers and PWAs: "suono a file" by default — every chord is mixed in
+         JavaScript into a WAV played by an <audio> element, with no AudioContext,
+         so the iOS Web Audio wedge cannot silence the app. ?audio=webaudio brings
+         back the Tone.js engine on this device (remembered), ?audio=file returns.
+         Tone.js is loaded only for that choice, and never inside the Capacitor
+         iOS app, whose playback stays completely outside WebKit/AudioContext. -->
     <script>
         (function () {
+            let choice = 'file';
+            try {
+                const m = /[?&]audio=(file|webaudio)(?:&|$)/.exec(location.search);
+                if (m) localStorage.setItem('cv_audio_engine', m[1]);
+                choice = localStorage.getItem('cv_audio_engine') === 'webaudio' ? 'webaudio' : 'file';
+            } catch (e) {}
+            window.CV_AUDIO_ENGINE = choice;
             const cap = window.Capacitor;
             const nativeIOS = !!(cap
                 && typeof cap.isNativePlatform === 'function'
                 && cap.isNativePlatform()
                 && ((typeof cap.getPlatform === 'function' && cap.getPlatform() === 'ios')
                     || cap.platform === 'ios'));
-            if (!nativeIOS) {
+            if (!nativeIOS && choice === 'webaudio') {
                 document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/15.1.22/Tone.js"><\/script>');
             }
         })();
@@ -363,21 +374,23 @@
         </div>
     </div>
 
-    <script src="js/supabase-client.js?v=120"></script>
-    <script src="js/adaptive.js?v=137"></script>
+    <script src="js/supabase-client.js?v=139"></script>
+    <script src="js/adaptive.js?v=139"></script>
     <!-- In a Capacitor iOS build window.Capacitor is injected before app JS.
          This bridge is a no-op in Safari/PWA/desktop and keeps those paths unchanged. -->
-    <script src="js/native_audio_bridge.js?v=127"></script>
-    <script src="js/audio_engine.js?v=136"></script>
-    <script src="js/music_engine.js?v=138"></script>
-    <script src="js/content.js?v=138"></script>
-    <script src="js/exercises/common.js?v=138"></script>
-    <script src="js/exercises/chord.js?v=138"></script>
-    <script src="js/exercises/progression.js?v=138"></script>
-    <script src="js/curriculum.js?v=138"></script>
-    <script src="js/gui.js?v=138"></script>
-    <script src="js/coach.js?v=120"></script>
-    <script src="js/main.js?v=138"></script>
+    <script src="js/native_audio_bridge.js?v=139"></script>
+    <script src="js/suono-file.js?v=139"></script>
+    <script src="js/file_audio.js?v=139"></script>
+    <script src="js/audio_engine.js?v=139"></script>
+    <script src="js/music_engine.js?v=139"></script>
+    <script src="js/content.js?v=139"></script>
+    <script src="js/exercises/common.js?v=139"></script>
+    <script src="js/exercises/chord.js?v=139"></script>
+    <script src="js/exercises/progression.js?v=139"></script>
+    <script src="js/curriculum.js?v=139"></script>
+    <script src="js/gui.js?v=139"></script>
+    <script src="js/coach.js?v=139"></script>
+    <script src="js/main.js?v=139"></script>
 
 </body>
 </html>

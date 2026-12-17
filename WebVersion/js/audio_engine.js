@@ -16,6 +16,17 @@ class AudioEngine {
         this.useNativeAudio = false;
         this._nativeStatus = null;
 
+        // "Suono a file" (AI_MEMORY.md §8), the engine for every browser and
+        // PWA: each chord, arpeggio or blend is mixed in JavaScript into a WAV
+        // file and played by a plain <audio> element. No AudioContext ever
+        // makes a sound, so the iOS Web Audio wedge cannot silence the app.
+        // The previous Tone.js engine stays one URL away: ?audio=webaudio
+        // (back with ?audio=file), chosen in index.html before Tone loads.
+        this.fileMode = !this._nativeShell
+            && window.CV_AUDIO_ENGINE !== 'webaudio'
+            && !!(window.CVFileAudio && window.SuonoFile);
+        this._file = null;
+
         // Tone.js vars
         this.samplers = {};
         this.reverb = null;
@@ -133,7 +144,10 @@ class AudioEngine {
         // Request the 'playback' AVAudioSession category as early as possible
         // via the official Safari 17+ API (no-op elsewhere); logged so the
         // on-device debug trail shows whether the API exists on this device.
-        this._configureAudioSession();
+        // Not for the file engine: <audio> elements already play as media,
+        // and it touches nothing of Web Audio's.
+        if (this.fileMode) this.logEvent('engine: suono a file (no AudioContext for playback)');
+        else this._configureAudioSession();
     }
 
     // A sample map entry must name the file after its own note ('F#2' →
@@ -246,6 +260,8 @@ class AudioEngine {
         const tryResume = async (source) => {
             this.logEvent('lifecycle event: ' + source + ', unlocked=' + this._unlocked);
             if (!this._unlocked) return;
+            // Nothing to bring back: the <audio> elements stay usable.
+            if (this.fileMode) return;
 
             if (this.useNativeAudio && this.nativeAudio) {
                 try {
@@ -347,6 +363,13 @@ class AudioEngine {
         // cheap because the samples are self-hosted and service-worker cached.
         const releaseSession = (source, hard) => {
             if (!this._unlocked || this.useFallback) return;
+            if (this.fileMode) {
+                // Stop and empty every <audio> element: nothing is left
+                // playing for a force-quit to orphan.
+                if (!hard) this.logEvent('lifecycle: ' + source + ' — stopping file playback');
+                this._fileStop(true);
+                return;
+            }
             if (this.useNativeAudio && this.nativeAudio) {
                 this.logEvent('lifecycle: ' + source + ' — deactivating native AVAudioSession');
                 this.nativeAudio.deactivate().catch((e) =>
@@ -500,7 +523,7 @@ class AudioEngine {
         if (!this._unlocked) {
             return { state: 'suspended', resume: async () => {}, currentTime: 0 };
         }
-        if (this._nativeShell) {
+        if (this._nativeShell || this.fileMode) {
             // Compatibility shim for UI guards that only inspect ctx.state.
             return { state: 'running', resume: async () => {}, currentTime: 0 };
         }
@@ -880,6 +903,14 @@ class AudioEngine {
             return;
         }
 
+        // File engine: bless its three <audio> elements while still inside
+        // the START tap (iOS then lets each of them play later, outside any
+        // tap: the auto-play, the long-press blend). Synchronous on purpose.
+        if (this.fileMode) {
+            this._fileUnlock();
+            return;
+        }
+
         if (!window.Tone) {
             this.logEvent('Tone.js unavailable — falling back to WebAudioFont');
             this.useFallback = true;
@@ -1000,6 +1031,13 @@ class AudioEngine {
     async forceRecover() {
         this.logEvent('forceRecover() called, unlocked=' + this._unlocked
             + ', useNativeAudio=' + this.useNativeAudio + ', useFallback=' + this.useFallback);
+        if (this.fileMode) {
+            // Called from the Retry tap: bless the elements again, in it.
+            this._fileStop(true);
+            this._unlocked = true;
+            this._fileUnlock();
+            return;
+        }
         if (this._nativeShell && this.nativeAudio) {
             try {
                 const op = this.useNativeAudio ? 'activate' : 'initialize';
@@ -1027,6 +1065,7 @@ class AudioEngine {
 
     // Human-readable snapshot of the audio pipeline, for on-device debugging.
     getAudioStatus() {
+        if (this.fileMode) return this._fileStatus();
         let st = 'n/a';
         try {
             st = this.useNativeAudio
@@ -1239,6 +1278,7 @@ class AudioEngine {
         this.currentPreset = name;
         progs.forEach((prog, i) => { this.channels[i] = prog; });
         window.dispatchEvent(new CustomEvent('cv-channels-changed'));
+        if (this.fileMode) { this._fileChannelsChanged(); return; }
         if (this._nativeShell) return;
         if (this._unlocked) {
             // Guard: don't start loading if context is suspended — decodeAudioData would hang.
@@ -1270,6 +1310,7 @@ class AudioEngine {
         if (prog === undefined) return;
         this.channels[channelIdx] = prog;
         window.dispatchEvent(new CustomEvent('cv-channels-changed'));
+        if (this.fileMode) { this._fileChannelsChanged(); return; }
         if (this._unlocked && !this._nativeShell) this.loadInstrument(prog);
     }
 
@@ -1314,7 +1355,8 @@ class AudioEngine {
         if (!best) return null;
         return {
             url: this._sampleBaseUrl(instName) + best.file,
-            rate: Math.pow(2, (midi - best.midi) / 12)
+            rate: Math.pow(2, (midi - best.midi) / 12),
+            sampleMidi: best.midi
         };
     }
 
@@ -1530,6 +1572,300 @@ class AudioEngine {
         return voices;
     }
 
+    // ── SCORES: everything a button plays, in one call ────────────────────
+    // items (t = seconds from now):
+    //   { t, chord: [{voiceIdx, frequency}], dur, chordIdx, volumeMap? }
+    //   { t, note: {voiceIdx, frequency}, dur, chordIdx, velocity?, highlightMs? }
+    //   { t, click: seconds }        count-in click
+    //   { t, cue: fn }               UI change (labels, countdown, end of a blend)
+    // opts: { output: 'musica' (default) | 'tocco', onEnd(outcome) }
+    // Returns { stop() }, which cancels only this score.
+    //
+    // File engine: the whole score becomes ONE file, so chords, clicks and
+    // cues share the file's own clock — and a score whose samples are ready
+    // starts inside the tap that asked for it. Other engines: the same items
+    // on timers, calling the per-chord methods exactly as main.js used to.
+    playScore(items, opts = {}) {
+        if (!this._unlocked) return { stop() {} };
+        if (this.fileMode) return this._fileScore(items, opts);
+        return this._timerScore(items);
+    }
+
+    _timerScore(items) {
+        const session = window._playbackSessionId;
+        const timers = [];
+        let stopped = false;
+        const run = (it) => {
+            if (stopped || window._playbackSessionId !== session) return;
+            if (it.cue) { it.cue(); return; }
+            if (it.click) { this.playClick(it.click); return; }
+            if (it.chord) {
+                if (it.volumeMap) this.playChordWithVolumes(it.chord, it.volumeMap, it.dur, it.chordIdx);
+                else this.playChord(it.chord, it.dur, it.chordIdx);
+                return;
+            }
+            if (it.note) {
+                this.playMidi(it.note.voiceIdx, Math.round(69 + 12 * Math.log2(it.note.frequency / 440)),
+                    it.velocity || 100, it.dur, it.chordIdx);
+                if (it.highlightMs && window.gui?.highlight) window.gui.highlight(it.note.voiceIdx, it.note.frequency, it.highlightMs, it.chordIdx);
+            }
+        };
+        // t = 0 runs now, still inside the tap.
+        items.forEach(it => { if (!(it.t > 0)) run(it); else timers.push(setTimeout(() => run(it), it.t * 1000)); });
+        return { stop() { stopped = true; timers.forEach(clearTimeout); } };
+    }
+
+    // Earcons after an answer (moved here from main.js so each engine plays
+    // its own way; the oscillator version below is the original, unchanged).
+    playEarcon(correct) {
+        if (this.fileMode) {
+            if (!this._unlocked) return;
+            const FA = window.CVFileAudio, key = correct ? 'giusto' : 'sbagliato', f = this._fileSetup();
+            if (!f.earcon[key]) { f.earcon[key] = FA.rendi(FA.TONI[key]()); f.earcon[key].tieni = true; }
+            this._fileOutput('segnali').suona(f.earcon[key]);
+            return;
+        }
+        try {
+            let ctx = this.ctx;
+            if (!ctx) return;
+            let now = ctx.currentTime;
+            let gain = ctx.createGain();
+            gain.connect(ctx.destination);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (correct ? 0.3 : 0.25));
+            if (correct) {
+                [523.25, 659.25].forEach((f, i) => {
+                    let osc = ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.value = f;
+                    osc.connect(gain);
+                    osc.start(now + i * 0.05);
+                    osc.stop(now + 0.3);
+                });
+            } else {
+                [200, 212].forEach(f => {
+                    let osc = ctx.createOscillator();
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = f;
+                    osc.connect(gain);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                });
+            }
+        } catch (e) {}
+    }
+
+    // Called when a question is put on screen: its samples start loading
+    // while the student reads, so PLAY can start inside the tap.
+    prepareFor(voicings) {
+        if (!this.fileMode || !voicings) return;
+        const urls = this._fileUrls([].concat(...voicings));
+        if (urls.length) this._fileSetup().campioni.richiedi(urls);
+    }
+
+    // ── SUONO A FILE ──────────────────────────────────────────────────────
+    // See js/file_audio.js and AI_MEMORY.md §8. Three outputs, each its own
+    // <audio> element blessed in the START tap: 'musica' (PLAY, arpeggio,
+    // Solo, blend, critical notes), 'tocco' (a note tapped on the staff),
+    // 'segnali' (earcons, clicks). Samples: the same files Tone used,
+    // decoded by an OfflineAudioContext, which renders to memory and has no
+    // audio output.
+    _fileSetup() {
+        if (!this._file) {
+            this._file = {
+                campioni: new window.CVFileAudio.Campioni({ registro: (m) => this.logEvent('[file] ' + m) }),
+                uscite: {},
+                earcon: {}
+            };
+            this.logEvent('[file] sample decoder: ' + this._file.campioni.decoder);
+        }
+        return this._file;
+    }
+
+    _fileOutput(name) {
+        const f = this._fileSetup();
+        if (!f.uscite[name]) f.uscite[name] = new window.CVFileAudio.Uscita(name, (m) => this.logEvent('[file] ' + m));
+        return f.uscite[name];
+    }
+
+    _fileUnlock() {
+        ['musica', 'tocco', 'segnali'].forEach(name => {
+            this._fileOutput(name).sblocca(ok => {
+                this.logEvent('[file] ' + name + (ok ? ' unlocked' : ' NOT unlocked (needs a tap)'));
+            });
+        });
+        this.ready = true;
+        this.lastAudioError = null;
+        // Background loading of the whole preset, after the first question's own samples.
+        clearTimeout(this._fileWarmTimer);
+        this._fileWarmTimer = setTimeout(() => this._fileWarmUp(), 1500);
+    }
+
+    _fileStop(all) {
+        if (!this._file) return;
+        ['musica', 'tocco'].concat(all ? ['segnali'] : []).forEach(name => {
+            const o = this._file.uscite[name];
+            if (o) o.ferma();
+        });
+    }
+
+    _fileChannelsChanged() {
+        if (!this._unlocked) return;
+        this._fileWarmUp();
+        const ch = window.cvChallenge;
+        if (ch && ch.voicings) this.prepareFor(ch.voicings);
+    }
+
+    // Every sample of the current instruments, from the middle of the range
+    // outwards, at low priority (stops at the memory cap in file_audio.js).
+    _fileWarmUp() {
+        if (!this.fileMode) return;
+        const list = [], seen = {};
+        this.channels.forEach(inst => {
+            const map = this.INSTRUMENT_MAPS[inst] || {};
+            Object.keys(map).forEach(note => {
+                const m = this._noteNameToMidi(note);
+                if (m === null || m < 28 || m > 96) return;
+                const url = this._sampleBaseUrl(inst) + map[note];
+                if (!seen[url]) { seen[url] = true; list.push({ url, d: Math.abs(m - 60) }); }
+            });
+        });
+        list.sort((a, b) => a.d - b.d);
+        this._fileSetup().campioni.riscalda(list.map(x => x.url));
+    }
+
+    _fileUrls(notes) {
+        const urls = [], seen = {};
+        notes.forEach(n => {
+            if (!n) return;
+            const inst = this.channels[n.voiceIdx];
+            const freq = n.frequency || n.freq;
+            if (!inst || !freq) return;
+            const s = this._pickSample(inst, Math.round(69 + 12 * Math.log2(freq / 440)));
+            if (s && !seen[s.url]) { seen[s.url] = true; urls.push(s.url); }
+        });
+        return urls;
+    }
+
+    // One note for the mixer: the nearest sample (or, if it could not be
+    // decoded, the built-in synthetic voice of that instrument family).
+    _fileNoteEvent(voiceIdx, freq, t, dur, gain) {
+        const inst = this.channels[voiceIdx];
+        if (!inst || !(gain > 0)) return null;
+        const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const s = this._pickSample(inst, midi);
+        const c = s ? this._fileSetup().campioni.get(s.url) : null;
+        return {
+            tipo: 'nota', t, dur, gain, midi,
+            prog: this.fallbackPrograms[inst] || 0,
+            campione: c ? { dati: c.dati, freq: c.freq, midi: s.sampleMidi } : null
+        };
+    }
+
+    _fileScore(items, opts) {
+        const FA = window.CVFileAudio;
+        const name = opts.output || 'musica';
+        const out = this._fileOutput(name);
+        const session = window._playbackSessionId;
+        const handle = {
+            stopped: false, audio: null,
+            stop: () => {
+                handle.stopped = true;
+                if (handle.audio && out.attuale() === handle.audio) out.ferma();
+            }
+        };
+        const notes = [];
+        items.forEach(it => { if (it.chord) notes.push(...it.chord); else if (it.note) notes.push(it.note); });
+        const urls = this._fileUrls(notes);
+        const hl = (voiceIdx, freq, ms, chordIdx) => () => { if (window.gui?.highlight) window.gui.highlight(voiceIdx, freq, ms, chordIdx); };
+
+        const build = () => {
+            const vol = this._getVolume();
+            const events = [], cues = [];
+            items.forEach(it => {
+                if (it.cue) { cues.push({ t: it.t, fn: it.cue }); return; }
+                if (it.click) { events.push(FA.TONI.clic(it.t, it.click)); return; }
+                if (it.chord) {
+                    // Same onset stagger as playChord (30 ms, bottom-up); none with a volume map, as before.
+                    const spread = it.volumeMap ? 0 : 0.03;
+                    it.chord.forEach((n, idx) => {
+                        const mult = it.volumeMap ? (it.volumeMap[n.voiceIdx] ?? 1.0) : 1.0;
+                        if (mult <= 0) return;
+                        const freq = n.frequency || n.freq, t = it.t + idx * spread;
+                        const e = this._fileNoteEvent(n.voiceIdx, freq, t, it.dur, vol * this._channelGain(n.voiceIdx) * mult);
+                        if (e) events.push(e);
+                        cues.push({ t, fn: hl(n.voiceIdx, freq, it.dur * 800, it.chordIdx) });
+                    });
+                    return;
+                }
+                if (it.note) {
+                    const freq = it.note.frequency || it.note.freq;
+                    const gain = ((it.velocity || 100) / 127) * vol * this._channelGain(it.note.voiceIdx);
+                    const e = this._fileNoteEvent(it.note.voiceIdx, freq, it.t, it.dur, gain);
+                    if (e) events.push(e);
+                    cues.push({ t: it.t, fn: hl(it.note.voiceIdx, freq, it.highlightMs || it.dur * 1000, it.chordIdx) });
+                }
+            });
+            return { audio: FA.rendi(events), cues };
+        };
+
+        const play = () => {
+            if (handle.stopped || window._playbackSessionId !== session) return;
+            let r;
+            try { r = build(); } catch (e) {
+                this.lastAudioError = 'render: ' + e.message;
+                this.logEvent('[file] render THREW: ' + e.message);
+                return;
+            }
+            handle.audio = r.audio;
+            this.logEvent('[file] ' + name + ': ' + r.audio.durata.toFixed(2) + ' s rendered in ' + r.audio.ms + ' ms'
+                + (r.audio.limitati ? ', limiter on ' + r.audio.limitati + ' samples' : '')
+                + (r.audio.sintetiche ? ', ' + r.audio.sintetiche + ' synthetic notes' : ''));
+            out.suona(r.audio, r.cues, (outcome) => this._fileOutcome(name, outcome, opts));
+        };
+
+        const campioni = this._fileSetup().campioni;
+        const missing = urls.filter(u => !campioni.pronto(u));
+        if (!missing.length) { play(); return handle; }
+        // Not ready yet: keep the tap's permission with a moment of silence,
+        // show the loading toast, play as soon as the samples are in.
+        out.prepara();
+        this._setLoading(true);
+        const t0 = Date.now();
+        campioni.richiedi(missing).then(() => {
+            this._setLoading(false);
+            this.logEvent('[file] waited ' + (Date.now() - t0) + ' ms for ' + missing.length + ' samples');
+            play();
+        });
+        return handle;
+    }
+
+    _fileOutcome(name, outcome, opts) {
+        if (opts.onEnd) { try { opts.onEnd(outcome); } catch (e) {} }
+        if (outcome === 'gesto') {
+            // The browser wants a tap before this element may play.
+            this.lastAudioError = name + ': needs a tap';
+            window.coachInstance?.showCoachMark('Tap ▶ PLAY to hear it.', 4000);
+        } else if (outcome === 'errore') {
+            this.lastAudioError = name + ': the audio file did not play';
+            window.dispatchEvent(new CustomEvent('cv-audio-trouble', { detail: this.getAudioStatus() }));
+        }
+    }
+
+    _fileStatus() {
+        const f = this._file;
+        const parts = ['engine=File', 'ready=' + !!this.ready];
+        if (f) {
+            parts.push('out=' + Object.keys(f.uscite).map(n => n + ':' + f.uscite[n].stato()
+                + (f.uscite[n].sbloccato === false ? '(not unlocked)' : '')).join(','));
+            const c = f.campioni.conteggio();
+            parts.push('samples=' + c.pronti + ' ready/' + c.falliti + ' failed/' + c.inCoda + ' queued (' + c.mb + ' MB)');
+            parts.push('decoder=' + f.campioni.decoder);
+        }
+        if (this.lastAudioError) parts.push('err=' + this.lastAudioError);
+        return parts.join(' · ');
+    }
+
     _getVolume() {
         const sel = document.getElementById('volume_menu');
         return sel ? parseFloat(sel.value) : 0.70;
@@ -1545,6 +1881,14 @@ class AudioEngine {
     
     async playMidi(channelIdx, midiPitch, velocity, duration, chordIdx) {
         if (!this._unlocked) return;
+
+        // A single note (staff tap) has its own <audio> element, so it can
+        // sound over the music as it did before.
+        if (this.fileMode) {
+            this.playScore([{ t: 0, note: { voiceIdx: channelIdx, frequency: 440 * Math.pow(2, (midiPitch - 69) / 12) },
+                velocity, dur: duration, chordIdx }], { output: 'tocco' });
+            return;
+        }
 
         if (this.useNativeAudio) {
             const inst = this.channels[channelIdx];
@@ -1619,6 +1963,8 @@ class AudioEngine {
         const SPREAD_SEC = 0.03;
         const dur = durationOverride !== null ? durationOverride : 1.87;
         const vol = this._getVolume();
+
+        if (this.fileMode) { this.playScore([{ t: 0, chord: notesArray, dur, chordIdx }]); return; }
 
         if (this.useNativeAudio) {
             const nativeVoices = notesArray.map((item, idx) => {
@@ -1698,6 +2044,7 @@ class AudioEngine {
 
     stopAll() {
         if (!this._unlocked) return;
+        if (this.fileMode) { this._fileStop(false); return; }
         if (this.useNativeAudio && this.nativeAudio) {
             this.nativeAudio.stopAll().catch((e) =>
                 this.logEvent('native stopAll THREW: ' + e.message)
@@ -1716,6 +2063,11 @@ class AudioEngine {
     }
 
     playClick(duration = 0.02) {
+        if (this.fileMode) {
+            if (!this._unlocked) return;
+            this._fileOutput('segnali').suona(window.CVFileAudio.rendi([window.CVFileAudio.TONI.clic(0, duration)]));
+            return;
+        }
         if (this.useNativeAudio && this.nativeAudio?.playTone) {
             this.nativeAudio.playTone(1000, duration, 0.3).catch((e) =>
                 this.logEvent('native playClick THREW: ' + e.message)
@@ -1745,6 +2097,8 @@ class AudioEngine {
         const SPREAD_SEC = 0;
         const dur = durationOverride !== null ? durationOverride : 1.87;
         const vol = this._getVolume();
+
+        if (this.fileMode) { this.playScore([{ t: 0, chord: notesArray, volumeMap, dur, chordIdx }]); return; }
 
         if (this.useNativeAudio) {
             const nativeVoices = notesArray.map((item) => {

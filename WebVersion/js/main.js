@@ -565,35 +565,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // ── Earcons ─────────────────────────────────────────────
+    // The sounds themselves live in the audio engine (AI_MEMORY.md §8).
     function playEarcon(correct) {
-        try {
-            let ctx = window.audioEngine?.ctx;
-            if (!ctx) return;
-            let now = ctx.currentTime;
-            let gain = ctx.createGain();
-            gain.connect(ctx.destination);
-            gain.gain.setValueAtTime(0.15, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + (correct ? 0.3 : 0.25));
-            if (correct) {
-                [523.25, 659.25].forEach((f, i) => {
-                    let osc = ctx.createOscillator();
-                    osc.type = 'sine';
-                    osc.frequency.value = f;
-                    osc.connect(gain);
-                    osc.start(now + i * 0.05);
-                    osc.stop(now + 0.3);
-                });
-            } else {
-                [200, 212].forEach(f => {
-                    let osc = ctx.createOscillator();
-                    osc.type = 'sawtooth';
-                    osc.frequency.value = f;
-                    osc.connect(gain);
-                    osc.start(now);
-                    osc.stop(now + 0.25);
-                });
-            }
-        } catch (e) {}
+        try { window.audioEngine?.playEarcon(correct); } catch (e) {}
     }
 
     // ── Progress updates ────────────────────────────────────
@@ -694,13 +668,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         critical = critical.slice().sort((a, b) => a.frequency - b.frequency);
 
         window.cancelActivePlaybacks();
-        const gap = 700; // unhurried, one note at a time
-        critical.forEach((n, i) => {
-            setTimeout(() => {
-                window.audioEngine.playPitch(n.voiceIdx, n.frequency, 1.4, 0);
-                if (window.gui?.highlight) window.gui.highlight(n.voiceIdx, n.frequency, 1100, 0);
-            }, i * gap);
-        });
+        const gap = 0.7; // unhurried, one note at a time
+        window.audioEngine.playScore(critical.map((n, i) => ({
+            t: i * gap, note: { voiceIdx: n.voiceIdx, frequency: n.frequency }, dur: 1.4, chordIdx: 0, highlightMs: 1100
+        })));
     }
 
     document.getElementById('hear_difference_btn')?.addEventListener('click', playCriticalNotes);
@@ -1391,6 +1362,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Voiced now, so the Solo buttons appear before the first PLAY.
         ch.voicings = CVExercises.voicings(ch, isOptimizedVoicing());
         window.cvChallenge = ch;
+        // File engine: load this question's samples now, so PLAY is instant.
+        window.audioEngine.prepareFor?.(ch.voicings);
 
         window.gui.drawPitches([], ch.keyContext);
         createAnswers(ch);
@@ -1444,14 +1417,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         ch.voicings = CVExercises.voicings(ch, isOptimized);
         window.gui.drawPitches(ch.voicings, ch.keyContext);
         window.gui.updateSoloButtons();
-        ch.voicings.forEach((v, i) => {
-            // The first chord starts right away, inside the tap.
-            const go = () => {
-                if (window._playbackSessionId !== currentSession) return;
-                window.audioEngine.playChord(v, cutDuration, i);
-            };
-            if (i === 0) go(); else setTimeout(go, i * tempoMs);
-        });
+        // One score for the whole question; the first chord starts right
+        // away, inside the tap.
+        if (window._playbackSessionId === currentSession) {
+            window.audioEngine.playScore(ch.voicings.map((v, i) => ({
+                t: i * tempoMs / 1000, chord: v, dur: cutDuration, chordIdx: i
+            })));
+        }
         window.gui.setInsight(ch.symbols.length > 1
             ? "Progression (" + tempoMs + "ms). Drop-2: " + (isOptimized ? "ON" : "OFF")
             : `Base: C3 | Voicing: ${isOptimized ? "Opt. (Drop-2)" : "Root"}`);
@@ -1466,35 +1438,30 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!curVoicings()) return;
         
         window.cancelActivePlaybacks();
-        const currentSession = window._playbackSessionId;
-        
-        const tempoMs = parseInt((document.getElementById("tempo_menu") || {}).value) || 1560;
-        let cIdx = 0, pIdx = 0;
-        function arpNext() {
-            if (window._playbackSessionId !== currentSession) return;
-            if (cIdx >= curVoicings().length) return;
-            let chord = curVoicings()[cIdx];
-            if (pIdx >= chord.length) {
-                pIdx = 0; cIdx++;
-                if (cIdx < curVoicings().length) setTimeout(arpNext, tempoMs);
-                return;
-            }
-            let note = chord[pIdx];
-            window.audioEngine.playPitch(note.voiceIdx, note.frequency, 0.6, cIdx);
-            pIdx++;
-            setTimeout(arpNext, tempoMs * 0.30);
-        }
-        arpNext();
+
+        // A note every 0.30 tempo; after a chord's last note, one more tempo
+        // before the next chord (the old timer chain, written as a score).
+        const tempo = (parseInt((document.getElementById("tempo_menu") || {}).value) || 1560) / 1000;
+        const items = [];
+        let t = 0;
+        curVoicings().forEach((chord, cIdx) => {
+            if (cIdx > 0) t += tempo;
+            chord.forEach(note => {
+                items.push({ t, note: { voiceIdx: note.voiceIdx, frequency: note.frequency }, dur: 0.6, chordIdx: cIdx });
+                t += tempo * 0.30;
+            });
+        });
+        window.audioEngine.playScore(items);
     });
 
     // ── GRADUATED BLEND MODE ────────────────────────────────
     let blendCancelled = true;
-    let currentBlendTimeout = null;
+    let blendScore = null;
 
     window.cancelGraduatedBlend = function() {
         if (blendCancelled) return;
         blendCancelled = true;
-        if (currentBlendTimeout) clearTimeout(currentBlendTimeout);
+        if (blendScore) { blendScore.stop(); blendScore = null; }
         resetBlendMode();
     };
 
@@ -1518,32 +1485,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         
         const b = document.querySelectorAll('#solo_buttons_frame .solo-btn')[voiceIndex] || null;
-        let cIdx = 0;
-        const currentSession = window._playbackSessionId;
-        function solNext() {
-            if (window._playbackSessionId !== currentSession) return;
-            if (cIdx >= curVoicings().length) return;
-            let chord = curVoicings()[cIdx];
-            if (chord) {
-                let n = chord.find(c => c.voiceIdx === voiceIndex);
-                if (n) {
-                    window.audioEngine.playPitch(n.voiceIdx, n.frequency, 1.2, cIdx);
-                    if (b) {
-                        b.classList.add('flash-active');
-                        setTimeout(() => b.classList.remove('flash-active'), 250);
-                    }
-                } else {
-                    if (b) {
-                        b.classList.add('flash-missing');
-                        setTimeout(() => b.classList.remove('flash-missing'), 250);
-                    }
-                }
+        const flash = (cls) => () => {
+            if (!b) return;
+            b.classList.add(cls);
+            setTimeout(() => b.classList.remove(cls), 250);
+        };
+        // One note per chord, a tempo apart; the button flashes with each
+        // (or flashes 'missing' where this voice rests).
+        const tempo = (parseInt((document.getElementById('tempo_menu') || {}).value) || 1560) / 1000;
+        const items = [];
+        curVoicings().forEach((chord, cIdx) => {
+            if (!chord) return;
+            const n = chord.find(c => c.voiceIdx === voiceIndex);
+            if (n) {
+                items.push({ t: cIdx * tempo, note: { voiceIdx: n.voiceIdx, frequency: n.frequency }, dur: 1.2, chordIdx: cIdx });
+                items.push({ t: cIdx * tempo, cue: flash('flash-active') });
+            } else {
+                items.push({ t: cIdx * tempo, cue: flash('flash-missing') });
             }
-            cIdx++;
-            let isoTempo = parseInt((document.getElementById('tempo_menu') || {}).value) || 1560;
-            if (cIdx < curVoicings().length) setTimeout(solNext, isoTempo);
-        }
-        solNext();
+        });
+        window.audioEngine.playScore(items);
     };
 
     window.startGraduatedBlend = async function(targetVoiceIndex, totalSteps = 5) {
@@ -1564,76 +1525,46 @@ document.addEventListener("DOMContentLoaded", async () => {
         const soloBtn = document.querySelectorAll('#solo_buttons_frame .solo-btn')[targetVoiceIndex] || null;
         const baseHtml = soloBtn ? soloBtn.innerHTML.replace(/<span.*span>/g, '').trim() : '';
         
-        const currentSession = window._playbackSessionId;
-        
-        const stepLoop = async (step) => {
-            if (blendCancelled || window._playbackSessionId !== currentSession) return;
-            
-            if (step >= totalSteps) {
-                resetBlendMode();
-                if (!localStorage.getItem('coachMarksShown.graduatedBlend')) {
-                    localStorage.setItem('coachMarksShown.graduatedBlend', 'true');
-                    window.coachInstance?.showCoachMark(
-                        "You just heard the voice emerge from silence to full mix. Try singing it next time — your brain locks onto a voice you can produce.", 
-                        6000
-                    );
-                }
-                return;
-            }
+        // The whole blend as one score: per step a two-click count-in
+        // ("2", "1", half a tempo each), the progression with the other
+        // voices at (step/(steps-1))^2.5, then a tempo of silence. With the
+        // file engine it is one file, so clicks, chords and the countdown
+        // can never drift apart.
+        const T = isoTempo / 1000, tick = T / 2;
+        const stepLen = 2 * tick + voicings.length * T + T;
+        const items = [];
+        for (let step = 0; step < totalSteps; step++) {
+            const t0 = step * stepLen;
+            const contextVolume = Math.pow(step / (totalSteps - 1), 2.5); // Steep power curve for subtle build
+            const volumeMap = {};
+            for (let i = 0; i < 7; i++) volumeMap[i] = (i === targetVoiceIndex) ? 1.0 : contextVolume;
 
-            if (soloBtn) {
+            items.push({ t: t0, cue: () => {
+                if (!soloBtn) return;
                 soloBtn.classList.add('blend-active');
                 soloBtn.innerHTML = `${baseHtml} <span style="font-size: 10px; opacity: 0.7;">[${step + 1}/${totalSteps}]</span>`;
+            } });
+            items.push({ t: t0, click: 0.015 }, { t: t0, cue: () => drawCountdownNumber("2") });
+            items.push({ t: t0 + tick, click: 0.015 }, { t: t0 + tick, cue: () => drawCountdownNumber("1") });
+            items.push({ t: t0 + tick + 0.15, cue: clearCountdown });
+            voicings.forEach((v, i) => items.push({ t: t0 + 2 * tick + i * T, chord: v, volumeMap, dur, chordIdx: i }));
+        }
+        items.push({ t: totalSteps * stepLen, cue: () => {
+            blendCancelled = true;
+            blendScore = null;
+            resetBlendMode();
+            if (!localStorage.getItem('coachMarksShown.graduatedBlend')) {
+                localStorage.setItem('coachMarksShown.graduatedBlend', 'true');
+                window.coachInstance?.showCoachMark(
+                    "You just heard the voice emerge from silence to full mix. Try singing it next time — your brain locks onto a voice you can produce.",
+                    6000
+                );
             }
-            
-            const linearProgress = step / (totalSteps - 1);
-            const contextVolume = Math.pow(linearProgress, 2.5); // Steep power curve for subtle build
-            
-            const volumeMap = {};
-            for (let i = 0; i < 7; i++) {
-                volumeMap[i] = (i === targetVoiceIndex) ? 1.0 : contextVolume;
-            }
-
-            const tickDur = isoTempo / 2;
-            
-            window.audioEngine.playClick(0.015);
-            drawCountdownNumber("2");
-            
-            await new Promise(r => {
-                currentBlendTimeout = setTimeout(r, tickDur);
-            });
-            if (blendCancelled || window._playbackSessionId !== currentSession) { clearCountdown(); return; }
-
-            window.audioEngine.playClick(0.015);
-            drawCountdownNumber("1");
-            setTimeout(clearCountdown, 150);
-
-            // Wait for the '1' beat to complete ('levare' before music starts)
-            await new Promise(r => {
-                currentBlendTimeout = setTimeout(r, tickDur);
-            });
-            if (blendCancelled || window._playbackSessionId !== currentSession) { clearCountdown(); return; }
-            
-            voicings.forEach((v, i) => {
-                const triggerDelay = i * isoTempo;
-                if (!blendCancelled) {
-                    setTimeout(() => {
-                        if (!blendCancelled && window._playbackSessionId === currentSession) {
-                            window.audioEngine.playChordWithVolumes(v, volumeMap, dur, i);
-                        }
-                    }, triggerDelay);
-                }
-            });
-
-            const pauseTime = isoTempo;
-            await new Promise(r => {
-                currentBlendTimeout = setTimeout(r, (voicings.length * isoTempo) + pauseTime);
-            });
-            
-            stepLoop(step + 1);
-        };
-        
-        stepLoop(0);
+        } });
+        blendScore = window.audioEngine.playScore(items, {
+            // Cut short by the phone (a call, another app's sound): tidy the button.
+            onEnd: (outcome) => { if (outcome !== 'finito' && !blendCancelled) window.cancelGraduatedBlend(); }
+        });
     };
 
     function resetBlendMode() {

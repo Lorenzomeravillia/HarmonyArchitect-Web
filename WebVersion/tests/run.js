@@ -341,5 +341,240 @@ console.log('Percorso a tappe');
     check('i percorsi sono indipendenti', CUR.currentUnitId('chitarra') === 'c-mm' && CUR.getPath('chitarra').guitar === true);
 }
 
-console.log(`\n${passed} superati, ${failed} falliti`);
-process.exit(failed ? 1 : 0);
+// ── 8. Suono a file: mixing, levels, and the engine's scores ────────────
+// The file engine (AI_MEMORY.md §8) mixes in JavaScript what Tone.js used
+// to play. Measured here on the mix itself: the pitch of every note, when
+// it starts and stops, the levels the menus ask for, the limiter, clicks
+// and earcons. Real mp3 samples need a browser to decode, so the samples
+// here are sine waves AT THE PITCH THEIR FILE NAME SAYS: any slip between
+// sample choice, file name and pitch shift shows up as a wrong pitch.
+console.log('\n8. Suono a file');
+{
+    const SF = require(path.join(JS, 'suono-file.js'));
+    const FA = require(path.join(JS, 'file_audio.js'));
+    const A = SF.ATTESA, R = FA.FREQ;
+    // Keep the float mix (after the limiter) next to the packed file.
+    const daMix = SF.daMix;
+    SF.daMix = (mix, f, o) => { const a = daMix(mix, f, o); a.mix = mix; return a; };
+
+    const sine = (hz, sec, rate, amp = 1) => {
+        const d = new Float32Array(Math.round(sec * rate));
+        for (let i = 0; i < d.length; i++) d[i] = amp * Math.sin(2 * Math.PI * hz * i / rate);
+        return d;
+    };
+    const hzOf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const sampleOf = (midi, rate = R, sec = 6) => {
+        const c = FA.conserva({ dati: sine(hzOf(midi), sec, rate), freq: rate });
+        return { dati: c.dati, freq: c.freq, midi };
+    };
+    // Frequency from interpolated upward zero crossings between two times.
+    const freqIn = (x, t0, t1) => {
+        const a = Math.round(t0 * R), b = Math.round(t1 * R), cross = [];
+        for (let i = a + 1; i < b; i++) if (x[i - 1] < 0 && x[i] >= 0) cross.push(i - 1 + x[i - 1] / (x[i - 1] - x[i]));
+        return cross.length > 2 ? (cross.length - 1) * R / (cross[cross.length - 1] - cross[0]) : 0;
+    };
+    const cents = (f, ref) => 1200 * Math.log2(f / ref);
+    const peakIn = (x, t0, t1) => { let p = 0; for (let i = Math.round(t0 * R); i < Math.min(x.length, Math.round(t1 * R)); i++) p = Math.max(p, Math.abs(x[i])); return p; };
+    const rmsIn = (x, t0, t1) => { let s = 0, n = 0; for (let i = Math.round(t0 * R); i < Math.min(x.length, Math.round(t1 * R)); i++, n++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, n)); };
+    const goertzel = (x, t0, t1, hz) => {
+        const a = Math.round(t0 * R), b = Math.round(t1 * R), w = 2 * Math.PI * hz / R, k = 2 * Math.cos(w);
+        let s1 = 0, s2 = 0;
+        for (let i = a; i < b; i++) { const s = x[i] + k * s1 - s2; s2 = s1; s1 = s; }
+        return Math.sqrt(s1 * s1 + s2 * s2 - k * s1 * s2) / (b - a);
+    };
+    const firstSound = (x, thr = 0.01) => { for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > thr) return i / R; return -1; };
+    const note = (extra) => Object.assign({ tipo: 'nota', t: 0, dur: 1, gain: 0.5, midi: 69, campione: sampleOf(69) }, extra);
+
+    // Pitch: shifted up, shifted down, and from a 44.1 kHz sample.
+    let a = FA.rendi([note({ midi: 72 })]);
+    check('nota spostata in su: Do5 a 523,25 Hz (entro 2 cent)', Math.abs(cents(freqIn(a.mix, A + 0.3, A + 0.9), hzOf(72))) < 2,
+        freqIn(a.mix, A + 0.3, A + 0.9).toFixed(2) + ' Hz');
+    a = FA.rendi([note({ midi: 67 })]);
+    check('nota spostata in giù: Sol4 a 392 Hz (entro 2 cent)', Math.abs(cents(freqIn(a.mix, A + 0.3, A + 0.9), hzOf(67))) < 2);
+    a = FA.rendi([note({ midi: 70, campione: sampleOf(69, 44100) })]);
+    check('campione a 44,1 kHz: altezza giusta a 22,05 kHz', Math.abs(cents(freqIn(a.mix, A + 0.3, A + 0.9), hzOf(70))) < 2);
+
+    // Timing and envelope, without reverb so the note's own edges show.
+    a = FA.rendi([note({ t: 0.5, dur: 0.6 })], { riverbero: false });
+    const on = firstSound(a.mix);
+    check('la nota parte all\'istante giusto (entro 3 ms)', Math.abs(on - (A + 0.5)) < 0.003, (on * 1000).toFixed(1) + ' ms');
+    const hold = peakIn(a.mix, A + 0.7, A + 1.0);
+    check('livello della nota = guadagno chiesto (0,5)', Math.abs(hold - 0.5) < 0.02, hold.toFixed(3));
+    check('rilascio come Tone (0,1 s): dopo è silenzio',
+        peakIn(a.mix, A + 1.1 + 0.11, A + 1.5) < 0.005 && peakIn(a.mix, A + 1.1, A + 1.12) > 0.1,
+        peakIn(a.mix, A + 1.21, A + 1.5).toFixed(4));
+    a = FA.rendi([note({ t: 0.5, dur: 0.6 })]);
+    check('col riverbero la nota lascia una coda', rmsIn(a.mix, A + 1.25, A + 1.6) > 0.003, rmsIn(a.mix, A + 1.25, A + 1.6).toFixed(4));
+    const dry = rmsIn(FA.rendi([note({ t: 0.5, dur: 0.6 })], { riverbero: false }).mix, A + 0.8, A + 1.0);
+    const wet = rmsIn(a.mix, A + 0.8, A + 1.0);
+    check('col riverbero il livello resta quello di Tone (entro 1,5 dB)', Math.abs(20 * Math.log10(wet / dry)) < 1.5,
+        (20 * Math.log10(wet / dry)).toFixed(2) + ' dB');
+
+    // Volume menu (Low 0.45 / High 1.00) scales the mix, and the limiter keeps it under full scale.
+    const lo = rmsIn(FA.rendi([note({ gain: 0.45 * 0.6 })]).mix, A + 0.3, A + 0.9);
+    const hi = rmsIn(FA.rendi([note({ gain: 1.0 * 0.6 })]).mix, A + 0.3, A + 0.9);
+    check('volume Low/High: rapporto 0,45 (entro 2%)', Math.abs(lo / hi - 0.45) < 0.009, (lo / hi).toFixed(3));
+    const loud = FA.rendi([48, 55, 60, 64, 67, 72, 76].map(m => note({ midi: m, gain: 1.0, campione: sampleOf(m) })));
+    check('sette voci a tutto volume: mai oltre il fondo scala', loud.picco <= 1 && loud.limitati > 0,
+        'picco ' + loud.picco.toFixed(3) + ', ' + loud.limitati + ' campioni limitati');
+    const quiet = FA.rendi([note({ gain: 0.3 })]);
+    check('sotto 0,8 il limitatore non tocca niente', quiet.limitati === 0);
+
+    // Clicks and earcons: frequencies and levels of the old oscillators.
+    a = FA.rendi([FA.TONI.clic(0, 0.015)]);
+    check('clic: 1000 Hz, parte a 0,3', goertzel(a.mix, A, A + 0.012, 1000) > 5 * goertzel(a.mix, A, A + 0.012, 1500)
+        && Math.abs(peakIn(a.mix, A, A + 0.002) - 0.3) < 0.03);
+    a = FA.rendi(FA.TONI.giusto());
+    check('suono "giusto": Do5 e poi Mi5', goertzel(a.mix, A + 0.06, A + 0.2, 523.25) > 0.01 && goertzel(a.mix, A + 0.06, A + 0.2, 659.25) > 0.01
+        && goertzel(a.mix, A, A + 0.045, 659.25) < 0.2 * goertzel(a.mix, A, A + 0.045, 523.25));
+    a = FA.rendi(FA.TONI.sbagliato());
+    check('suono "sbagliato": dente di sega a 200 e 212 Hz, senza saturare',
+        goertzel(a.mix, A, A + 0.2, 200) > 0.01 && goertzel(a.mix, A, A + 0.2, 212) > 0.01 && a.picco <= 0.8);
+
+    // The file itself.
+    const Blob0 = global.Blob; global.Blob = undefined;           // makes daMix hand back the bytes
+    const w = FA.rendi([note({})]); global.Blob = Blob0;
+    const dv = new DataView(w.bytes.buffer);
+    const tag = (o) => String.fromCharCode(w.bytes[o], w.bytes[o + 1], w.bytes[o + 2], w.bytes[o + 3]);
+    check('file WAV valido: mono, 16 bit, 22050 Hz', tag(0) === 'RIFF' && tag(8) === 'WAVE' && dv.getUint16(22, true) === 1
+        && dv.getUint32(24, true) === 22050 && dv.getUint16(34, true) === 16 && dv.getUint32(40, true) === w.mix.length * 2);
+
+    // Sample store: queue order, failures, truncation.
+    const order = [];
+    const store = new FA.Campioni({
+        carica: (u) => { order.push(u); return Promise.resolve(u); },
+        decodifica: (u) => u === 'rotto' ? Promise.reject(new Error('non decodificabile')) : Promise.resolve({ dati: sine(440, 6, R), freq: R })
+    });
+    store.riscalda(['b1', 'b2', 'b3', 'b4']);
+    const asked = store.richiedi(['p1', 'rotto']);
+    const cut = FA.conserva({ dati: sine(440, 6, R), freq: R });
+
+    // ── The engine itself: what each button's score turns into ──────────
+    const noop = () => {};
+    const els = { volume_menu: { value: '0.70' } };
+    global.document = { addEventListener: noop, getElementById: (id) => els[id] || null, visibilityState: 'visible' };
+    window.addEventListener = noop;
+    window.dispatchEvent = noop;
+    global.CustomEvent = function (t, o) { this.type = t; this.detail = o && o.detail; };
+    window.SuonoFile = SF;
+    const played = [];
+    window.CVFileAudio = Object.assign({}, FA, {
+        Uscita: function (name) {
+            this.name = name; this.sbloccato = true;
+            this.sblocca = (f) => f && f(true); this.prepara = noop; this.stato = () => 'fermo';
+            this.suona = (audio, cues) => { this._a = audio; played.push({ name, audio, cues: cues || [] }); };
+            this.ferma = noop; this.attuale = () => this._a;
+        },
+        Campioni: function () {
+            const cache = {};
+            this.decoder = 'prova';
+            this.pronto = () => true; this.richiedi = () => Promise.resolve(); this.riscalda = noop;
+            this.conteggio = () => ({ pronti: 0, falliti: 0, inCoda: 0, mb: 0 });
+            // a sine at the pitch the FILE NAME says ('Fs2.mp3' → F#2)
+            this.get = (url) => {
+                if (!cache[url]) {
+                    const m = /([A-G])(s?)(-?\d)\.mp3$/.exec(url);
+                    const midi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) + (+m[3] + 1) * 12;
+                    const c = FA.conserva({ dati: sine(hzOf(midi), 6, R), freq: R });
+                    cache[url] = { dati: c.dati, freq: c.freq };
+                }
+                return cache[url];
+            };
+        }
+    });
+    const log0 = console.log; console.log = noop;
+    eval(fs.readFileSync(path.join(JS, 'audio_engine.js'), 'utf8'));
+    const eng = window.audioEngine;
+    eng.logEvent = (m) => { eng._log.push(m); if (eng._log.length > 50) eng._log.shift(); };   // quiet
+    eng.unlockAndLoad();
+    clearTimeout(eng._fileWarmTimer);
+    console.log = log0;
+    window._playbackSessionId = 0;
+    const lights = [];
+    window.gui = { highlight: (v, f, ms, c) => lights.push({ v, f, ms, c }) };
+
+    check('motore a file scelto nel browser, pronto dopo START', eng.fileMode && eng.ready && eng.ctx.state === 'running');
+
+    // Every sample of every preset instrument, played at its own and at the
+    // neighbouring pitches: the note heard must be the note asked.
+    let worst = 0, worstWhat = '', notes = 0;
+    const insts = [...new Set([].concat(...Object.values(eng.PRESETS)))];
+    insts.forEach(inst => {
+        eng.channels[0] = inst;
+        const ms = Object.keys(eng.INSTRUMENT_MAPS[inst]).map(n => eng._noteNameToMidi(n));
+        const lo = Math.max(28, Math.min(...ms) - 2), hi = Math.min(96, Math.max(...ms) + 2);
+        for (let m = lo; m <= hi; m += 1) {
+            played.length = 0;
+            eng.playScore([{ t: 0, note: { voiceIdx: 0, frequency: hzOf(m) }, dur: 0.8, chordIdx: 0 }], { output: 'tocco' });
+            const f = freqIn(played[0].audio.mix, A + 0.25, A + 0.75), c = Math.abs(cents(f, hzOf(m)));
+            notes++;
+            if (c > worst) { worst = c; worstWhat = inst + ' midi ' + m + ': ' + f.toFixed(2) + ' Hz'; }
+        }
+    });
+    check('ogni strumento, ogni nota: suona l\'altezza scritta (' + notes + ' note, entro 3 cent)', worst < 3, worstWhat);
+    eng.applyPreset('Clear Mix');
+
+    // PLAY: one file per question, 30 ms stagger, highlights like Tone's (dur × 800 ms).
+    const chordA = [{ voiceIdx: 0, frequency: hzOf(48) }, { voiceIdx: 1, frequency: hzOf(55) }, { voiceIdx: 2, frequency: hzOf(64) }, { voiceIdx: 3, frequency: hzOf(67) }];
+    const chordB = chordA.map(n => ({ voiceIdx: n.voiceIdx, frequency: n.frequency * Math.pow(2, 5 / 12) }));
+    played.length = 0;
+    const realRendi = window.CVFileAudio.rendi;
+    let lastEvents = null;
+    window.CVFileAudio.rendi = (ev, o) => { lastEvents = ev; return realRendi(ev, o); };
+    eng.playScore([{ t: 0, chord: chordA, dur: 1.28, chordIdx: 0 }, { t: 1.56, chord: chordB, dur: 1.28, chordIdx: 1 }]);
+    const notesOn = lastEvents.filter(e => e.tipo === 'nota').map(e => e.t);
+    check('PLAY: un solo file per tutta la domanda', played.length === 1 && played[0].name === 'musica' && notesOn.length === 8);
+    check('PLAY: voci sfalsate di 30 ms dal basso, secondo accordo dopo un tempo',
+        JSON.stringify(notesOn.map(t => Math.round(t * 1000))) === JSON.stringify([0, 30, 60, 90, 1560, 1590, 1620, 1650]));
+    lights.length = 0;
+    played[0].cues.forEach(c => c.fn());
+    check('PLAY: ogni voce si illumina sul pentagramma per dur × 800 ms',
+        lights.length === 8 && lights.every(l => Math.abs(l.ms - 1024) < 1) && lights[4].c === 1);
+    const g = (vol) => {
+        els.volume_menu.value = String(vol); played.length = 0;
+        eng.playScore([{ t: 0, chord: chordA, dur: 1, chordIdx: 0 }]);
+        return lastEvents.filter(e => e.tipo === 'nota').map(e => e.gain);
+    };
+    const gLo = g(0.45), gHi = g(1.0);
+    check('menu Volume: guadagni proporzionali (0,45 / 1,00)', gLo.every((x, i) => Math.abs(x / gHi[i] - 0.45) < 1e-9));
+    check('guadagno di voce come Tone: volume × bilanciamento × strumento × mixer',
+        Math.abs(gHi[2] - 1.0 * eng._channelGain(2)) < 1e-9 && Math.abs(gHi[0] - eng._channelGain(0)) < 1e-9);
+    els.volume_menu.value = '0.70';
+
+    // Blend step: the target at full level, a silent voice is not mixed at all, no stagger.
+    played.length = 0;
+    eng.playScore([{ t: 0, click: 0.015 }, { t: 0.78, click: 0.015 }, { t: 1.56, chord: chordA, volumeMap: { 0: 0, 1: 0, 2: 1, 3: 0.25 }, dur: 1.28, chordIdx: 0 }]);
+    const nb = lastEvents.filter(e => e.tipo === 'nota');
+    check('sfumatura: voci a zero escluse, voce scelta piena, niente sfalsamento',
+        nb.length === 2 && nb.every(e => Math.abs(e.t - 1.56) < 1e-9) && Math.abs(nb[0].gain - 0.7 * eng._channelGain(2)) < 1e-9
+        && Math.abs(nb[1].gain - 0.7 * eng._channelGain(3) * 0.25) < 1e-9);
+    check('sfumatura: i due clic nello stesso file, a mezzo tempo', lastEvents.filter(e => e.tipo === 'tono').map(e => e.t).join() === '0,0.78');
+
+    // Staff tap and earcons go to their own elements, so they never cut the music.
+    played.length = 0;
+    eng.playPitch(2, hzOf(64), 1.0, 0);
+    eng.playEarcon(true); eng.playEarcon(false); eng.playEarcon(true);
+    check('tocco sul pentagramma e suoni di risposta: elementi propri',
+        played.map(p => p.name).join() === 'tocco,segnali,segnali,segnali' && played[1].audio === played[3].audio && played[1].audio.tieni);
+    check('stato leggibile nel riquadro dei problemi', /engine=File/.test(eng.getAudioStatus()) && /decoder=prova/.test(eng.getAudioStatus()));
+    window.CVFileAudio.rendi = realRendi;
+
+    // Results of the asynchronous store checks above.
+    global.__fileAudioPending = asked.then(() => {
+        check('campioni: la richiesta di PLAY passa davanti al caricamento di fondo',
+            order.indexOf('p1') < order.indexOf('b3') && order.indexOf('rotto') < order.indexOf('b3'), order.join(' '));
+        check('campione non decodificabile: segnato, e la nota userà il suono sintetico',
+            store.pronto('rotto') && store.get('rotto') === null && store.conteggio().falliti === 1);
+        check('campioni tagliati a 4,3 s con la fine sfumata',
+            cut.dati.length === Math.round(4.3 * R) && Math.abs(cut.dati[cut.dati.length - 1]) < 400);
+        // A note with no decoded sample still sounds, with the synthetic voice.
+        const s = FA.rendi([{ tipo: 'nota', t: 0, dur: 0.8, gain: 0.5, midi: 69, campione: null, prog: 71 }]);
+        check('nota senza campione: suona lo stesso (voce sintetica), all\'altezza giusta',
+            s.sintetiche === 1 && Math.abs(cents(freqIn(s.mix, A + 0.3, A + 0.7), 440)) < 5);
+    });
+}
+
+Promise.resolve(global.__fileAudioPending).then(() => {
+    console.log(`\n${passed} superati, ${failed} falliti`);
+    process.exit(failed ? 1 : 0);
+});
