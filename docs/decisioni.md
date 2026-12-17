@@ -108,3 +108,57 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   cosa fare oggi.
 - **Scartate:** soglia più alta (80%) per le tappe: scoraggia chi comincia; tappe chiuse a chiave davvero.
 - **La farebbe rivedere:** tappe superate troppo in fretta da chi non è pronto, o al contrario studenti fermi a lungo.
+
+## 2026-12-17 · Canta con Lu per ragazzi di 11 anni: la prova della settimana
+
+- **Decisione, uso:** l'app per i ragazzi di 11-12 anni si usa **in lezione, con Lorenzo accanto**.
+- **Motivo:** per i bambini piccoli non c'è mercato di lezioni; per gli undicenni sì, e in lezione l'insegnante
+  spiega quello che l'app non dice.
+- **Scartate:** il ragazzo da solo a casa; i due casi allo stesso modo.
+- **La farebbe rivedere:** ragazzi o genitori che chiedono di usarla a casa fra una lezione e l'altra.
+
+- **Decisione, compito dell'app:** una **prova breve, sempre uguale**, a ogni lezione: 8 frasi di 3 note
+  (24 note), circa un minuto e un quarto, con un numero da 0 a 100 che si confronta settimana dopo settimana.
+  Si parte dal codice di Sirena (misura, casa) e dal codice audio comune.
+- **Motivo:** a 11 anni conta vedere i propri progressi con un numero; all'insegnante serve una misura
+  ripetibile, non un gioco nuovo ogni volta.
+- **Scartate:** il gioco a tappe di Canta con Lu ritoccato per i più grandi; esercizi diversi a ogni lezione.
+- **La farebbe rivedere:** ragazzi che si annoiano a rifare la stessa prova, o numeri che non seguono quello che
+  sente l'insegnante.
+
+- **Decisione, Prova 1 ferma:** dopo la prova di Lorenzo sull'iPhone le 8 frasi si congelano come «Prova 1».
+  Gli esercizi nuovi vanno altrove; se un giorno la prova cambia, diventa «Prova 2» e i numeri non si mescolano.
+- **Motivo:** se la prova cambia, il numero della settimana non è più confrontabile con quello di prima.
+- **Scartate:** ritoccare le frasi strada facendo.
+- **La farebbe rivedere:** una frase che si rivela sbagliata o ingiusta nelle prime lezioni (si cambia subito,
+  prima che ci siano storici da proteggere).
+
+- **Decisione, al buio e con la guida:** il numero viene **solo dalla prova al buio** (la voce non si vede mentre
+  si canta). La versione **con la guida** (la voce si vede e si corregge) è un esercizio che si fa dopo, sulle
+  due frasi andate peggio, e **non conta** nel punteggio né resta nello storico.
+- **Motivo:** con la guida i punteggi salgono di molto (nelle prove simulate da circa 74 a oltre 90), quindi
+  misurerebbero quanto si sa correggere guardando, non quanto si è intonati.
+- **Scartate:** scegliere la versione a ogni prova; contare anche l'esercizio con la guida.
+- **La farebbe rivedere:** ragazzi che senza un numero ignorano l'esercizio con la guida.
+
+- **Decisione, confronto:** il numero di oggi si confronta con la **media delle ultime 3 prove**, non con l'ultima;
+  dalla quarta prova compare anche l'andamento (media delle ultime 3 contro le precedenti: in salita, stabile o in
+  discesa, con una soglia di 5 punti).
+- **Motivo:** nelle prove simulate lo stesso ragazzo varia di circa 4-5 punti da una volta all'altra per puro caso;
+  un confronto con la sola prova precedente farebbe sembrare un peggioramento quello che è rumore.
+- **Scartate:** il confronto con l'ultima prova; il record come unico riferimento.
+- **La farebbe rivedere:** misure vere su iPhone con oscillazioni molto diverse da 5 punti.
+
+- **Regole del punteggio (bozza):** una nota vale 100 entro 15 cents dalla nota giusta e scende in linea retta
+  fino a 0 a 100 cents; una nota non sentita vale 0. La voce si riporta all'ottava della nota attesa (voci che
+  cambiano). Il totale è la media delle 24 note; una nota è «presa» entro 50 cents. La misura di ogni nota è
+  quella di Sirena: mediana delle letture a regime. La nota di casa si trova come in Canta con Lu e Sirena; il
+  «do» della prova sta 3 semitoni sotto la casa.
+
+## 2026-12-17 · Ramo di prova `bozza-prova-lezione`
+
+- La bozza sta all'indirizzo `/prova` dell'anteprima di Vercel del ramo `bozza-prova-lezione`, per provarla su
+  iPhone con il microfono vero. Usa `apps/shared/voce.js`. Pagina privata della stessa bozza (senza microfono):
+  https://claude.ai/artifact/RCvt83vE2t1aS5nmaihWv1
+- Il ramo è usa e getta e non va unito a `main`.
+- **In attesa:** la prova di Lorenzo su iPhone e le risposte alle domande della pagina.

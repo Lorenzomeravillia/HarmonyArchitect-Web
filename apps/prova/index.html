@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova della settimana</title>
+<meta name="claude:search" content="Bozza di una prova di intonazione da fare a ogni lezione di canto: si sceglie l'allievo, l'app canta brevi frasi di tre note e l'allievo le ripete, poi esce un punteggio da 0 a 100 confrontato con le settimane precedenti. Cielo notturno con barre di luce per le note e una voce dorata. Due versioni da confrontare: al buio, senza vedere la propria voce, oppure con la guida. Simile a un test di intonazione o a un esercizio di ear training.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Bozza usa e getta. Stessi colori di Sirena: cielo notturno, luce azzurra per le note, oro per la voce. */
+:root {
+  --night: #070a1f; --night-2: #151b4a; --ink: #eef1ff; --muted: #a3acdc;
+  --glass: rgba(18, 23, 62, .82); --line: rgba(163, 172, 220, .22);
+  --gold: #ffd27a; --cyan: #7ef0ff; --rose: #ff8ad8;
+  --font: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --spring: cubic-bezier(.34, 1.56, .64, 1); --out: cubic-bezier(.23, 1, .32, 1);
+  color-scheme: dark;
+}
+:root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--night); color: var(--ink); font: 400 16px/1.4 var(--font); }
+body { overflow-x: hidden; -webkit-tap-highlight-color: transparent; padding-bottom: 84px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 18px 16px 24px; }
+.top { display: grid; grid-gap: 12px; gap: 12px; margin-bottom: 18px; }
+.top h1 { margin: 0; font-size: 34px; line-height: 1.05; font-weight: 700; }
+.top p { margin: 0; color: var(--muted); font-size: 15px; max-width: 62ch; }
+.badge { display: inline-block; font-size: 13px; color: var(--night); background: var(--gold); border-radius: 10px; padding: 2px 9px; font-weight: 500; }
+
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-gap: 4px; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(21, 27, 74, .7); border: 1px solid var(--line); }
+.seg button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-weight: 500; padding: 6px 10px; transition: background .2s, color .2s; }
+.seg button[aria-pressed=true] { background: #283270; color: var(--ink); box-shadow: 0 0 0 1px rgba(126, 240, 255, .35) inset; }
+.seg button small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 430px); justify-content: center; grid-gap: 28px; gap: 28px; align-items: start; }
+@media (min-width: 900px) { .stage { grid-template-columns: 430px minmax(0, 380px); justify-content: start; } body { padding-bottom: 24px; } }
+
+/* La "app": una colonna alta come un telefono */
+.app { position: relative; height: 780px; height: min(780px, calc(100vh - 150px)); min-height: 560px; border-radius: 30px; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 0%, #1d2563 0%, var(--night-2) 38%, var(--night) 100%); border: 1px solid var(--line);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+@media (max-width: 600px) { .app { border-radius: 22px; } }
+.scr { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; padding: 20px 18px 18px; display: flex; flex-direction: column; }
+.scr > * + * { margin-top: 14px; }
+.h { margin: 0; font-size: 32px; line-height: 1.05; font-weight: 700; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+
+.press { transition: transform 380ms var(--spring); }
+.press:active { transform: scale(.96); transition-duration: 90ms; }
+
+/* Elenco allievi */
+.list { display: grid; grid-gap: 10px; gap: 10px; }
+.stu { display: grid; grid-template-columns: 46px minmax(0, 1fr) 74px 52px; grid-gap: 12px; gap: 12px; align-items: center; text-align: left;
+  width: 100%; min-height: 76px; padding: 12px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--glass); }
+.av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; color: var(--night);
+  background: linear-gradient(140deg, var(--cyan), #8fb6ff); }
+.who b { display: block; font-size: 18px; font-weight: 500; }
+.who small { color: var(--muted); font-size: 13px; }
+.spark { width: 74px; height: 32px; }
+.last { text-align: right; line-height: 1.05; }
+.last b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.last small { font-size: 13px; color: var(--cyan); }
+.last small.dn { color: var(--rose); }
+.last .new { font-size: 13px; color: var(--gold); }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-gap: 8px; gap: 8px; }
+.add input { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(7, 10, 31, .6); padding: 0 14px; font-size: 16px; }
+.add input::placeholder { color: #7d86b6; }
+
+.ghost { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(21, 27, 74, .7); padding: 0 16px; font-weight: 500; }
+.go { min-height: 60px; width: 100%; border: 0; border-radius: 18px; background: var(--cyan); color: #06102a; font-size: 20px; font-weight: 700;
+  box-shadow: 0 10px 30px rgba(126, 240, 255, .25); }
+.back { align-self: flex-start; border: 0; background: none; color: var(--cyan); font-size: 16px; padding: 8px 0; min-height: 44px; }
+.card { border-radius: 20px; border: 1px solid var(--line); background: var(--glass); padding: 14px 16px; }
+.card > b { display: block; font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.card p { margin: 0; }
+.card p + p { margin-top: 8px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.fact { border-radius: 16px; background: rgba(21, 27, 74, .7); border: 1px solid var(--line); padding: 10px 12px; }
+.fact small { display: block; color: var(--muted); font-size: 13px; }
+.fact b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fact button { border: 0; background: none; color: var(--cyan); padding: 0; font-size: 13px; min-height: 0; }
+.scr > .spacer { flex: 1 0 0px; margin-top: 0; }
+.srcRow { display: grid; grid-gap: 6px; gap: 6px; }
+.srcRow > span { color: var(--muted); font-size: 13px; }
+
+/* Partita */
+.run { padding: 0; }
+.run > * + * { margin-top: 0; }
+#cv { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; left: 0; right: 0; top: 0; padding: 14px 14px 0; display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; grid-gap: 10px; gap: 10px; align-items: center; }
+.icon { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); display: grid; place-items: center; padding: 0; }
+.icon svg { width: 18px; height: 18px; fill: currentColor; }
+.hmid { text-align: center; line-height: 1.15; }
+.hmid small { display: block; color: var(--muted); font-size: 13px; }
+.hmid b { font-size: 18px; font-weight: 500; }
+.dots { position: absolute; top: 70px; left: 0; right: 0; display: flex; justify-content: center; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(163, 172, 220, .3); margin: 0 4px; }
+.dots i.done { background: var(--cyan); }
+.dots i.here { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.pill { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 8px 18px; border-radius: 22px; font-size: 18px; font-weight: 700;
+  background: rgba(21, 27, 74, .85); border: 1px solid var(--line); transition: background .2s, color .2s; }
+.pill.sing { background: var(--gold); color: #2a1a00; border-color: var(--gold); box-shadow: 0 0 26px rgba(255, 210, 122, .35); }
+.pill.pop { animation: pop .45s var(--spring); }
+@keyframes pop { 0% { transform: translateX(-50%) scale(.85); } 100% { transform: translateX(-50%) scale(1); } }
+.strip { position: absolute; left: 18px; right: 18px; bottom: 62px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.strip i { height: 12px; border-radius: 6px; background: rgba(163, 172, 220, .2); }
+.strip i.on { background: var(--gold); box-shadow: 0 0 14px rgba(255, 210, 122, .5); }
+.strip i.past { background: rgba(255, 210, 122, .35); }
+.strip span { grid-column: 1 / -1; text-align: center; font-size: 14px; color: var(--muted); }
+.strip span.hear { color: var(--gold); }
+.skip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; border: 1px solid var(--line); background: var(--glass); border-radius: 14px;
+  min-height: 40px; padding: 0 14px; font-size: 14px; color: var(--muted); }
+.ov { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(4, 6, 20, .72); display: grid; place-items: center; padding: 24px; }
+.ovc { width: 100%; max-width: 320px; display: grid; grid-gap: 12px; gap: 12px; text-align: center; }
+.ovc b { font-size: 26px; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 12px 14px; border-radius: 16px; background: #283270; border: 1px solid rgba(126, 240, 255, .35);
+  font-size: 14px; transform: translateY(140%); transition: transform 300ms var(--out); pointer-events: none; }
+.toast.on { transform: none; transition: transform 340ms var(--spring); }
+
+/* Risultato */
+.resTop { text-align: center; padding-top: 4px; }
+.resTop small { color: var(--muted); font-size: 14px; }
+.big { display: flex; justify-content: center; align-items: baseline; line-height: 1; margin-top: 6px; }
+.big b { font-size: 96px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(126, 240, 255, .35); }
+.big span { font-size: 22px; color: var(--muted); margin-left: 4px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.chip { font-size: 14px; border-radius: 12px; padding: 4px 10px; margin: 3px; border: 1px solid var(--line); background: rgba(21, 27, 74, .8); }
+.chip.up { color: var(--cyan); border-color: rgba(126, 240, 255, .4); }
+.chip.dn { color: var(--rose); border-color: rgba(255, 138, 216, .4); }
+.chip.rec { color: #2a1a00; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.resTop p { margin: 8px 0 0; color: var(--muted); }
+.weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-gap: 6px; gap: 6px; align-items: end; height: 130px; }
+.wk { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.wk b { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.wk i { display: block; width: 100%; max-width: 34px; border-radius: 4px 4px 2px 2px; background: #5b78d6; margin-top: 3px; }
+.wk.now i { background: var(--gold); box-shadow: 0 0 16px rgba(255, 210, 122, .4); }
+.wk small { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.phr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.ph { border-radius: 14px; background: rgba(7, 10, 31, .5); padding: 8px 10px; }
+.ph div { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.ph div b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.ph svg { width: 100%; height: 46px; display: block; }
+details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; font-weight: 500; }
+.tbl { overflow-x: auto; margin-top: 8px; }
+.tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl td:nth-child(2), .tbl td.n { white-space: nowrap; }
+.tbl th { color: var(--muted); font-weight: 500; }
+.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.prow { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.prow:last-child { border-bottom: 0; }
+.prow b { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--gold); }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-gap: 10px; gap: 10px; }
+
+/* Compiti e domande */
+.tasks { border-radius: 24px; border: 1px solid var(--line); background: rgba(21, 27, 74, .45); padding: 18px; display: none; }
+@media (min-width: 900px) { .tasks { display: block; } }
+.tasks h2, .qs h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+.tasks ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: t; }
+.tasks li { counter-increment: t; display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-gap: 10px; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.tasks li::before { content: counter(t); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); font-size: 14px; }
+.tasks li.cur { color: var(--ink); }
+.tasks li.cur::before { border-color: var(--gold); color: var(--gold); }
+.tasks li.ok { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(163, 172, 220, .5); }
+.tasks li.ok::before { content: "✓"; background: var(--cyan); color: var(--night); border-color: var(--cyan); }
+.taskbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); background: rgba(12, 16, 46, .96);
+  border-top: 1px solid var(--line); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-gap: 10px; gap: 10px; align-items: center; font-size: 15px; z-index: 5; }
+.taskbar b { color: var(--gold); font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) { .taskbar { display: none; } }
+
+.qs { max-width: 760px; margin: 36px auto 0; }
+.qs > p { color: var(--muted); margin: 0 0 14px; }
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q > b { display: block; font-weight: 500; margin-bottom: 8px; }
+.opts { display: flex; flex-wrap: wrap; }
+.opts label { display: flex; align-items: center; min-height: 44px; padding: 0 14px; margin: 0 8px 8px 0; border-radius: 14px; border: 1px solid var(--line); background: rgba(21, 27, 74, .6); cursor: pointer; }
+.opts input { margin: 0 8px 0 0; accent-color: #7ef0ff; width: 18px; height: 18px; }
+.q textarea { width: 100%; min-height: 70px; border-radius: 14px; border: 1px solid var(--line); background: rgba(7, 10, 31, .6); padding: 10px 12px; font-size: 16px; resize: vertical; }
+#copyAns { margin-top: 8px; }
+#ansOut { width: 100%; min-height: 160px; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(7, 10, 31, .6); padding: 10px 12px; font-size: 14px; }
+
+/* Sui telefoni bassi (iPhone SE) anche l'avvio va a tutto schermo, così «Inizia» si vede senza scorrere */
+@media (max-width: 600px) and (min-height: 641px) { .app.fullS { position: relative !important; height: calc(100vh - 150px) !important; min-height: 440px !important; border-radius: 22px !important; border: 1px solid var(--line) !important; z-index: auto !important; } }
+/* Sul telefono l'app viene prima: intestazione compatta */
+@media (max-width: 600px) {
+  .page { padding-top: 12px; }
+  .top { grid-gap: 8px; gap: 8px; margin-bottom: 12px; }
+  .top h1 { font-size: 26px; }
+  .top .lead { display: none; }
+  .badge { font-size: 13px; }
+  .app { height: calc(100vh - 150px); min-height: 440px; }
+  .app.full, .app.fullS { position: fixed; top: 0; left: 0; right: 0; bottom: 0; height: auto; min-height: 0; border-radius: 0; border: 0; z-index: 10; }
+  .scr { padding: 14px 16px 16px; }
+  .scr > * + * { margin-top: 10px; }
+  .taskbar { font-size: 14px; padding-top: 8px; }
+  .h { font-size: 28px; }
+  .fact { padding: 6px 10px; }
+  .go { min-height: 56px; }
+  .fact b { font-size: 20px; }
+  .card { padding: 12px 14px; }
+  .card p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Prova della settimana</h1>
+    <p><span class="lead">Bozza 2, per i ragazzi di 11 anni in lezione: la prova si fa al buio, l’esercizio con la guida viene dopo e non conta. </span><span class="badge">Dati di prova · oggi finto: giovedì 17 dicembre</span></p>
+  </header>
+
+  <div class="stage">
+    <section class="app" id="app" aria-label="La bozza">
+      <div class="scr" id="sList">
+        <div>
+          <h2 class="h">Allievi</h2>
+          <p class="sub">Tocca un nome per la prova di oggi.</p>
+        </div>
+        <div class="list" id="list"></div>
+        <form class="add" id="addForm" autocomplete="off">
+          <input id="addName" maxlength="24" placeholder="Nome di un nuovo allievo" aria-label="Nome di un nuovo allievo">
+          <button type="submit" class="ghost press">Aggiungi</button>
+        </form>
+        <p class="note">La prova è sempre la stessa: 8 frasi di 3 note, nella tonalità di ogni allievo.</p>
+      </div>
+
+      <div class="scr" id="sStart" hidden>
+        <button type="button" class="back" id="backList" style="margin-bottom:-6px">‹ Allievi</button>
+        <h2 class="h" id="stName"></h2>
+        <div class="facts" id="stFacts"></div>
+        <div class="card">
+          <p id="stPlan"></p>
+          <p id="stMode"></p>
+        </div>
+        <div class="spacer"></div>
+        <div class="seg" id="srcSeg" role="group" aria-label="Chi canta">
+          <button type="button" data-s="mic" aria-pressed="true">Canta al microfono</button>
+          <button type="button" data-s="fake" aria-pressed="false">Voce finta</button>
+        </div>
+        <button type="button" class="go press" id="goBtn">Inizia la prova</button>
+      </div>
+
+      <div class="scr run" id="sRun" hidden>
+        <canvas id="cv" aria-hidden="true"></canvas>
+        <div class="hud">
+          <button type="button" class="icon press" id="pauseBtn" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+          <div class="hmid" aria-live="polite"><small id="hStep"></small><b id="hName"></b></div>
+          <span></span>
+        </div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <div class="pill" id="pill" aria-live="polite"></div>
+        <div class="strip" id="strip" hidden><i></i><i></i><i></i><span id="hear">non ti sento</span></div>
+        <button type="button" class="skip press" id="skipBtn" hidden>Salta alla fine · solo voce finta</button>
+        <div class="ov" id="pauseOv" hidden>
+          <div class="ovc">
+            <b>In pausa</b>
+            <button type="button" class="go press" id="resumeBtn">Continua</button>
+            <button type="button" class="ghost press" id="quitBtn">Esci senza salvare</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scr" id="sRes" hidden>
+        <div class="resTop">
+          <small id="rWho"></small>
+          <div class="big"><b id="rScore">0</b><span>/100</span></div>
+          <div class="chips" id="rChips"></div>
+          <p id="rPrese"></p>
+        </div>
+        <div class="card"><b>Settimana per settimana</b><div class="weeks" id="rWeeks"></div><p class="note" id="rTrend" style="margin-top:10px"></p></div>
+        <div class="card"><b>Su cosa lavorare</b><div id="rWork"></div></div>
+        <div class="card"><b>Dopo la prova: esercizio con la guida</b><p id="rPracT"></p>
+          <button type="button" class="ghost press" id="pracBtn" style="width:100%;margin-top:10px">Allenati con la guida</button></div>
+        <div class="card"><b>Le 8 frasi: la riga è la nota giusta, il punto è dove è arrivato</b><div class="phr" id="rPhr"></div></div>
+        <details class="card" id="rDet"><summary>Dettaglio per l’insegnante</summary><div id="rTable"></div></details>
+        <div class="row2">
+          <button type="button" class="ghost press" id="copyRes">Copia per il registro</button>
+          <button type="button" class="go press" id="doneBtn" style="min-height:48px;font-size:18px">Fine</button>
+        </div>
+        <textarea id="resOut" hidden readonly aria-label="Testo da copiare"></textarea>
+        <p class="note" id="rFake"></p>
+      </div>
+
+      <div class="scr" id="sPrac" hidden>
+        <h2 class="h">Esercizio fatto</h2>
+        <p class="sub" style="margin-top:4px">Con la guida, fuori punteggio.</p>
+        <div class="card" id="pRows"></div>
+        <p class="note">Con la guida i punteggi salgono: la voce si vede e si corregge. Il numero che conta resta quello della prova al buio.</p>
+        <div class="spacer"></div>
+        <div class="row2">
+          <button type="button" class="ghost press" id="pAgain">Ancora</button>
+          <button type="button" class="go press" id="pDone" style="min-height:48px;font-size:18px">Al risultato</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+
+    <aside class="tasks" aria-label="Cosa provare">
+      <h2>Cosa provare</h2>
+      <p class="note">Un compito alla volta: si spuntano da soli.</p>
+      <ol id="taskList"></ol>
+    </aside>
+  </div>
+
+  <section class="qs" id="qs">
+    <h2>Domande per te</h2>
+    <p>Rispondi dopo aver provato, poi tocca «Copia le risposte» e incollale nella chat.</p>
+    <div id="qList"></div>
+    <button type="button" class="go press" id="copyAns">Copia le risposte</button>
+    <textarea id="ansOut" hidden readonly aria-label="Risposte da copiare"></textarea>
+  </section>
+</div>
+
+<div class="taskbar" id="taskbar"><b id="tbN"></b><span id="tbT"></span></div>
+
+<script src="/shared/voce.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var now = function () { return performance.now() / 1000; };
+  var V = window.Voce;
+  document.addEventListener('touchstart', function () {}, { passive: true }); // :active su iPhone
+
+  // ---- La prova: sempre la stessa ----
+  // Semitoni dal "do" della prova, che sta 3 semitoni sotto la casa dell'allievo: così le frasi vanno
+  // da 6 semitoni sotto la casa a 6 sopra, un'ottava in tutto, attorno alla sua zona comoda.
+  var TEST = [
+    { name: 'Passi in su', v: [0, 2, 4] },
+    { name: 'Passi in giù', v: [4, 2, 0] },
+    { name: 'Salti in su', v: [0, 4, 7] },
+    { name: 'Salti in giù', v: [7, 4, 0] },
+    { name: 'La quarta', v: [0, 5, 4] },
+    { name: 'Fino al la', v: [4, 7, 9] },
+    { name: 'La terza sotto', v: [0, -3, 0] },
+    { name: 'La quinta', v: [0, 7, 4] }
+  ];
+  var ND = 1.2;          // secondi per ogni nota cantata dall'allievo
+  var ARRIVE = 0.35, LEAVE = 0.08, MIN_SAMPLES = 5; // la nota si misura a voce ferma (come in Sirena)
+  var LDUR = 0.72, LGAP = 0.12;                   // note di esempio
+  var IT = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+  var SOL = ['do', 'do♯', 're', 're♯', 'mi', 'fa', 'fa♯', 'sol', 'sol♯', 'la', 'la♯', 'si'];
+  function noteName(m) { m = Math.round(m); return IT[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+  function solf(v) { return SOL[((v % 12) + 12) % 12]; }
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function randn() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function signed(c) { return (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c); }
+
+  // Ogni nota vale da 0 a 100: 100 entro 15 cents, 0 a un semitono o più. Una nota non sentita vale 0.
+  function noteScore(c) { if (c == null) return 0; var a = Math.abs(c); return a <= 15 ? 100 : a >= 100 ? 0 : Math.round(100 * (100 - a) / 85); }
+
+  // ---- Dati di prova ----
+  var TODAY = new Date(2026, 11, 17);
+  function daysAgo(n) { var d = new Date(TODAY.getTime()); d.setDate(d.getDate() - n); return d; }
+  function dShort(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
+  function dLong(d) { return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }
+  function past(scores) { return scores.map(function (s, i) { return { at: daysAgo(7 * (scores.length - i)), score: s, mode: 'buio' }; }); }
+  // skill: quanto è intonata la voce finta di quell'allievo (0..1)
+  var students = [
+    { id: 'giulia', name: 'Giulia', age: 11, casa: 67, fakeCasa: 67.2, skill: 0.76, runs: past([52, 58, 55, 63, 66]) },
+    { id: 'marco', name: 'Marco', age: 12, casa: 61, fakeCasa: 61.3, skill: 0.62, runs: past([41, 47, 45, 50]) },
+    { id: 'sofia', name: 'Sofia', age: 11, casa: null, fakeCasa: 66.4, skill: 0.55, runs: [] }
+  ];
+  var version = 'buio', source = 'mic', current = null;
+
+  // ---- Compiti ----
+  var TASKS = [
+    { id: 'start', t: 'Tocca Giulia e avvia la prova.' },
+    { id: 'end', t: 'Lasciala andare fino al risultato. Per fare prima c’è «Salta alla fine».' },
+    { id: 'detail', t: 'Nel risultato apri «Dettaglio per l’insegnante».' },
+    { id: 'guida', t: 'Tocca «Allenati con la guida»: l’esercizio sulle frasi più difficili, fuori punteggio.' },
+    { id: 'casa', t: 'Prova Sofia: è la prima volta, si parte dalla sua nota di casa.' },
+    { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
+  ];
+  var doneT = {};
+  function task(id) { if (doneT[id]) return; doneT[id] = true; renderTasks(); }
+  function renderTasks() {
+    var cur = -1;
+    TASKS.forEach(function (t, i) { if (cur < 0 && !doneT[t.id]) cur = i; });
+    $('taskList').innerHTML = TASKS.map(function (t, i) { return '<li class="' + (doneT[t.id] ? 'ok' : i === cur ? 'cur' : '') + '">' + esc(t.t) + '</li>'; }).join('');
+    $('tbN').textContent = cur < 0 ? '✓' : (cur + 1) + ' di ' + TASKS.length;
+    $('tbT').textContent = cur < 0 ? 'Fatto tutto: grazie! Incolla le risposte nella chat.' : TASKS[cur].t;
+  }
+
+  // ---- Schermate ----
+  function show(id) {
+    ['sList', 'sStart', 'sRun', 'sRes', 'sPrac'].forEach(function (s) { $(s).hidden = s !== id; });
+    $('app').classList.toggle('full', id === 'sRun'); // sul telefono la prova va a tutto schermo
+    $('app').classList.toggle('fullS', id === 'sStart');
+    if (id === 'sRun') resize();
+  }
+  var toastT = 0;
+  function toast(text) { var t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 4200); }
+
+  // Confronto con la media delle ultime 3 prove (o meno, se non ci sono): fra una prova e l'altra il punteggio
+  // oscilla di qualche punto per caso, quindi l'ultima prova da sola non basta.
+  function refAvg(runs) {
+    var r = runs.slice(-3);
+    if (!r.length) return null;
+    return { avg: Math.round(mean(r.map(function (x) { return x.score; }))), n: r.length, last: r[r.length - 1] };
+  }
+  function vsText(ref) { return ref.n === 1 ? 'rispetto al ' + dLong(ref.last.at) : 'rispetto alla media delle ultime ' + ref.n + ' (' + ref.avg + ')'; }
+  function sameMode(st, mode) { return st.runs.filter(function (r) { return r.mode === mode; }); }
+  function spark(runs) {
+    if (runs.length < 2) return '';
+    var w = 74, h = 32, pts = runs.slice(-6).map(function (r, i, a) { return [4 + i * (w - 8) / (a.length - 1), h - 4 - (r.score / 100) * (h - 8)]; });
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline fill="none" stroke="#7ef0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'
+      + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/><circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3" fill="#ffd27a"/></svg>';
+  }
+  function renderList() {
+    $('list').innerHTML = students.map(function (st) {
+      var runs = sameMode(st, version), last = runs[runs.length - 1], ref = refAvg(runs.slice(0, -1));
+      var right = '<span class="last"><span class="new">prima prova</span></span>';
+      if (last) {
+        var d = ref ? last.score - ref.avg : null;
+        right = '<span class="last"><b>' + last.score + '</b>' + (d == null ? '' : '<small class="' + (d < 0 ? 'dn' : '') + '">' + signed(d) + '</small>') + '</span>';
+      }
+      var lastAny = st.runs[st.runs.length - 1];
+      return '<button type="button" class="stu press" data-id="' + esc(st.id) + '"><span class="av">' + esc(st.name.charAt(0).toUpperCase()) + '</span>'
+        + '<span class="who"><b>' + esc(st.name) + '</b><small>' + (st.age ? st.age + ' anni · ' : '') + (lastAny ? 'ultima prova ' + dLong(lastAny.at) : 'mai fatta') + '</small></span>'
+        + (spark(runs) || '<span></span>') + right + '</button>';
+    }).join('');
+  }
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('.stu');
+    if (!b) return;
+    current = students.filter(function (s) { return s.id === b.dataset.id; })[0];
+    renderStart();
+    show('sStart');
+  });
+  $('addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('addName').value.trim();
+    if (!name) { $('addName').focus(); return; }
+    students.push({ id: 'n' + Date.now(), name: name, age: null, casa: null, fakeCasa: 63 + Math.random() * 5, skill: 0.5 + Math.random() * 0.3, runs: [] });
+    $('addName').value = '';
+    renderList();
+    toast(name + ' è nell’elenco. La prima prova parte dalla sua nota di casa.');
+  });
+
+  function renderStart() {
+    var st = current, runs = sameMode(st, version), last = runs[runs.length - 1];
+    var best = runs.length ? Math.max.apply(null, runs.map(function (r) { return r.score; })) : null;
+    $('stName').textContent = st.name;
+    $('stFacts').innerHTML = '<div class="fact"><small>Ultima</small><b>' + (last ? last.score : '–') + '</b></div>'
+      + '<div class="fact"><small>Record</small><b>' + (best == null ? '–' : best) + '</b></div>'
+      + '<div class="fact"><small>Casa' + (st.casa ? ' · <button type="button" id="remeasure">rimisura</button>' : '') + '</small><b>' + (st.casa ? noteName(st.casa) : '–') + '</b></div>';
+    $('stPlan').textContent = (st.casa ? 'Prova 1: ' : 'Prima la nota di casa, poi la prova 1: ') + '8 frasi di 3 note, sempre le stesse, nella sua tonalità. Circa un minuto e mezzo.';
+    $('stMode').textContent = 'Al buio: vede dove è arrivato solo dopo ogni frase. L’esercizio con la guida viene dopo.';
+    var rm = $('remeasure');
+    if (rm) rm.addEventListener('click', function () { st.casa = null; renderStart(); toast('Alla prossima prova si rimisura la casa.'); });
+  }
+  $('backList').addEventListener('click', function () { renderList(); show('sList'); });
+
+  function bindSeg(id, attr, get, set) {
+    var el = $(id);
+    function sync() { el.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[attr] === get())); }); }
+    el.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; set(b.dataset[attr]); sync(); });
+    sync();
+    return sync;
+  }
+  var syncSrc = bindSeg('srcSeg', 's', function () { return source; }, function (s) { source = s; });
+
+  // ---- Audio ----
+  V.gain = 2.2;
+  var master = null;
+  function newMaster() {
+    if (master) { var old = master; try { old.gain.setTargetAtTime(0, V.ctx.currentTime, 0.03); } catch (e) {} setTimeout(function () { try { old.disconnect(); } catch (e) {} }, 300); }
+    master = V.ctx.createGain();
+    master.gain.value = 1;
+    master.connect(V.out);
+  }
+  V.onContext = function () { master = null; newMaster(); };
+  V.onRelease = function () { master = null; if (run && !run.paused) pause(); };
+  function bloop(t) {
+    var o = V.ctx.createOscillator(), g = V.ctx.createGain();
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.12);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + 0.2);
+  }
+  var readMic = V.pitchReader({ gate: -50, fmin: 70 });
+
+  // ---- Voce finta: un allievo simulato, un po' stonato come capita davvero ----
+  // Nei salti in su resta sotto, nei salti in giù resta sopra, la prima nota di ogni frase va a memoria.
+  // Con la guida si accorge dell'errore e corregge dopo un terzo di secondo: per questo con la guida i punteggi salgono.
+  function fakePlan(st, ph) {
+    var E = 260 * (1 - st.skill);
+    return { lat: 0.12 + Math.random() * 0.12, notes: ph.v.map(function (v, k) {
+      var b, prev = k ? ph.v[k - 1] : null, iv = prev == null ? 0 : v - prev;
+      if (prev == null) b = (Math.random() * 2 - 1) * 0.9 * E;
+      else if (iv >= 3) b = -(0.8 + 0.4 * Math.random()) * E * Math.min(1.3, iv / 4);
+      else if (iv <= -3) b = (0.5 + 0.4 * Math.random()) * E * Math.min(1.3, -iv / 4);
+      else b = (Math.random() * 2 - 1) * 0.6 * E;
+      return { target: ph.midi[k], bias: b + randn() * 0.3 * E };
+    }) };
+  }
+  function fakeAt(plan, u, guida) {
+    if (u < plan.lat || u > 3 * ND - 0.1) return NaN;
+    var k = Math.min(2, Math.floor(u / ND)), f = u - k * ND;
+    function at(j, ff) { var n = plan.notes[j], b = n.bias; if (guida && ff > 0.35) b *= Math.max(0.5, 1 - (ff - 0.35) * 2.2); return n.target + b / 100; }
+    var m = at(k, f);
+    if (k > 0 && f < 0.16) { var pm = at(k - 1, ND); m = pm + (m - pm) * (f / 0.16); }
+    return m + 0.16 * Math.sin(2 * Math.PI * 5.5 * u) + 0.03 * randn();
+  }
+
+  // ---- La partita ----
+  var run = null;
+  // practice: indici delle frasi della prova da rifare con la guida (esercizio fuori punteggio)
+  function startRun(practice) {
+    var st = current;
+    if (!practice) task('start');
+    run = { st: st, mode: practice ? 'guida' : 'buio', practice: practice || null, fake: source === 'fake', p: -1, phase: '', until: 0, paused: 0, samples: [], results: [],
+      casa: st.casa, tonic: st.casa ? Math.round(st.casa) - 3 : null, cs: null };
+    $('skipBtn').hidden = !run.fake;
+    $('dots').innerHTML = (practice || TEST).map(function () { return '<i></i>'; }).join('');
+    $('hStep').textContent = ''; $('hName').textContent = st.name;
+    setPill('Un attimo…', false);
+    $('strip').hidden = true;
+    show('sRun');
+  }
+  function begin() { if (!run) return; if (!run.casa) beginCasa(); else beginPhrase(); }
+  function buildPhrases() {
+    run.phrases = (run.practice ? run.practice.map(function (i) { return TEST[i]; }) : TEST).map(function (t) { return { name: t.name, v: t.v, midi: t.v.map(function (v) { return run.tonic + v; }) }; });
+  }
+  function setPill(text, sing) {
+    var p = $('pill');
+    if (p.textContent !== text) { p.textContent = text; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }
+    p.classList.toggle('sing', !!sing);
+  }
+  function setHud() {
+    var casaStep = run.phase === 'casa' || run.phase === 'casaDone';
+    $('hStep').textContent = casaStep ? 'Prima di cominciare' : (run.practice ? 'Esercizio con la guida · frase ' : 'Prova 1 · frase ') + (run.p + 1) + ' di ' + run.phrases.length;
+    $('hName').textContent = casaStep ? 'La nota di casa' : run.phrases[run.p].name;
+    $('dots').querySelectorAll('i').forEach(function (d, i) { d.className = i < run.p ? 'done' : i === run.p ? 'here' : ''; });
+  }
+
+  // Casa: la prima nota tenuta 0,6 s senza scostarsi più di un semitono e mezzo (come in Canta con Lu e Sirena).
+  function beginCasa() {
+    run.phase = 'casa';
+    run.cs = { first: [], firstT: 0, all: [], sung: 0, lastV: -9, t0: now(), hold: 0 };
+    setHud();
+    setPill('Canta una nota comoda e tienila', true);
+    $('strip').hidden = true;
+    if (run.fake) V.singSyl(run.st.fakeCasa || 65, V.ctx.currentTime + 0.9, 1.6, 'la', 0.55, master, true);
+  }
+  function stepCasa(t, dt, m) {
+    var c = run.cs, voiced = !isNaN(m);
+    if (voiced) {
+      if (!c.first.length || Math.abs(m - median(c.first)) > 1.5) { c.first = []; c.firstT = t; }
+      c.first.push(m);
+      if (c.all.length < 600) c.all.push(m);
+      c.sung += dt;
+      c.lastV = t;
+    } else if (t - c.lastV > 0.3) c.first = [];
+    c.hold = c.first.length ? Math.min(1, (t - c.firstT) / 0.6) : 0;
+    c.m = m;
+    var casa = null;
+    if (c.first.length && t - c.firstT >= 0.6) casa = median(c.first);
+    else if (c.sung > 4) casa = median(c.all);
+    if (casa != null) {
+      run.casa = clamp(casa, 52, 79);
+      run.st.casa = Math.round(run.casa);
+      run.tonic = run.st.casa - 3;
+      run.phase = 'casaDone';
+      run.until = t + 1.8;
+      setPill('Casa: ' + noteName(run.st.casa), false);
+      task('casa');
+    } else if (t - c.t0 > 10 && !c.sung) setPill('Non ti sento: canta più forte', true);
+  }
+
+  function beginPhrase() {
+    run.p++;
+    if (!run.phrases) buildPhrases();
+    if (run.p >= run.phrases.length) { finish(); return; }
+    var ph = run.phrases[run.p], at = V.ctx.currentTime + 0.3;
+    run.phase = 'listen';
+    run.listenT = now() + 0.3;
+    ph.midi.forEach(function (m, i) { V.singSyl(m, at + i * (LDUR + LGAP), LDUR, 'la', 0.9, master, true); });
+    run.until = run.listenT + 3 * (LDUR + LGAP) + 0.2;
+    $('strip').hidden = true;
+    setHud();
+    setPill('Ascolta', false);
+  }
+  function beginReady() {
+    run.phase = 'ready';
+    bloop(V.ctx.currentTime + 0.05);
+    run.until = now() + 0.6;
+    setPill('Tocca a te', true);
+  }
+  function beginSing() {
+    var ph = run.phrases[run.p];
+    run.phase = 'sing';
+    run.singT = now();
+    run.samples = [];
+    run.until = run.singT + 3 * ND;
+    if (run.fake) {
+      run.plan = fakePlan(run.st, ph);
+      var at = V.ctx.currentTime;
+      run.plan.notes.forEach(function (n, k) {
+        var b = run.mode === 'guida' ? n.bias * 0.6 : n.bias;
+        V.singSyl(n.target + b / 100, at + run.plan.lat + k * ND, ND - (k === 2 ? 0.25 : 0.06), 'la', 0.55, master, true);
+      });
+    }
+    $('strip').hidden = false;
+  }
+  function stats(ph, samples) {
+    return ph.midi.map(function (t, k) {
+      var d = [];
+      samples.forEach(function (q) {
+        if (isNaN(q.m)) return;
+        var kk = Math.floor(q.u / ND), f = q.u - kk * ND;
+        if (kk !== k || f < ARRIVE || f > ND - LEAVE) return;
+        var m = q.m + 12 * Math.round((t - q.m) / 12); // un'ottava sopra o sotto vale (voci che cambiano)
+        d.push((m - t) * 100);
+      });
+      return d.length >= MIN_SAMPLES ? Math.round(median(d)) : null;
+    });
+  }
+  function endSing() {
+    var ph = run.phrases[run.p], per = stats(ph, run.samples);
+    var sc = Math.round(mean(per.map(noteScore)));
+    run.results.push({ per: per, score: sc, samples: run.samples });
+    run.phase = 'reveal';
+    run.until = now() + 2.1;
+    $('strip').hidden = true;
+    setPill(sc + ' punti', false);
+  }
+  // Solo con la voce finta: le frasi che mancano si "cantano" in un attimo.
+  function skipToEnd() {
+    if (!run || !run.fake) return;
+    if (run.phase === 'casa' || run.phase === 'casaDone') {
+      run.st.casa = Math.round(run.st.fakeCasa || 65); run.casa = run.st.casa; run.tonic = run.st.casa - 3; task('casa');
+    }
+    if (!run.phrases) buildPhrases();
+    newMaster();
+    if (run.phase === 'reveal') run.p++;
+    else if (run.p < 0) run.p = 0;
+    for (; run.p < run.phrases.length; run.p++) {
+      var ph = run.phrases[run.p], plan = fakePlan(run.st, ph), s = [];
+      for (var u = 0; u < 3 * ND; u += 1 / 60) s.push({ u: u, m: fakeAt(plan, u, run.mode === 'guida') });
+      var per = stats(ph, s);
+      run.results.push({ per: per, score: Math.round(mean(per.map(noteScore))), samples: s });
+    }
+    finish();
+  }
+
+  function pause() {
+    if (!run || run.paused) return;
+    run.paused = now();
+    if (V.ctx) newMaster();
+    $('pauseOv').hidden = false;
+  }
+  function resume() {
+    if (!run || !run.paused) return;
+    startAudio().then(function (ok) {
+      if (!ok) return;
+      run.paused = 0;
+      $('pauseOv').hidden = true;
+      if (run.phase === 'casa') beginCasa();
+      else if (run.phase === 'casaDone') { run.until = now() + 0.5; }
+      else { if (run.phase !== 'reveal') run.p--; beginPhrase(); } // si riparte dall'ascolto della frase
+    });
+  }
+  function quit() {
+    var practice = run && run.practice;
+    run = null; $('pauseOv').hidden = true; if (V.ctx) newMaster();
+    if (practice) { show('sRes'); return; }
+    renderStart(); show('sStart'); toast('Prova interrotta: non è stata salvata.');
+  }
+
+  // ---- Fine prova ----
+  function finish() {
+    var r = run, st = r.st;
+    run = null;
+    if (r.practice) { finishPractice(r); return; }
+    var per = [], items = [];
+    r.results.forEach(function (res, p) {
+      var ph = r.phrases[p];
+      res.per.forEach(function (c, k) { per.push(c); items.push({ p: p, k: k, c: c, midi: ph.midi[k], iv: k ? ph.v[k] - ph.v[k - 1] : null }); });
+    });
+    var score = Math.round(mean(per.map(noteScore)));
+    var prese = per.filter(function (c) { return c != null && Math.abs(c) <= 50; }).length;
+    var prev = sameMode(st, r.mode), ref = refAvg(prev);
+    var best = prev.length ? Math.max.apply(null, prev.map(function (x) { return x.score; })) : null;
+    st.runs.push({ at: TODAY, test: 1, score: score, mode: r.mode, items: items, fake: r.fake, now: true });
+    task('end');
+
+    $('rWho').textContent = st.name + ' · ' + dLong(TODAY) + ' · prova 1, al buio';
+    countUp($('rScore'), score);
+    var chips = '';
+    if (ref) {
+      var d = score - ref.avg;
+      chips += '<span class="chip ' + (d >= 0 ? 'up' : 'dn') + '">' + signed(d) + ' ' + vsText(ref) + '</span>';
+      if (score > best) chips += '<span class="chip rec">Nuovo record</span>';
+    } else chips += '<span class="chip">Prima prova: da qui si misura la crescita</span>';
+    $('rChips').innerHTML = chips;
+    $('rPrese').textContent = prese + ' note prese su ' + per.length + ' (entro un quarto di tono)';
+
+    var wk = sameMode(st, r.mode).slice(-7);
+    $('rWeeks').innerHTML = wk.map(function (x) {
+      return '<div class="wk' + (x.now ? ' now' : '') + '"><b>' + x.score + '</b><i style="height:' + Math.max(4, x.score * 0.8) + 'px"></i><small>' + (x.now ? 'oggi' : dShort(x.at)) + '</small></div>';
+    }).join('');
+
+    var all = sameMode(st, r.mode).map(function (x) { return x.score; }), tr;
+    if (all.length >= 4) {
+      var a = mean(all.slice(-3)), b = all.slice(-6, -3), mb = mean(b);
+      tr = 'Media delle ultime 3 prove: ' + Math.round(a) + '; delle ' + b.length + ' prima: ' + Math.round(mb) + '. '
+        + (a - mb >= 5 ? 'In salita.' : a - mb <= -5 ? 'In discesa.' : 'Stabile.');
+    } else tr = 'L’andamento si vede dopo 3-4 prove: una prova sola può variare di qualche punto per caso.';
+    $('rTrend').textContent = tr;
+    $('rWork').innerHTML = work(items, r).map(function (s) { return '<p>' + s + '</p>'; }).join('');
+    $('rPhr').innerHTML = r.results.map(function (res, p) { return phraseCard(r.phrases[p], res); }).join('');
+    $('rTable').innerHTML = table(items, r);
+    $('rDet').open = false;
+    $('rFake').textContent = r.fake ? 'Ha cantato la voce finta: i numeri sono simulati.' : 'Misura fatta con il microfono.';
+    $('resOut').hidden = true;
+    // Esercizio con la guida: le frasi sotto i 90 punti, al massimo due, dalla più difficile; se sono tutte sopra, la più bassa.
+    var order = r.results.map(function (res, p) { return { p: p, s: res.score }; }).sort(function (a, b) { return a.s - b.s; });
+    var prac = order.filter(function (x) { return x.s < 90; }).slice(0, 2).map(function (x) { return x.p; });
+    if (!prac.length) prac = [order[0].p];
+    $('rPracT').innerHTML = (prac.length === 1 ? 'La frase più difficile di oggi, ' : 'Le due frasi più difficili di oggi, ')
+      + prac.map(function (p) { return '«' + esc(TEST[p].name) + '»'; }).join(' e ') + ', con la voce visibile mentre canta. Non conta nel punteggio.';
+    lastResult = { st: st, r: r, score: score, prese: prese, n: per.length, ref: ref, items: items, prac: prac };
+    if (V.ctx) newMaster();
+    show('sRes');
+    $('sRes').scrollTop = 0;
+  }
+  var lastResult = null;
+  function finishPractice(r) {
+    task('guida');
+    $('pRows').innerHTML = r.results.map(function (res, j) {
+      var i = r.practice[j], before = lastResult && lastResult.r.results[i] ? lastResult.r.results[i].score : null;
+      return '<div class="prow"><span>' + esc(TEST[i].name) + (before == null ? '' : ' · nella prova ' + before) + '</span><b>' + res.score + '</b></div>';
+    }).join('');
+    if (V.ctx) newMaster();
+    show('sPrac');
+  }
+  function startPractice() {
+    if (!lastResult) return;
+    current = lastResult.st;
+    startRun(lastResult.prac);
+    startAudio().then(function (ok) { if (ok) begin(); });
+  }
+  function countUp(el, to) {
+    var t0 = now(), d = 0.6;
+    (function tick() { var f = Math.min(1, (now() - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))); if (f < 1) requestAnimationFrame(tick); })();
+  }
+  // Su cosa lavorare: il gruppo di note con lo scarto medio più grande, detto a parole, e la frase più difficile.
+  function work(items, r) {
+    var groups = [
+      { name: 'Nei salti in su', f: function (x) { return x.iv != null && x.iv >= 3; } },
+      { name: 'Nei salti in giù', f: function (x) { return x.iv != null && x.iv <= -3; } },
+      { name: 'Nei passi vicini', f: function (x) { return x.iv != null && Math.abs(x.iv) <= 2; } },
+      { name: 'Sulla prima nota di ogni frase, cantata a memoria', f: function (x) { return x.iv == null; } }
+    ].map(function (g) {
+      var cs = items.filter(g.f).map(function (x) { return x.c; }).filter(function (c) { return c != null; });
+      return { name: g.name, abs: Math.round(mean(cs.map(Math.abs))), sgn: Math.round(mean(cs)), n: cs.length };
+    }).filter(function (g) { return g.n; }).sort(function (a, b) { return b.abs - a.abs; });
+    var out = [], g = groups[0];
+    var unheard = items.filter(function (x) { return x.c == null; }).length;
+    if (!g) return ['Non ho sentito la voce: controlla il microfono e la distanza dal telefono.'];
+    if (g.abs < 20) out.push('Tutto dentro: in media ' + g.abs + ' cents al massimo. Si può alzare la difficoltà.');
+    else if (g.sgn <= -15) out.push(g.name + ' tende a restare <b>sotto</b>: in media ' + Math.abs(g.sgn) + ' cents.');
+    else if (g.sgn >= 15) out.push(g.name + ' tende ad andare <b>sopra</b>: in media ' + g.sgn + ' cents.');
+    else out.push(g.name + ' è incerto, a volte sopra e a volte sotto: in media ' + g.abs + ' cents lontano.');
+    var worst = r.results.map(function (res, p) { return { p: p, s: res.score }; }).sort(function (a, b) { return a.s - b.s; })[0];
+    if (worst && worst.s < 80) out.push('La frase più difficile: «' + esc(r.phrases[worst.p].name) + '», ' + worst.s + ' punti.');
+    if (unheard) out.push(unheard + (unheard === 1 ? ' nota non sentita: vale 0.' : ' note non sentite: valgono 0.'));
+    return out;
+  }
+  function tone(c) { return c == null ? '#a3acdc' : Math.abs(c) <= 25 ? '#7ef0ff' : Math.abs(c) <= 50 ? '#ffd27a' : '#ff8ad8'; }
+  function phraseCard(ph, res) {
+    var w = 150, h = 46, slot = w / 3, svg = '';
+    res.per.forEach(function (c, k) {
+      var x0 = k * slot + 8, x1 = (k + 1) * slot - 8, cx = (x0 + x1) / 2, y = h / 2;
+      svg += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="#5b78d6" stroke-width="3" stroke-linecap="round"/>';
+      if (c == null) svg += '<text x="' + cx + '" y="' + (y + 5) + '" text-anchor="middle" font-size="14" fill="#a3acdc">?</text>';
+      else svg += '<circle cx="' + cx + '" cy="' + (y - clamp(c, -100, 100) * 0.19).toFixed(1) + '" r="5.5" fill="' + tone(c) + '"/>';
+    });
+    return '<div class="ph"><div><span>' + esc(ph.name) + '</span><b>' + res.score + '</b></div><svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + svg + '</svg></div>';
+  }
+  function ivName(iv) {
+    if (iv == null) return 'prima nota';
+    var N = ['stessa nota', 'semitono', 'seconda', 'terza minore', 'terza maggiore', 'quarta', 'tritono', 'quinta', 'sesta minore', 'sesta maggiore'];
+    return iv === 0 ? N[0] : N[Math.min(9, Math.abs(iv))] + (iv > 0 ? ' su' : ' giù');
+  }
+  function table(items, r) {
+    return '<div class="tbl"><table><thead><tr><th>Frase</th><th>Nota</th><th>Intervallo</th><th style="text-align:right">Cents</th></tr></thead><tbody>'
+      + items.map(function (x) {
+        return '<tr><td>' + (x.k ? '' : esc(r.phrases[x.p].name)) + '</td><td>' + noteName(x.midi) + '</td><td>' + ivName(x.iv) + '</td><td class="n">'
+          + (x.c == null ? '–' : signed(x.c)) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px">Scarto in cents: −100 è un semitono sotto, +100 un semitono sopra. Casa: '
+      + noteName(r.st.casa) + '. Un’ottava sopra o sotto conta come la nota giusta. Fra una prova e l’altra il punteggio può variare di circa 5 punti per caso (stima con la voce finta): conta l’andamento su 3-4 settimane.</p>';
+  }
+  function resultText() {
+    var x = lastResult, r = x.r;
+    var lines = [x.st.name + ' · prova 1 · ' + TODAY.toLocaleDateString('it-IT') + ' · ' + (r.mode === 'buio' ? 'al buio' : 'con la guida'),
+      'Punteggio ' + x.score + '/100' + (x.ref ? ' (' + signed(x.score - x.ref.avg) + ' ' + vsText(x.ref) + ')' : '') + ' · note prese ' + x.prese + '/' + x.n,
+      'Su cosa lavorare: ' + work(x.items, r).join(' ').replace(/<[^>]+>/g, ''),
+      'Frasi: ' + r.results.map(function (res, p) { return r.phrases[p].name + ' ' + res.score; }).join(' · ')];
+    if (r.fake) lines.push('(voce finta: numeri simulati)');
+    return lines.join('\n');
+  }
+  function copyText(text, btn, out, label) {
+    function fallback() { out.hidden = false; out.value = text; out.focus(); out.select(); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = label; }, 2000); }, fallback);
+    } catch (e) { fallback(); }
+  }
+  $('copyRes').addEventListener('click', function () { if (lastResult) copyText(resultText(), $('copyRes'), $('resOut'), 'Copia per il registro'); });
+  $('doneBtn').addEventListener('click', function () { renderList(); show('sList'); });
+  $('pracBtn').addEventListener('click', startPractice);
+  $('pAgain').addEventListener('click', startPractice);
+  $('pDone').addEventListener('click', function () { show('sRes'); });
+  $('rDet').addEventListener('toggle', function () { if ($('rDet').open) task('detail'); });
+
+  // ---- Avvio dell'audio: microfono se si può, altrimenti la voce finta ----
+  function startAudio() {
+    if (!run) return Promise.resolve(false);
+    if (run.fake) {
+      V.ensureCtx();
+      if (V.ctx.state !== 'running') V.ctx.resume().catch(function () {});
+      if (!master) newMaster();
+      return V.resumeAudio().then(function () { return true; });
+    }
+    return V.startMic().then(function () { if (!master) newMaster(); return true; }, function (err) {
+      // Qui (pagina di claude.ai) il microfono non è permesso: si passa alla voce finta e lo si dice.
+      run.fake = true;
+      source = 'fake';
+      syncSrc();
+      $('skipBtn').hidden = false;
+      var inFrame = window.self !== window.top;
+      toast(err && err.name === 'NotAllowedError'
+        ? (inFrame ? 'Qui il microfono non è permesso: canta la voce finta. Con il microfono si prova dall’indirizzo di prova.'
+          : 'Il microfono è bloccato: riattivalo dalle impostazioni del browser (aA su Safari). Intanto canta la voce finta.')
+        : V.micErrorText(err) + ' Intanto canta la voce finta.');
+      V.ensureCtx();
+      if (!master) newMaster();
+      return V.resumeAudio().then(function () { return true; });
+    });
+  }
+  $('goBtn').addEventListener('click', function () {
+    if (!current) return;
+    startRun();
+    startAudio().then(function (ok) { if (ok) begin(); });
+  });
+  $('pauseBtn').addEventListener('click', pause);
+  $('resumeBtn').addEventListener('click', resume);
+  $('quitBtn').addEventListener('click', quit);
+  $('skipBtn').addEventListener('click', skipToEnd);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+
+  // ---- Ciclo ----
+  function read(t) {
+    if (!run) return NaN;
+    if (run.fake) {
+      if (run.phase === 'sing') return fakeAt(run.plan, t - run.singT, run.mode === 'guida');
+      if (run.phase === 'casa') { var u = t - run.cs.t0; return u > 0.9 ? (run.st.fakeCasa || 65) + 0.15 * Math.sin(2 * Math.PI * 5.5 * u) : NaN; }
+      return NaN;
+    }
+    if (!V.micReady) return NaN;
+    var r = readMic();
+    return run.phase === 'sing' || run.phase === 'casa' ? r.m : NaN; // durante gli esempi il microfono non conta
+  }
+  var last = now();
+  function loop() {
+    var t = now(), dt = Math.min(0.1, t - last);
+    last = t;
+    if (run && !run.paused && V.ctx && master) {
+      var m = read(t);
+      run.m = m;
+      switch (run.phase) {
+        case 'casa': stepCasa(t, dt, m); break;
+        case 'casaDone': if (t >= run.until) { buildPhrases(); beginPhrase(); } break;
+        case 'listen': if (t >= run.until) beginReady(); break;
+        case 'ready': if (t >= run.until) beginSing(); break;
+        case 'sing':
+          run.samples.push({ u: t - run.singT, m: m });
+          var k = Math.min(2, Math.floor((t - run.singT) / ND));
+          $('strip').querySelectorAll('i').forEach(function (b, i) { b.className = i < k ? 'past' : i === k ? 'on' : ''; });
+          var h = $('hear'), heard = !isNaN(m);
+          h.textContent = 'nota ' + (k + 1) + ' di 3 · ' + (heard ? 'ti sento' : 'non ti sento');
+          h.className = heard ? 'hear' : '';
+          if (t >= run.until) endSing();
+          break;
+        case 'reveal': if (t >= run.until) beginPhrase(); break;
+      }
+    }
+    if (!$('sRun').hidden) draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Disegno ----
+  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0;
+  function resize() {
+    var d = window.devicePixelRatio || 1;
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    g.setTransform(d, 0, 0, d, 0, 0);
+  }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(resize); ro.observe(cv); } else window.addEventListener('resize', resize);
+  function bar(x0, x1, y, color, alpha) {
+    g.globalAlpha = alpha;
+    g.strokeStyle = color; g.lineWidth = 14; g.lineCap = 'round';
+    g.shadowColor = color; g.shadowBlur = 16;
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    g.shadowBlur = 0; g.globalAlpha = 1;
+  }
+  function label(text, x, y, color, size) {
+    g.font = '500 ' + (size || 15) + 'px Outfit, system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+    g.fillText(text, x, y);
+  }
+  function draw(t) {
+    g.clearRect(0, 0, W, H);
+    if (!run) return;
+    var top = 150, bottom = H - 120, left = 34, right = W - 26, slot = (right - left) / 3;
+    if (run.phase === 'casa' || run.phase === 'casaDone') { drawCasa(t, (top + bottom) / 2); return; }
+    if (!run.phrases || run.p < 0 || run.p >= run.phrases.length) return;
+    var lo = run.tonic - 5, hi = run.tonic + 11;
+    function y(m) { return top + (hi - m) / (hi - lo) * (bottom - top); }
+    var ph = run.phrases[run.p], guida = run.mode === 'guida';
+    // righe di riferimento leggere, solo con la guida
+    if (guida) {
+      [-3, 0, 2, 4, 5, 7, 9].forEach(function (v) {
+        g.strokeStyle = 'rgba(163,172,220,.12)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(left, y(run.tonic + v)); g.lineTo(right, y(run.tonic + v)); g.stroke();
+        g.font = '400 13px Outfit, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(163,172,220,.6)';
+        g.fillText(solf(v), 4, y(run.tonic + v));
+      });
+    }
+    var phase = run.phase, u = t - run.singT;
+    ph.midi.forEach(function (m, k) {
+      var x0 = left + k * slot + 10, x1 = left + (k + 1) * slot - 10, a = 0;
+      if (phase === 'listen') { var s = run.listenT + k * (LDUR + LGAP); a = t >= s ? (t < s + LDUR ? 1 : 0.45) : 0; }
+      else if (phase === 'ready') a = guida ? 0.6 : 0.25;
+      else if (phase === 'sing') a = guida ? (k === Math.floor(u / ND) ? 1 : 0.55) : 0;
+      else if (phase === 'reveal') a = 0.9;
+      if (a) bar(x0, x1, y(m), '#7ef0ff', a);
+    });
+    if (phase === 'sing') {
+      var xu = left + clamp(u / (3 * ND), 0, 1) * (right - left);
+      g.strokeStyle = 'rgba(238,241,255,.35)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(xu, top - 20); g.lineTo(xu, bottom + 20); g.stroke();
+      if (guida) {
+        g.strokeStyle = '#ffd27a'; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
+        g.shadowColor = '#ffd27a'; g.shadowBlur = 12;
+        g.beginPath();
+        var pen = false;
+        run.samples.forEach(function (q) {
+          if (isNaN(q.m)) { pen = false; return; }
+          var k = Math.min(2, Math.floor(q.u / ND)), tm = ph.midi[k], mm = q.m + 12 * Math.round((tm - q.m) / 12);
+          var x = left + (q.u / (3 * ND)) * (right - left), yy = y(mm);
+          if (pen) g.lineTo(x, yy); else g.moveTo(x, yy);
+          pen = true;
+        });
+        g.stroke(); g.shadowBlur = 0;
+        if (!isNaN(run.m)) { var k2 = Math.min(2, Math.floor(u / ND)), tm2 = ph.midi[k2]; g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(xu, y(run.m + 12 * Math.round((tm2 - run.m) / 12)), 7, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    if (phase === 'reveal') {
+      var res = run.results[run.results.length - 1], since = t - (run.until - 2.1);
+      res.per.forEach(function (c, k) {
+        var cx = left + (k + 0.5) * slot, ty = y(ph.midi[k]), show = clamp((since - k * 0.18) / 0.25, 0, 1);
+        if (!show) return;
+        if (c == null) { label('non sentita', cx, ty - 26, '#a3acdc', 14); return; }
+        var dy = y(ph.midi[k] + c / 100) - ty, col = tone(c);
+        g.globalAlpha = show;
+        g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 14;
+        g.beginPath(); g.arc(cx, ty + dy * show, 9, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+        label(Math.abs(c) <= 15 ? 'giusta' : signed(c) + ' c', cx, ty + dy * show + (c > 0 ? -24 : 24), col, 15);
+        g.globalAlpha = 1;
+      });
+    }
+  }
+  function drawCasa(t, cy) {
+    var cx = W / 2, R = Math.min(W * 0.28, 90), c = run.cs, done = run.phase === 'casaDone';
+    g.strokeStyle = 'rgba(163,172,220,.2)'; g.lineWidth = 10;
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+    var p = done ? 1 : c.hold;
+    if (p > 0) {
+      g.strokeStyle = '#ffd27a'; g.shadowColor = '#ffd27a'; g.shadowBlur = 18; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke(); g.shadowBlur = 0;
+    }
+    if (done) label(noteName(run.st.casa), cx, cy, '#eef1ff', 34);
+    else if (!isNaN(c.m)) label(noteName(c.m), cx, cy, 'rgba(238,241,255,.8)', 28);
+    else label('…', cx, cy, '#a3acdc', 28);
+  }
+
+  // ---- Domande finali ----
+  var QS = [
+    { id: 'q1', q: 'L’esercizio con la guida dopo la prova ti serve?', o: ['sì, sempre', 'solo a volte', 'no'] },
+    { id: 'q2', q: 'La prova dura circa un minuto e mezzo. È…', o: ['troppo lunga', 'giusta', 'potrebbe essere più lunga'] },
+    { id: 'q3', q: 'Per un ragazzo di 11 anni il punteggio da 0 a 100 funziona?', o: ['sì', 'meglio «note prese su 24»', 'meglio livelli o medaglie'] },
+    { id: 'q4', q: 'Le note di esempio come le vuoi?', o: ['cantate su «la»', 'cantate con do re mi', 'suonate, come un pianoforte'] },
+    { id: 'q5', q: 'In lezione la usi su…', o: ['iPhone', 'iPad', 'computer'] },
+    { id: 'q6', q: 'Il risultato lo daresti ai genitori?', o: ['no', 'sì, lo mostro a voce', 'sì, da mandare'] },
+    { id: 'q7', q: 'Le 8 frasi della prova vanno bene? Cosa toglieresti o aggiungeresti?', text: true },
+    { id: 'q8', q: 'Cosa ti ha rallentato o confuso?', text: true }
+  ];
+  $('qList').innerHTML = QS.map(function (q) {
+    return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
+      : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
+  }).join('');
+  $('copyAns').addEventListener('click', function () {
+    var text = 'Risposte sulla bozza 2 «Prova della settimana»\n' + QS.map(function (q) {
+      var a;
+      if (q.text) a = $(q.id).value.trim();
+      else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }
+      return '- ' + q.q + ' ' + (a || '(nessuna risposta)');
+    }).join('\n');
+    task('copy');
+    copyText(text, $('copyAns'), $('ansOut'), 'Copia le risposte');
+  });
+
+  renderTasks();
+  renderList();
+  requestAnimationFrame(loop);
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
