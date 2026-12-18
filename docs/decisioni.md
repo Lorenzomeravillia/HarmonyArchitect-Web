@@ -340,4 +340,8 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Scostamenti dalla bozza:**
   - I dati si salvano con nomi nuovi (`prova.dati.v1`, `prova.copia.v1`), nello stile delle altre app.
   - Una copia fatta con una bozza si può ripristinare, ma le prove cantate dalla voce finta vengono scartate.
-- **Ancora da fare:** la tappa 5, cioè la pubblicazione su `main`, solo con l'ok esplicito di Lorenzo.
+- **Pubblicata:** il 18 dicembre su `main`, con l'ok esplicito di Lorenzo ("Pubblica"). L'indirizzo è
+  https://clearvoicing.vercel.app/prova.
+- **Ancora da fare:**
+  - la prima prova vera in lezione, con l'icona aggiunta dall'indirizzo pubblico;
+  - dopo 3-4 lezioni, il controllo dei numeri veri (tappa 6).
