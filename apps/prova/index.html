@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova della settimana</title>
+<meta name="description" content="Prova di intonazione da fare a ogni lezione di canto: sempre uguale, al buio, con un punteggio da 0 a 100 da confrontare di settimana in settimana.">
+<meta name="theme-color" content="#070a1f">
+<!-- Niente "apple-mobile-web-app-capable" e manifest con display "browser": dalla schermata Home si apre in Safari,
+     con la barra degli indirizzi. A tutto schermo l'iPhone spesso blocca il microfono (docs/decisioni.md). -->
+<meta name="apple-mobile-web-app-title" content="Prova">
+<link rel="apple-touch-icon" sizes="180x180" href="/prova/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/prova/icon-192.png">
+<link rel="manifest" href="/prova/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Stessi colori di Sirena: cielo notturno, luce azzurra per le note, oro per la voce. */
+:root {
+  --night: #070a1f; --night-2: #151b4a; --ink: #eef1ff; --muted: #a3acdc;
+  --glass: rgba(18, 23, 62, .82); --line: rgba(163, 172, 220, .22);
+  --gold: #ffd27a; --cyan: #7ef0ff; --rose: #ff8ad8;
+  --font: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --spring: cubic-bezier(.34, 1.56, .64, 1); --out: cubic-bezier(.23, 1, .32, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ink); font: 400 16px/1.4 var(--font); }
+body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, label:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+/* L'app occupa tutto lo schermo; sul computer una colonna alta come un telefono, al centro */
+.app { position: fixed; top: 0; right: 0; bottom: 0; left: 0; margin: 0 auto; width: 100%; max-width: 520px; overflow: hidden; overflow: clip;
+  background: radial-gradient(120% 70% at 50% 0%, #1d2563 0%, var(--night-2) 38%, var(--night) 100%); }
+@media (min-width: 600px) and (min-height: 700px) {
+  .app { top: 16px; bottom: 16px; border-radius: 28px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+}
+.scr { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 18px 20px; display: flex; flex-direction: column; }
+.scr > * + * { margin-top: 14px; }
+.scr > .spacer { flex: 1 0 0px; margin-top: 0; }
+.brand { display: block; color: var(--muted); font-size: 14px; font-weight: 500; letter-spacing: .02em; }
+.h { margin: 0; font-size: 32px; line-height: 1.05; font-weight: 700; }
+.sub { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+.note.warn { color: var(--gold); }
+
+.press { transition: transform 380ms var(--spring); }
+.press:active { transform: scale(.96); transition-duration: 90ms; }
+
+/* Elenco allievi */
+.list { display: grid; grid-gap: 10px; gap: 10px; }
+.stu { display: grid; grid-template-columns: 46px minmax(0, 1fr) 74px 52px; grid-gap: 12px; gap: 12px; align-items: center; text-align: left;
+  width: 100%; min-height: 76px; padding: 12px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--glass); }
+.av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; color: var(--night);
+  background: linear-gradient(140deg, var(--cyan), #8fb6ff); }
+.who b { display: block; font-size: 18px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { color: var(--muted); font-size: 13px; }
+.spark { width: 74px; height: 32px; }
+.last { text-align: right; line-height: 1.05; }
+.last b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.last small { font-size: 13px; color: var(--cyan); }
+.last small.dn { color: var(--rose); }
+.last .new { font-size: 13px; color: var(--gold); }
+.empty p { margin: 0; }
+.empty p + p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-gap: 8px; gap: 8px; }
+.add input { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(7, 10, 31, .6); padding: 0 14px; font-size: 16px; width: 100%; }
+.add input::placeholder { color: #7d86b6; }
+
+.ghost { min-height: 48px; border-radius: 14px; border: 1px solid var(--line); background: rgba(21, 27, 74, .7); padding: 0 16px; font-weight: 500; }
+.go { min-height: 60px; width: 100%; border: 0; border-radius: 18px; background: var(--cyan); color: #06102a; font-size: 20px; font-weight: 700;
+  box-shadow: 0 10px 30px rgba(126, 240, 255, .25); }
+.back { align-self: flex-start; border: 0; background: none; color: var(--cyan); font-size: 16px; padding: 8px 0; min-height: 44px; }
+.toprow { display: flex; justify-content: space-between; align-items: center; margin-bottom: -6px; }
+.toprow .back { padding: 8px 0; }
+.danger { color: var(--rose); }
+.card { border-radius: 20px; border: 1px solid var(--line); background: var(--glass); padding: 14px 16px; }
+.card > b { display: block; font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+.card p { margin: 0; }
+.card p + p { margin-top: 8px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.fact { border-radius: 16px; background: rgba(21, 27, 74, .7); border: 1px solid var(--line); padding: 10px 12px; }
+.fact small { display: block; color: var(--muted); font-size: 13px; }
+.fact b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fact button { border: 0; background: none; color: var(--cyan); padding: 0; font-size: 13px; min-height: 0; }
+.edit .add { margin-top: 4px; }
+.edit .ghost.danger { width: 100%; margin-top: 10px; }
+
+/* Partita */
+.run { padding: 0; }
+.run > * + * { margin-top: 0; }
+#cv { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+.hud { position: absolute; left: 0; right: 0; top: 0; padding: 14px 14px 0; display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; grid-gap: 10px; gap: 10px; align-items: center; }
+.icon { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); display: grid; place-items: center; padding: 0; }
+.icon svg { width: 18px; height: 18px; fill: currentColor; }
+.hmid { text-align: center; line-height: 1.15; }
+.hmid small { display: block; color: var(--muted); font-size: 13px; }
+.hmid b { font-size: 18px; font-weight: 500; }
+.dots { position: absolute; top: 70px; left: 0; right: 0; display: flex; justify-content: center; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(163, 172, 220, .3); margin: 0 4px; }
+.dots i.done { background: var(--cyan); }
+.dots i.here { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.pill { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 8px 18px; border-radius: 22px; font-size: 18px; font-weight: 700;
+  background: rgba(21, 27, 74, .85); border: 1px solid var(--line); transition: background .2s, color .2s; }
+.pill.sing { background: var(--gold); color: #2a1a00; border-color: var(--gold); box-shadow: 0 0 26px rgba(255, 210, 122, .35); }
+.pill.pop { animation: pop .45s var(--spring); }
+@keyframes pop { 0% { transform: translateX(-50%) scale(.85); } 100% { transform: translateX(-50%) scale(1); } }
+.strip { position: absolute; left: 18px; right: 18px; bottom: 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.strip i { height: 12px; border-radius: 6px; background: rgba(163, 172, 220, .2); }
+.strip i.on { background: var(--gold); box-shadow: 0 0 14px rgba(255, 210, 122, .5); }
+.strip i.past { background: rgba(255, 210, 122, .35); }
+.strip span { grid-column: 1 / -1; text-align: center; font-size: 14px; color: var(--muted); }
+.strip span.hear { color: var(--gold); }
+.ov { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(4, 6, 20, .72); display: grid; place-items: center; padding: 24px; }
+.ovc { width: 100%; max-width: 320px; display: grid; grid-gap: 12px; gap: 12px; text-align: center; }
+.ovc b { font-size: 26px; }
+
+/* Avviso breve in basso, con «Annulla» quando serve. Nascosto davvero (niente bordo che spunta, niente tocchi rubati). */
+.toast { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 12px 14px; border-radius: 16px; background: #283270; border: 1px solid rgba(126, 240, 255, .35);
+  font-size: 14px; display: flex; align-items: center; z-index: 3;
+  opacity: 0; transform: translateY(12px); visibility: hidden; pointer-events: none;
+  transition: opacity 200ms var(--out), transform 300ms var(--out), visibility 0s linear 300ms; }
+.toast.on { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity 160ms var(--out), transform 340ms var(--spring), visibility 0s; }
+.toast span { flex: 1 1 auto; }
+.toast button { flex: none; margin-left: 12px; border: 0; background: none; color: var(--cyan); font-weight: 700; font-size: 15px; min-height: 36px; padding: 0 4px; }
+
+/* Copia di sicurezza */
+.bkRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-gap: 8px; gap: 8px; margin-top: 10px; }
+.bkRow label { display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.nudge { display: flex; align-items: center; border: 1px solid rgba(255, 210, 122, .45); border-radius: 16px; padding: 6px 6px 6px 12px; color: var(--gold); font-size: 14px; }
+.nudge span { flex: 1 1 auto; }
+.nudge button { flex: none; margin-left: 10px; min-height: 40px; }
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; }
+
+/* Versioni e novità, in fondo all'elenco */
+.versions { border-top: 1px solid var(--line); padding-top: 6px; font-size: 14px; }
+.versions summary { cursor: pointer; color: var(--muted); padding: 8px 0; min-height: 36px; }
+.ver h3 { margin: 12px 0 4px; font-size: 15px; font-weight: 500; }
+.ver h3 small { margin-left: 6px; color: var(--muted); font-weight: 400; font-size: 13px; }
+.ver ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.ver li { margin: 3px 0; line-height: 1.35; }
+
+/* Risultato */
+.resTop { text-align: center; padding-top: 4px; }
+.resTop small { color: var(--muted); font-size: 14px; }
+.big { display: flex; justify-content: center; align-items: baseline; line-height: 1; margin-top: 6px; }
+.big b { font-size: 96px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 0 40px rgba(126, 240, 255, .35); }
+.big span { font-size: 22px; color: var(--muted); margin-left: 4px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.chip { font-size: 14px; border-radius: 12px; padding: 4px 10px; margin: 3px; border: 1px solid var(--line); background: rgba(21, 27, 74, .8); }
+.chip.up { color: var(--cyan); border-color: rgba(126, 240, 255, .4); }
+.chip.dn { color: var(--rose); border-color: rgba(255, 138, 216, .4); }
+.chip.rec { color: #2a1a00; background: var(--gold); border-color: var(--gold); font-weight: 700; }
+.resTop p { margin: 8px 0 0; color: var(--muted); }
+.weeks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-gap: 6px; gap: 6px; align-items: end; height: 130px; }
+.wk { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.wk b { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.wk i { display: block; width: 100%; max-width: 34px; border-radius: 4px 4px 2px 2px; background: #5b78d6; margin-top: 3px; }
+.wk.now i { background: var(--gold); box-shadow: 0 0 16px rgba(255, 210, 122, .4); }
+.wk small { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.phr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 8px; gap: 8px; }
+.ph { border-radius: 14px; background: rgba(7, 10, 31, .5); padding: 8px 10px; }
+.ph div { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.ph div b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.ph svg { width: 100%; height: 46px; display: block; }
+details.card summary { cursor: pointer; color: var(--cyan); min-height: 28px; font-weight: 500; }
+.tbl { overflow-x: auto; margin-top: 8px; }
+.tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl th, .tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl td:nth-child(2), .tbl td.n { white-space: nowrap; }
+.tbl th { color: var(--muted); font-weight: 500; }
+.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
+#resOut { width: 100%; min-height: 120px; border-radius: 14px; border: 1px solid var(--line); background: rgba(7, 10, 31, .6); padding: 10px 12px; font-size: 14px; }
+.prow { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.prow:last-child { border-bottom: 0; }
+.prow b { font-size: 22px; font-variant-numeric: tabular-nums; color: var(--gold); }
+.row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-gap: 10px; gap: 10px; }
+#dropRun { align-self: center; color: var(--muted); font-size: 15px; }
+
+@media (max-width: 360px) {
+  .stu { grid-template-columns: 46px minmax(0, 1fr) 52px; }
+  .stu .spark, .stu .nospark { display: none; }
+}
+@media (max-width: 600px) {
+  .scr { padding: 14px 16px 16px; }
+  .scr > * + * { margin-top: 10px; }
+  .h { font-size: 28px; }
+  .fact { padding: 6px 10px; }
+  .go { min-height: 56px; }
+  .fact b { font-size: 20px; }
+  .card { padding: 12px 14px; }
+  .card p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <section class="scr" id="sList" aria-label="Allievi">
+    <div>
+      <span class="brand">Prova della settimana</span>
+      <h1 class="h">Allievi</h1>
+      <p class="sub" id="listSub">Tocca un nome per la prova di oggi.</p>
+    </div>
+    <div class="nudge" id="bkNudge" hidden><span id="bkNudgeT"></span><button type="button" class="ghost press" id="bkSave2">Salva copia</button></div>
+    <div class="card empty" id="empty" hidden>
+      <p>Ancora nessun allievo: scrivi il nome qui sotto e tocca «Aggiungi».</p>
+      <p>Se l’elenco era pieno e ora è vuoto, Safari può aver cancellato i dati: tocca «Ripristina» più in basso e scegli l’ultima copia di sicurezza.</p>
+    </div>
+    <div class="list" id="list"></div>
+    <form class="add" id="addForm" autocomplete="off">
+      <input id="addName" maxlength="24" placeholder="Nuovo allievo" aria-label="Nome di un nuovo allievo" enterkeyhint="done">
+      <button type="submit" class="ghost press">Aggiungi</button>
+    </form>
+    <p class="note">Ogni livello è una prova sempre uguale: 8 frasi di 3 note, nella tonalità della voce di quel giorno.</p>
+    <div class="card"><b>Copia di sicurezza</b><p class="note" id="bkState"></p>
+      <div class="bkRow">
+        <button type="button" class="ghost press" id="bkSave">Salva copia</button>
+        <label class="ghost press" for="bkFile" tabindex="0" role="button" id="bkRestore">Ripristina</label>
+      </div>
+      <input type="file" id="bkFile" class="vh" accept=".json,application/json" tabindex="-1" aria-label="File della copia da ripristinare">
+    </div>
+    <p class="note warn" id="appNote" hidden>Aperta come app dalla schermata Home. Se il microfono non parte, togli l’icona e aggiungila di nuovo con «Apri come app web» spento: così si apre in Safari.</p>
+    <details class="versions" id="versions"><summary id="versionsSum">Versioni e novità</summary><div id="versionsList"></div></details>
+  </section>
+
+  <section class="scr" id="sStart" hidden aria-label="Prova di oggi">
+    <div class="toprow">
+      <button type="button" class="back" id="backList">‹ Allievi</button>
+      <button type="button" class="back" id="editBtn" aria-expanded="false" aria-controls="editCard">Modifica</button>
+    </div>
+    <h2 class="h" id="stName"></h2>
+    <div class="facts" id="stFacts"></div>
+    <div class="card edit" id="editCard" hidden>
+      <b>Nome</b>
+      <form class="add" id="renameForm" autocomplete="off">
+        <input id="renameIn" maxlength="24" aria-label="Nome dell’allievo" enterkeyhint="done">
+        <button type="submit" class="ghost press">Salva</button>
+      </form>
+      <button type="button" class="ghost press danger" id="delBtn">Elimina allievo</button>
+    </div>
+    <div class="card">
+      <p id="stPlan"></p>
+      <p id="stMode"></p>
+    </div>
+    <div class="spacer"></div>
+    <button type="button" class="go press" id="goBtn">Inizia la prova</button>
+  </section>
+
+  <section class="scr run" id="sRun" hidden aria-label="Prova in corso">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="hud">
+      <button type="button" class="icon press" id="pauseBtn" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+      <div class="hmid" aria-live="polite"><small id="hStep"></small><b id="hName"></b></div>
+      <span></span>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="pill" id="pill" aria-live="polite"></div>
+    <div class="strip" id="strip" hidden><i></i><i></i><i></i><span id="hear">non ti sento</span></div>
+    <div class="ov" id="pauseOv" hidden>
+      <div class="ovc">
+        <b>In pausa</b>
+        <button type="button" class="go press" id="resumeBtn">Continua</button>
+        <button type="button" class="ghost press" id="quitBtn">Esci senza salvare</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="scr" id="sRes" hidden aria-label="Risultato">
+    <div class="resTop">
+      <small id="rWho"></small>
+      <div class="big"><b id="rScore">0</b><span>/100</span></div>
+      <div class="chips" id="rChips"></div>
+      <p id="rPrese"></p>
+    </div>
+    <div class="card" id="rLevel" hidden><b>Pronto per il livello 2?</b><p id="rLevelT"></p>
+      <button type="button" class="ghost press" id="lvUp" style="width:100%;margin-top:10px">Dalla prossima prova: livello 2</button></div>
+    <div class="card"><b>Settimana per settimana</b><div class="weeks" id="rWeeks"></div><p class="note" id="rTrend" style="margin-top:10px"></p></div>
+    <div class="card"><b>Su cosa lavorare</b><div id="rWork"></div></div>
+    <div class="card"><b>Dopo la prova: esercizio con la guida</b><p id="rPracT"></p>
+      <button type="button" class="go press" id="pracBtn" style="margin-top:12px">Allenati con la guida</button></div>
+    <div class="card"><b>Le 8 frasi: la riga è la nota giusta, il punto è dove è arrivato</b><div class="phr" id="rPhr"></div></div>
+    <details class="card" id="rDet"><summary>Dettaglio per l’insegnante</summary><div id="rTable"></div></details>
+    <div class="row2">
+      <button type="button" class="ghost press" id="copyRes">Copia per il registro</button>
+      <button type="button" class="ghost press" id="doneBtn">Fine</button>
+    </div>
+    <textarea id="resOut" hidden readonly aria-label="Testo da copiare"></textarea>
+    <button type="button" class="back" id="dropRun">Non contare questa prova</button>
+  </section>
+
+  <section class="scr" id="sPrac" hidden aria-label="Esercizio con la guida">
+    <h2 class="h">Esercizio fatto</h2>
+    <p class="sub" style="margin-top:4px">Con la guida, fuori punteggio.</p>
+    <div class="card" id="pRows"></div>
+    <p class="note">Con la guida i punteggi salgono: la voce si vede e si corregge. Il numero che conta resta quello della prova al buio.</p>
+    <div class="spacer"></div>
+    <div class="row2">
+      <button type="button" class="ghost press" id="pAgain">Ancora</button>
+      <button type="button" class="go press" id="pDone" style="min-height:48px;font-size:18px">Al risultato</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+</main>
+
+<script src="/shared/voce.js"></script>
+<script src="/shared/versioni.js"></script>
+<script src="/prova/prova.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var now = function () { return performance.now() / 1000; };
+  var V = window.Voce, P = window.Prova;
+  var ND = P.ND, LDUR = P.LDUR, LGAP = P.LGAP, LEVELS = P.LEVELS;
+  var noteName = P.noteName, clamp = P.clamp, signed = P.signed;
+  document.addEventListener('touchstart', function () {}, { passive: true }); // :active su iPhone
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dShort(d) { return d.getDate() + '/' + (d.getMonth() + 1); }
+  function dLong(d) { return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }
+
+  // ---- Salvataggio sul telefono ----
+  // Allievi e prove restano nella memoria di Safari su questo iPhone. Safari può cancellarla se il sito non si apre
+  // per 7 giorni di uso del telefono: per questo c'è la copia di sicurezza, un file da tenere in File (iCloud Drive)
+  // da cui si ripristina tutto, e l'app ricorda di salvarne una ogni settimana.
+  var KEY = 'prova.dati.v1', KEY_COPY = 'prova.copia.v1', store = null;
+  try { store = window.localStorage; store.setItem('prova.t', '1'); store.removeItem('prova.t'); } catch (e) { store = null; }
+  function save() {
+    if (!store) return;
+    try { store.setItem(KEY, JSON.stringify(P.pack(students))); } catch (e) {}
+    if (!save.asked && navigator.storage && navigator.storage.persist) { save.asked = true; navigator.storage.persist().catch(function () {}); }
+  }
+  function load() { if (!store) return null; try { var o = JSON.parse(store.getItem(KEY)); return o ? P.unpack(o) : null; } catch (e) { return null; } }
+  function lastCopy() { var d = store && new Date(store.getItem(KEY_COPY) || ''); return d && !isNaN(d.getTime()) ? d : null; }
+  var students = load() || [];
+  var current = null, run = null, lastResult = null;
+
+  // ---- Schermate ----
+  function show(id) {
+    ['sList', 'sStart', 'sRun', 'sRes', 'sPrac'].forEach(function (s) { $(s).hidden = s !== id; });
+    hideToast(); // un avviso vale per la schermata dove è nato: chi lo vuole dopo il cambio lo apre dopo show()
+    if (id === 'sRun') resize();
+  }
+  // L'app non deve mai scorrere tutta insieme (succede su iPhone quando si apre la tastiera): scorrono solo le schermate.
+  $('app').addEventListener('scroll', function () { if (this.scrollTop || this.scrollLeft) { this.scrollTop = 0; this.scrollLeft = 0; } });
+  document.addEventListener('focusout', function () { setTimeout(function () { if (window.scrollY && !document.activeElement.matches('input')) window.scrollTo(0, 0); }, 120); });
+  var toastT = 0;
+  // Avviso breve; con undo compare «Annulla» per 6 secondi, al posto delle conferme.
+  function toast(text, undo, ms) {
+    var t = $('toast');
+    t.innerHTML = '<span></span>' + (undo ? '<button type="button" id="undoBtn">Annulla</button>' : '');
+    t.firstChild.textContent = text;
+    // Sopra il pulsante principale della schermata, se sta in basso: l'avviso non lo deve coprire.
+    var scr = document.querySelector('.scr:not([hidden])'), gos = scr ? scr.querySelectorAll('.spacer ~ .go, .spacer ~ .row2') : [], bottom = 16;
+    if (gos.length) {
+      var a = $('app').getBoundingClientRect(), b = gos[gos.length - 1].getBoundingClientRect();
+      if (b.bottom > a.bottom - 140 && b.top < a.bottom) bottom = Math.round(a.bottom - b.top + 10);
+    }
+    t.style.bottom = bottom + 'px';
+    if (undo) $('undoBtn').addEventListener('click', function () { hideToast(); undo(); });
+    t.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(hideToast, ms || (undo ? 6000 : 4200));
+  }
+  function hideToast() { clearTimeout(toastT); $('toast').classList.remove('on'); }
+
+  function bestOf(runs) { return runs.length ? Math.max.apply(null, runs.map(function (r) { return r.score; })) : null; }
+  function vsText(ref) { return ref.n === 1 ? 'rispetto al ' + dLong(ref.last.at) : 'rispetto alla media delle ultime ' + ref.n + ' (' + ref.avg + ')'; }
+  function spark(runs) {
+    if (runs.length < 2) return '';
+    var w = 74, h = 32, pts = runs.slice(-6).map(function (r, i, a) { return [4 + i * (w - 8) / (a.length - 1), h - 4 - (r.score / 100) * (h - 8)]; });
+    return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline fill="none" stroke="#7ef0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'
+      + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/><circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3" fill="#ffd27a"/></svg>';
+  }
+
+  // ---- Elenco ----
+  function renderList() {
+    $('list').innerHTML = students.map(function (st) {
+      var runs = P.sameLevel(st.runs, st.level), last = runs[runs.length - 1], ref = P.refAvg(runs.slice(0, -1));
+      var right = '<span class="last"><span class="new">prima prova</span></span>';
+      if (last) {
+        var d = ref ? last.score - ref.avg : null;
+        right = '<span class="last"><b>' + last.score + '</b>' + (d == null ? '' : '<small class="' + (d < 0 ? 'dn' : '') + '">' + signed(d) + '</small>') + '</span>';
+      }
+      var lastAny = st.runs[st.runs.length - 1];
+      return '<button type="button" class="stu press" data-id="' + esc(st.id) + '"><span class="av">' + esc(st.name.charAt(0).toUpperCase()) + '</span>'
+        + '<span class="who"><b>' + esc(st.name) + '</b><small>livello ' + st.level + ' · ' + (lastAny ? 'ultima ' + dShort(lastAny.at) : 'mai fatta') + '</small></span>'
+        + (spark(runs) || '<span class="nospark"></span>') + right + '</button>';
+    }).join('');
+    $('empty').hidden = students.length > 0;
+    $('listSub').hidden = !students.length;
+    renderBackup();
+  }
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('.stu');
+    if (!b) return;
+    current = students.filter(function (s) { return s.id === b.dataset.id; })[0];
+    if (!current) return;
+    renderStart();
+    show('sStart');
+  });
+  $('addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('addName').value.trim();
+    if (!name) { $('addName').focus(); return; }
+    students.push({ id: 'n' + Date.now(), name: name, level: 1, runs: [] });
+    $('addName').value = '';
+    $('addName').blur();
+    save();
+    renderList();
+    toast(name + ' è nell’elenco, al livello 1. Il livello si cambia dalla sua pagina.');
+  });
+
+  // ---- Pagina dell'allievo ----
+  function renderStart() {
+    var st = current, runs = P.sameLevel(st.runs, st.level), last = runs[runs.length - 1], best = bestOf(runs);
+    $('stName').textContent = st.name;
+    $('stFacts').innerHTML = '<div class="fact"><small>Ultima</small><b>' + (last ? last.score : '–') + '</b></div>'
+      + '<div class="fact"><small>Record</small><b>' + (best == null ? '–' : best) + '</b></div>'
+      + '<div class="fact"><small>Livello · <button type="button" id="lvBtn">cambia</button></small><b>' + st.level + '</b></div>';
+    $('stPlan').textContent = 'Prima una nota comoda, poi il livello ' + st.level + ': 8 frasi di 3 note, sempre le stesse, nella tonalità della sua voce di oggi. Circa un minuto e mezzo.';
+    $('stMode').textContent = 'Livello ' + st.level + ': ' + LEVELS[st.level].desc + ' Al buio: vede dove è arrivato solo dopo ogni frase.';
+    $('lvBtn').addEventListener('click', function () {
+      st.level = 3 - st.level;
+      save();
+      renderStart();
+      toast('Livello ' + st.level + ' dalla prossima prova. Ogni livello ha il suo storico: i numeri non si mescolano.');
+    });
+    setEdit(false);
+  }
+  function setEdit(on) {
+    $('editCard').hidden = !on;
+    $('editBtn').textContent = on ? 'Chiudi' : 'Modifica';
+    $('editBtn').setAttribute('aria-expanded', String(on));
+    if (on) $('renameIn').value = current.name;
+  }
+  $('backList').addEventListener('click', function () { renderList(); show('sList'); });
+  $('editBtn').addEventListener('click', function () { setEdit($('editCard').hidden); });
+  $('renameForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('renameIn').value.trim();
+    if (!name) { $('renameIn').focus(); return; }
+    var st = current, old = st.name;
+    $('renameIn').blur();
+    if (name === old) { setEdit(false); return; }
+    st.name = name;
+    save();
+    renderStart();
+    toast('Ora si chiama ' + name + '.', function () { st.name = old; save(); if (current === st) renderStart(); renderList(); });
+  });
+  // Si elimina subito, con «Annulla» per 6 secondi: niente «Sei sicuro?».
+  $('delBtn').addEventListener('click', function () {
+    var st = current, i = students.indexOf(st);
+    if (i < 0) return;
+    students.splice(i, 1);
+    save();
+    current = null;
+    renderList();
+    show('sList');
+    var n = st.runs.length;
+    toast(st.name + ' non è più nell’elenco' + (n ? ', con ' + (n === 1 ? 'la sua prova' : 'le sue ' + n + ' prove') : '') + '.', function () {
+      students.splice(Math.min(i, students.length), 0, st);
+      save();
+      renderList();
+    });
+  });
+
+  // ---- Audio ----
+  V.gain = 2.2;
+  var master = null;
+  function newMaster() {
+    if (master) { var old = master; try { old.gain.setTargetAtTime(0, V.ctx.currentTime, 0.03); } catch (e) {} setTimeout(function () { try { old.disconnect(); } catch (e) {} }, 300); }
+    master = V.ctx.createGain();
+    master.gain.value = 1;
+    master.connect(V.out);
+  }
+  V.onContext = function () { master = null; newMaster(); };
+  V.onRelease = function () { master = null; if (run && !run.paused) pause(); };
+  function bloop(t) {
+    var o = V.ctx.createOscillator(), g = V.ctx.createGain();
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.exponentialRampToValueAtTime(980, t + 0.12);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + 0.2);
+  }
+  // ---- Pianoforte per le note di esempio ----
+  // Suono sintetico, senza campioni: attacco secco con un colpetto di martelletto, gli armonici alti che si spengono
+  // prima dei bassi, e lo smorzatore alla fine della nota. Più la nota è grave, più armonici: l'altoparlante del
+  // telefono non riproduce bene le fondamentali gravi e l'orecchio ricostruisce la nota dagli armonici. Gli armonici
+  // restano esatti, non stirati come nelle corde vere: in una prova di intonazione il riferimento non deve calare né
+  // crescere. Gli armonici partono sfasati (fasi di Schroeder): all'orecchio non cambia nulla, ma l'onda non fa punte
+  // che il limitatore non riesce a contenere. Misurato nella bozza: 0 cents, forte quanto la voce, picchi sotto 0,92.
+  var hamBuf = null, hamCtx = null, phWaves = {};
+  function phaseWave(ctx, n, N) {
+    if (!phWaves[n]) { var f = -Math.PI * n * (n - 1) / N; phWaves[n] = ctx.createPeriodicWave(new Float32Array([0, Math.cos(f)]), new Float32Array([0, Math.sin(f)])); }
+    return phWaves[n];
+  }
+  function newPianoCtx(ctx) { // forme d'onda e rumore appartengono al contesto audio: si rifanno quando cambia
+    hamCtx = ctx;
+    phWaves = {};
+    hamBuf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.05), ctx.sampleRate);
+    var d = hamBuf.getChannelData(0);
+    for (var j = 0; j < d.length; j++) d[j] = Math.random() * 2 - 1;
+  }
+  function piano(midi, t, dur, vol, dest) {
+    var ctx = V.ctx, f0 = V.mtof(midi);
+    if (hamCtx !== ctx) newPianoCtx(ctx);
+    var slope = f0 < 180 ? 0.75 : f0 < 350 ? 1.0 : 1.35;
+    var amps = [], sum = 0;
+    for (var k = 1; k <= 14 && k * f0 < 5500; k++) { var a = Math.pow(k, -slope); amps.push(a); sum += a; }
+    var norm = vol * (f0 < 200 ? 1 : 1.15) / Math.sqrt(sum), tau1 = clamp(1.5 * Math.sqrt(262 / f0), 0.5, 2.6), end = t + dur;
+    var bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(dest);
+    amps.forEach(function (a, i) {
+      var n = i + 1, o = ctx.createOscillator(), g = ctx.createGain(), peak = a * norm;
+      o.setPeriodicWave(phaseWave(ctx, n, 14));
+      o.frequency.value = n * f0;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.007);
+      g.gain.setTargetAtTime(peak * 0.5, t + 0.007, 0.05);         // il colpo iniziale si spegne subito
+      g.gain.setTargetAtTime(0, t + 0.14, tau1 / (1 + 0.45 * i));  // poi la corda risuona, gli acuti meno a lungo
+      g.gain.setTargetAtTime(0, end, 0.045);                        // smorzatore
+      o.connect(g).connect(bus);
+      o.start(t);
+      o.stop(end + 0.4);
+    });
+    var src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), hg = ctx.createGain();
+    src.buffer = hamBuf;
+    bp.type = 'bandpass'; bp.frequency.value = clamp(f0 * 7, 1400, 3800); bp.Q.value = 0.9;
+    hg.gain.setValueAtTime(vol * 0.09, t);
+    hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(bp).connect(hg).connect(bus);
+    src.start(t);
+    src.stop(t + 0.05);
+  }
+
+  var readMic = V.pitchReader({ gate: -50, fmin: 70 });
+
+  // ---- La prova ----
+  // practice: indici delle frasi della prova da rifare con la guida (esercizio fuori punteggio), con la stessa
+  // casa e la stessa tonalità della prova appena fatta.
+  function startRun(practice) {
+    var st = current, prevR = practice ? lastResult.r : null, level = prevR ? prevR.level : st.level;
+    run = { st: st, level: level, mode: practice ? 'guida' : 'buio', practice: practice || null, p: -1, phase: '', until: 0, paused: 0,
+      samples: [], results: [], casaR: prevR ? prevR.casaR : null, tonic: prevR ? prevR.tonic : null, phrases: null, finder: null };
+    if (prevR) run.phrases = P.phrasesFor(level, run.tonic, practice);
+    $('dots').innerHTML = (practice || LEVELS[level].phrases).map(function () { return '<i></i>'; }).join('');
+    $('hStep').textContent = ''; $('hName').textContent = st.name;
+    setPill('Un attimo…', false);
+    $('strip').hidden = true;
+    $('pauseOv').hidden = true;
+    show('sRun');
+  }
+  function begin() { if (!run) return; if (run.casaR == null) beginCasa(); else beginPhrase(); }
+  function setPill(text, sing) {
+    var p = $('pill');
+    if (p.textContent !== text) { p.textContent = text; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }
+    p.classList.toggle('sing', !!sing);
+  }
+  function setHud() {
+    var casaStep = run.phase === 'casa' || run.phase === 'casaDone';
+    $('hStep').textContent = casaStep ? 'Prima di cominciare' : (run.practice ? 'Esercizio con la guida · frase ' : 'Livello ' + run.level + ' · frase ') + (run.p + 1) + ' di ' + run.phrases.length;
+    $('hName').textContent = casaStep ? 'La nota di casa' : run.phrases[run.p].name;
+    $('dots').querySelectorAll('i').forEach(function (d, i) { d.className = i < run.p ? 'done' : i === run.p ? 'here' : ''; });
+  }
+
+  function beginCasa() {
+    run.phase = 'casa';
+    run.finder = P.casaFinder();
+    run.casaT0 = now();
+    setHud();
+    setPill('Canta una nota comoda e tienila', true);
+    $('strip').hidden = true;
+  }
+  function stepCasa(t, dt, m) {
+    var casa = run.finder.step(t, dt, m);
+    if (casa != null) {
+      var c = P.casaFor(casa, run.level);
+      run.casaR = c.casaR;
+      run.tonic = c.tonic;
+      run.phrases = P.phrasesFor(run.level, run.tonic);
+      run.phase = 'casaDone';
+      run.until = t + 1.8;
+      setPill('Casa di oggi: ' + noteName(run.casaR), false);
+    } else if (t - run.casaT0 > 10 && !run.finder.sung) setPill('Non ti sento: canta più forte', true);
+  }
+
+  function beginPhrase() {
+    run.p++;
+    if (run.p >= run.phrases.length) { finish(); return; }
+    var ph = run.phrases[run.p], at = V.ctx.currentTime + 0.3;
+    run.phase = 'listen';
+    run.listenT = now() + 0.3;
+    ph.midi.forEach(function (m, i) { piano(m, at + i * (LDUR + LGAP), LDUR, 0.9, master); });
+    run.until = run.listenT + 3 * (LDUR + LGAP) + 0.2;
+    $('strip').hidden = true;
+    setHud();
+    setPill('Ascolta', false);
+  }
+  function beginReady() {
+    run.phase = 'ready';
+    bloop(V.ctx.currentTime + 0.05);
+    run.until = now() + 0.6;
+    setPill('Tocca a te', true);
+  }
+  function beginSing() {
+    run.phase = 'sing';
+    run.singT = now();
+    run.samples = [];
+    run.until = run.singT + 3 * ND;
+    $('strip').hidden = false;
+  }
+  function endSing() {
+    var ph = run.phrases[run.p], per = P.stats(ph.midi, run.samples), sc = P.phraseScore(per);
+    run.results.push({ per: per, score: sc, samples: run.samples });
+    run.phase = 'reveal';
+    run.until = now() + 2.1;
+    $('strip').hidden = true;
+    setPill(sc + ' punti', false);
+  }
+
+  function pause() {
+    if (!run || run.paused) return;
+    run.paused = now();
+    if (V.ctx) newMaster();
+    $('pauseOv').hidden = false;
+  }
+  function resume() {
+    if (!run || !run.paused) return;
+    startAudio().then(function (ok) {
+      if (!ok || !run) return;
+      run.paused = 0;
+      $('pauseOv').hidden = true;
+      if (!run.phase || run.phase === 'casa') { run.p = -1; begin(); }
+      else if (run.phase === 'casaDone') { run.until = now() + 0.5; }
+      else { if (run.phase !== 'reveal') run.p--; beginPhrase(); } // si riparte dall'ascolto della frase
+    });
+  }
+  function quit() {
+    var practice = run && run.practice;
+    run = null; $('pauseOv').hidden = true; if (V.ctx) newMaster();
+    if (practice) { show('sRes'); return; }
+    renderStart(); show('sStart'); toast('Prova interrotta: non è stata salvata.');
+  }
+
+  // ---- Fine prova ----
+  function finish() {
+    var r = run, st = r.st;
+    run = null;
+    if (V.ctx) newMaster();
+    if (r.practice) { finishPractice(r); return; }
+    var scores = r.results.map(function (x) { return x.score; }), sm = P.summary(r.phrases, r.results);
+    var prev = P.sameLevel(st.runs, r.level), ref = P.refAvg(prev), best = bestOf(prev);
+    r.prevCasas = st.runs.slice(-3).map(function (x) { return x.casa; }).filter(function (c) { return c != null; });
+    var entry = { at: new Date(), level: r.level, casa: r.casaR, score: sm.score, items: sm.items };
+    st.runs.push(entry);
+    save();
+
+    $('rWho').textContent = st.name + ' · ' + dLong(entry.at) + ' · livello ' + r.level + ', al buio';
+    countUp($('rScore'), sm.score);
+    var chips = '';
+    if (ref) {
+      var d = sm.score - ref.avg;
+      chips += '<span class="chip ' + (d >= 0 ? 'up' : 'dn') + '">' + signed(d) + ' ' + vsText(ref) + '</span>';
+      if (sm.score > best) chips += '<span class="chip rec">Nuovo record</span>';
+    } else chips += '<span class="chip">Prima prova: da qui si misura la crescita</span>';
+    $('rChips').innerHTML = chips;
+    $('rPrese').textContent = sm.prese + ' note prese su ' + sm.n + ' (entro un quarto di tono)';
+
+    var same = P.sameLevel(st.runs, r.level);
+    $('rWeeks').innerHTML = same.slice(-7).map(function (x) {
+      return '<div class="wk' + (x === entry ? ' now' : '') + '"><b>' + x.score + '</b><i style="height:' + Math.max(4, x.score * 0.8) + 'px"></i><small>' + (x === entry ? 'oggi' : dShort(x.at)) + '</small></div>';
+    }).join('');
+    var all = same.map(function (x) { return x.score; }), tr = P.trend(all);
+    // Livello 2: l'app lo propone, l'insegnante decide.
+    var up = r.level === 1 && st.level === 1 ? P.levelUp(all) : null;
+    $('rLevel').hidden = !up;
+    if (up) {
+      $('rLevelT').textContent = 'Media delle ultime 3 prove: ' + up + ' (si propone da ' + P.LEVEL_UP + '). Il livello 2 aggiunge do-mi-sol, la quarta e la quinta: '
+        + 'all’inizio il numero sarà più basso, e il suo storico parte da capo.';
+      $('lvUp').hidden = false;
+    }
+    $('rTrend').textContent = tr ? 'Media delle ultime 3 prove: ' + tr.now + '; delle ' + tr.nBefore + ' prima: ' + tr.before + '. '
+      + (tr.dir === 'su' ? 'In salita.' : tr.dir === 'giu' ? 'In discesa.' : 'Stabile.')
+      : 'L’andamento si vede dopo 3-4 prove: una prova sola può variare di qualche punto per caso.';
+    $('rWork').innerHTML = P.work(sm.items, r.phrases, scores).map(function (s) { return '<p>' + s + '</p>'; }).join('');
+    $('rPhr').innerHTML = r.results.map(function (res, p) { return phraseCard(r.phrases[p], res); }).join('');
+    $('rTable').innerHTML = table(sm.items, r);
+    $('rDet').open = false;
+    $('resOut').hidden = true;
+    var prac = P.practicePick(scores);
+    $('rPracT').textContent = (prac.length === 1 ? 'La frase più difficile di oggi, ' : 'Le due frasi più difficili di oggi, ')
+      + prac.map(function (p) { return '«' + r.phrases[p].name + '»'; }).join(' e ') + ', con la voce visibile mentre canta. Non conta nel punteggio.';
+    lastResult = { st: st, r: r, entry: entry, score: sm.score, prese: sm.prese, n: sm.n, ref: ref, items: sm.items, scores: scores, prac: prac };
+    show('sRes');
+    $('sRes').scrollTop = 0;
+  }
+  function finishPractice(r) {
+    $('pRows').innerHTML = r.results.map(function (res, j) {
+      var i = r.practice[j], before = lastResult && lastResult.r.results[i] ? lastResult.r.results[i].score : null;
+      return '<div class="prow"><span>' + esc(r.phrases[j].name) + (before == null ? '' : ' · nella prova ' + before) + '</span><b>' + res.score + '</b></div>';
+    }).join('');
+    show('sPrac');
+  }
+  function startPractice() {
+    if (!lastResult) return;
+    current = lastResult.st;
+    startRun(lastResult.prac);
+    startAudio().then(function (ok) { if (ok) begin(); });
+  }
+  function countUp(el, to) {
+    var t0 = now(), d = 0.6;
+    (function tick() { var f = Math.min(1, (now() - t0) / d); el.textContent = Math.round(to * (1 - Math.pow(1 - f, 3))); if (f < 1) requestAnimationFrame(tick); })();
+  }
+  function tone(c) { return c == null ? '#a3acdc' : Math.abs(c) <= 25 ? '#7ef0ff' : Math.abs(c) <= 50 ? '#ffd27a' : '#ff8ad8'; }
+  function phraseCard(ph, res) {
+    var w = 150, h = 46, slot = w / 3, svg = '';
+    res.per.forEach(function (c, k) {
+      var x0 = k * slot + 8, x1 = (k + 1) * slot - 8, cx = (x0 + x1) / 2, y = h / 2;
+      svg += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="#5b78d6" stroke-width="3" stroke-linecap="round"/>';
+      if (c == null) svg += '<text x="' + cx + '" y="' + (y + 5) + '" text-anchor="middle" font-size="14" fill="#a3acdc">?</text>';
+      else svg += '<circle cx="' + cx + '" cy="' + (y - clamp(c, -100, 100) * 0.19).toFixed(1) + '" r="5.5" fill="' + tone(c) + '"/>';
+    });
+    return '<div class="ph"><div><span>' + esc(ph.name) + '</span><b>' + res.score + '</b></div><svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + svg + '</svg></div>';
+  }
+  function ivName(iv) {
+    if (iv == null) return 'prima nota';
+    var N = ['stessa nota', 'semitono', 'seconda', 'terza minore', 'terza maggiore', 'quarta', 'tritono', 'quinta', 'sesta minore', 'sesta maggiore'];
+    return iv === 0 ? N[0] : N[Math.min(9, Math.abs(iv))] + (iv > 0 ? ' su' : ' giù');
+  }
+  function table(items, r) {
+    return '<div class="tbl"><table><thead><tr><th>Frase</th><th>Nota</th><th>Intervallo</th><th style="text-align:right">Cents</th></tr></thead><tbody>'
+      + items.map(function (x) {
+        return '<tr><td>' + (x.k ? '' : esc(r.phrases[x.p].name)) + '</td><td>' + noteName(x.midi) + '</td><td>' + ivName(x.iv) + '</td><td class="n">'
+          + (x.c == null ? '–' : signed(x.c)) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="note" style="margin-top:8px">' + casaText(r) + '</p>'
+      + '<p class="note" style="margin-top:8px">Scarto in cents: −100 è un semitono sotto, +100 un semitono sopra. Un’ottava sopra o sotto conta come la nota giusta. '
+      + 'Fra una prova e l’altra il punteggio può variare di circa 5 punti per caso: conta l’andamento su 3-4 settimane.</p>';
+  }
+  // La casa di oggi accanto a quelle delle prove prima: se scende di qualche semitono, la voce sta cambiando.
+  function casaText(r) {
+    var s = 'Nota di casa di oggi: <b>' + noteName(r.casaR) + '</b>', pc = r.prevCasas || [], drop = P.casaDrop(r.casaR, pc);
+    if (pc.length) s += ' · nelle prove prima: ' + pc.map(noteName).join(', ') + '.';
+    else s += '.';
+    if (drop) s += ' È scesa di circa ' + drop + ' semitoni: può essere la muta della voce.';
+    return s;
+  }
+  function resultText() {
+    var x = lastResult, r = x.r;
+    return [x.st.name + ' · livello ' + r.level + ' · ' + x.entry.at.toLocaleDateString('it-IT') + ' · al buio · casa ' + noteName(r.casaR),
+      'Punteggio ' + x.score + '/100' + (x.ref ? ' (' + signed(x.score - x.ref.avg) + ' ' + vsText(x.ref) + ')' : '') + ' · note prese ' + x.prese + '/' + x.n,
+      'Su cosa lavorare: ' + P.work(x.items, r.phrases, x.scores).join(' ').replace(/<[^>]+>/g, ''),
+      'Frasi: ' + r.results.map(function (res, p) { return r.phrases[p].name + ' ' + res.score; }).join(' · ')].join('\n');
+  }
+  function copyText(text, btn, out, label) {
+    function fallback() { out.hidden = false; out.value = text; out.focus(); out.select(); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = label; }, 2000); }, fallback);
+    } catch (e) { fallback(); }
+  }
+  $('copyRes').addEventListener('click', function () { if (lastResult) copyText(resultText(), $('copyRes'), $('resOut'), 'Copia per il registro'); });
+  $('doneBtn').addEventListener('click', function () { renderList(); show('sList'); });
+  $('pracBtn').addEventListener('click', startPractice);
+  $('pAgain').addEventListener('click', startPractice);
+  $('pDone').addEventListener('click', function () { show('sRes'); });
+  $('lvUp').addEventListener('click', function () {
+    if (!lastResult) return;
+    lastResult.st.level = 2;
+    save();
+    $('rLevelT').textContent = 'Fatto: dalla prossima prova ' + lastResult.st.name + ' fa il livello 2. Lo storico del livello 1 resta a parte.';
+    $('lvUp').hidden = true;
+  });
+  // Una prova andata storta (rumore, interruzione) si toglie dallo storico, con «Annulla» per 6 secondi.
+  $('dropRun').addEventListener('click', function () {
+    var x = lastResult;
+    if (!x) return;
+    var i = x.st.runs.indexOf(x.entry);
+    if (i < 0) return;
+    x.st.runs.splice(i, 1);
+    save();
+    lastResult = null;
+    current = x.st;
+    renderStart();
+    show('sStart');
+    toast('Prova tolta dallo storico: non conta.', function () {
+      x.st.runs.splice(Math.min(i, x.st.runs.length), 0, x.entry);
+      save();
+      lastResult = x;
+      current = x.st;
+      show('sRes');
+      toast('La prova è di nuovo nello storico.');
+    });
+  });
+
+  // ---- Copia di sicurezza ----
+  function renderBackup() {
+    var el = $('bkState');
+    if (!store) {
+      el.className = 'note warn';
+      el.textContent = 'Questo browser non lascia salvare i dati (navigazione privata?): allievi e prove si perdono chiudendo la pagina.';
+      $('bkNudge').hidden = true;
+      return;
+    }
+    var last = lastCopy(), days = last ? Math.floor((Date.now() - last.getTime()) / 864e5) : null, old = last == null || days >= 7;
+    var some = students.some(function (s) { return s.runs.length; });
+    el.className = 'note' + (old && some ? ' warn' : '');
+    $('bkNudge').hidden = !(old && some); // il promemoria: ogni settimana, solo se c'è qualcosa da salvare
+    $('bkNudgeT').textContent = last == null ? 'Nessuna copia di sicurezza.' : 'Ultima copia: ' + days + ' giorni fa.';
+    el.textContent = 'Allievi e prove restano su questo telefono. '
+      + (last == null ? 'Salva una copia in File, su iCloud Drive: se Safari cancella i dati, si ripristina tutto da lì.'
+        : 'Ultima copia: ' + (days === 0 ? 'oggi' : days === 1 ? 'ieri' : days + ' giorni fa') + '.' + (old && some ? ' Salvane una nuova.' : ''));
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  $('bkSave').addEventListener('click', saveCopy);
+  $('bkSave2').addEventListener('click', saveCopy);
+  function saveCopy() {
+    var d = new Date(), name = 'prova-settimana-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+    var data = P.pack(students); data.copia = d.toISOString();
+    var text = JSON.stringify(data), file = null;
+    try { file = new File([text], name, { type: 'application/json' }); } catch (e) {}
+    function done() {
+      if (store) try { store.setItem(KEY_COPY, new Date().toISOString()); } catch (e) {}
+      renderBackup();
+      toast('Copia salvata: ' + name + '.');
+    }
+    function download() {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      done();
+    }
+    // Su iPhone si apre il foglio di condivisione: «Salva in File» mette la copia su iCloud Drive.
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Copia della prova della settimana' }).then(done, function (err) { if (!err || err.name !== 'AbortError') download(); });
+    } else download();
+  }
+  $('bkRestore').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('bkFile').click(); } });
+  $('bkFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var raw = null, data = null;
+      try { raw = JSON.parse(rd.result); data = P.unpack(raw); } catch (e) {}
+      if (!data || !data.length) { toast('Questo file non è una copia della prova della settimana.'); return; }
+      var prev = students, when = raw && new Date(raw.copia), nr = data.reduce(function (n, s) { return n + s.runs.length; }, 0);
+      students = data;
+      save();
+      renderList();
+      toast('Ripristinati ' + data.length + (data.length === 1 ? ' allievo' : ' allievi') + ' e ' + nr + (nr === 1 ? ' prova' : ' prove')
+        + (when && !isNaN(when.getTime()) ? ' dalla copia del ' + dLong(when) : '') + '.', function () { students = prev; save(); renderList(); toast('Ripristino annullato.'); });
+    };
+    rd.onerror = function () { toast('Non riesco a leggere questo file.'); };
+    rd.readAsText(f);
+  });
+
+  // ---- Avvio dell'audio ----
+  function startAudio() {
+    if (!run) return Promise.resolve(false);
+    return V.startMic().then(function () { if (!master) newMaster(); return true; }, function (err) {
+      var r = run;
+      run = null;
+      $('pauseOv').hidden = true;
+      if (r && r.practice) show('sRes'); else { renderStart(); show('sStart'); }
+      toast(V.micErrorText(err), null, 9000);
+      return false;
+    });
+  }
+  $('goBtn').addEventListener('click', function () {
+    if (!current) return;
+    startRun();
+    startAudio().then(function (ok) { if (ok) begin(); });
+  });
+  $('pauseBtn').addEventListener('click', pause);
+  $('resumeBtn').addEventListener('click', resume);
+  $('quitBtn').addEventListener('click', quit);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
+
+  // ---- Ciclo ----
+  function read() {
+    if (!run || !V.micReady) return NaN;
+    var r = readMic();
+    return run.phase === 'sing' || run.phase === 'casa' ? r.m : NaN; // durante gli esempi il microfono non conta
+  }
+  var last = now();
+  function loop() {
+    var t = now(), dt = Math.min(0.1, t - last);
+    last = t;
+    if (run && !run.paused && V.ctx && master) {
+      var m = read();
+      run.m = m;
+      switch (run.phase) {
+        case 'casa': stepCasa(t, dt, m); break;
+        case 'casaDone': if (t >= run.until) beginPhrase(); break;
+        case 'listen': if (t >= run.until) beginReady(); break;
+        case 'ready': if (t >= run.until) beginSing(); break;
+        case 'sing':
+          run.samples.push({ u: t - run.singT, m: m });
+          var k = Math.min(2, Math.floor((t - run.singT) / ND));
+          $('strip').querySelectorAll('i').forEach(function (b, i) { b.className = i < k ? 'past' : i === k ? 'on' : ''; });
+          var h = $('hear'), heard = !isNaN(m);
+          h.textContent = 'nota ' + (k + 1) + ' di 3 · ' + (heard ? 'ti sento' : 'non ti sento');
+          h.className = heard ? 'hear' : '';
+          if (t >= run.until) endSing();
+          break;
+        case 'reveal': if (t >= run.until) beginPhrase(); break;
+      }
+    }
+    if (!$('sRun').hidden) draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Disegno ----
+  var cv = $('cv'), g = cv.getContext('2d'), W = 0, H = 0;
+  function resize() {
+    var d = window.devicePixelRatio || 1;
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    g.setTransform(d, 0, 0, d, 0, 0);
+  }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(resize); ro.observe(cv); } else window.addEventListener('resize', resize);
+  function bar(x0, x1, y, color, alpha) {
+    g.globalAlpha = alpha;
+    g.strokeStyle = color; g.lineWidth = 14; g.lineCap = 'round';
+    g.shadowColor = color; g.shadowBlur = 16;
+    g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+    g.shadowBlur = 0; g.globalAlpha = 1;
+  }
+  function label(text, x, y, color, size) {
+    g.font = '500 ' + (size || 15) + 'px Outfit, system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+    g.fillText(text, x, y);
+  }
+  function draw(t) {
+    g.clearRect(0, 0, W, H);
+    if (!run) return;
+    var top = 150, bottom = H - 110, left = 34, right = W - 26, slot = (right - left) / 3;
+    if (run.phase === 'casa' || run.phase === 'casaDone') { drawCasa(t, (top + bottom) / 2); return; }
+    if (!run.phrases || run.p < 0 || run.p >= run.phrases.length) return;
+    var lo = run.tonic - 5, hi = run.tonic + 11;
+    function y(m) { return top + (hi - m) / (hi - lo) * (bottom - top); }
+    var ph = run.phrases[run.p], guida = run.mode === 'guida';
+    // righe di riferimento leggere, solo con la guida
+    if (guida) {
+      [-3, 0, 2, 4, 5, 7, 9].forEach(function (v) {
+        g.strokeStyle = 'rgba(163,172,220,.12)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(left, y(run.tonic + v)); g.lineTo(right, y(run.tonic + v)); g.stroke();
+        g.font = '400 13px Outfit, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(163,172,220,.6)';
+        g.fillText(P.solf(v), 4, y(run.tonic + v));
+      });
+    }
+    var phase = run.phase, u = t - run.singT;
+    ph.midi.forEach(function (m, k) {
+      var x0 = left + k * slot + 10, x1 = left + (k + 1) * slot - 10, a = 0;
+      if (phase === 'listen') { var s = run.listenT + k * (LDUR + LGAP); a = t >= s ? (t < s + LDUR ? 1 : 0.45) : 0; }
+      else if (phase === 'ready') a = guida ? 0.6 : 0.25;
+      else if (phase === 'sing') a = guida ? (k === Math.floor(u / ND) ? 1 : 0.55) : 0;
+      else if (phase === 'reveal') a = 0.9;
+      if (a) bar(x0, x1, y(m), '#7ef0ff', a);
+    });
+    if (phase === 'sing') {
+      var xu = left + clamp(u / (3 * ND), 0, 1) * (right - left);
+      g.strokeStyle = 'rgba(238,241,255,.35)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(xu, top - 20); g.lineTo(xu, bottom + 20); g.stroke();
+      if (guida) {
+        g.strokeStyle = '#ffd27a'; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
+        g.shadowColor = '#ffd27a'; g.shadowBlur = 12;
+        g.beginPath();
+        var pen = false;
+        run.samples.forEach(function (q) {
+          if (isNaN(q.m)) { pen = false; return; }
+          var k = Math.min(2, Math.floor(q.u / ND)), tm = ph.midi[k], mm = q.m + 12 * Math.round((tm - q.m) / 12);
+          var x = left + (q.u / (3 * ND)) * (right - left), yy = y(mm);
+          if (pen) g.lineTo(x, yy); else g.moveTo(x, yy);
+          pen = true;
+        });
+        g.stroke(); g.shadowBlur = 0;
+        if (!isNaN(run.m)) { var k2 = Math.min(2, Math.floor(u / ND)), tm2 = ph.midi[k2]; g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(xu, y(run.m + 12 * Math.round((tm2 - run.m) / 12)), 7, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    if (phase === 'reveal') {
+      var res = run.results[run.results.length - 1], since = t - (run.until - 2.1);
+      res.per.forEach(function (c, k) {
+        var cx = left + (k + 0.5) * slot, ty = y(ph.midi[k]), show = clamp((since - k * 0.18) / 0.25, 0, 1);
+        if (!show) return;
+        if (c == null) { label('non sentita', cx, ty - 26, '#a3acdc', 14); return; }
+        var dy = y(ph.midi[k] + c / 100) - ty, col = tone(c);
+        g.globalAlpha = show;
+        g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 14;
+        g.beginPath(); g.arc(cx, ty + dy * show, 9, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+        label(Math.abs(c) <= 15 ? 'giusta' : signed(c) + ' c', cx, ty + dy * show + (c > 0 ? -24 : 24), col, 15);
+        g.globalAlpha = 1;
+      });
+    }
+  }
+  function drawCasa(t, cy) {
+    var cx = W / 2, R = Math.min(W * 0.28, 90), f = run.finder, done = run.phase === 'casaDone';
+    g.strokeStyle = 'rgba(163,172,220,.2)'; g.lineWidth = 10;
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+    var p = done ? 1 : f ? f.hold : 0;
+    if (p > 0) {
+      g.strokeStyle = '#ffd27a'; g.shadowColor = '#ffd27a'; g.shadowBlur = 18; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); g.stroke(); g.shadowBlur = 0;
+    }
+    if (done) label(noteName(run.casaR), cx, cy, '#eef1ff', 34);
+    else if (f && !isNaN(f.m)) label(noteName(f.m), cx, cy, 'rgba(238,241,255,.8)', 28);
+    else label('…', cx, cy, '#a3acdc', 28);
+  }
+
+  // ---- Versioni e avvisi ----
+  if (window.Versioni) {
+    $('versionsSum').textContent = 'Versioni e novità · ' + Versioni.current('prova');
+    $('versionsList').innerHTML = Versioni.html('prova');
+  } else $('versions').hidden = true;
+  // Aperta a tutto schermo dalla schermata Home (su iOS 26 «Apri come app web» è acceso di serie): lì l'iPhone spesso
+  // blocca il microfono, quindi lo si dice e si spiega come farla aprire in Safari.
+  $('appNote').hidden = !(navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+
+  renderList();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-// Prove delle app di intonazione (Rullo, Sirena, Canta con Lu).
+// Prove delle app di intonazione (Rullo, Sirena, Canta con Lu, Prova della settimana).
 // Node semplice, nessuna dipendenza:   node apps/tests/run.js
-// Con Playwright installato prova anche le tre app in un browser con un microfono finto
+// Con Playwright installato prova anche le app in un browser con un microfono finto
 // (per saltare quella parte: node apps/tests/run.js --senza-browser).
 // Esce con stato 1 se una prova fallisce. Va lanciato prima di ogni rilascio che tocca apps/.
 'use strict';
@@ -266,6 +266,129 @@ section('Sirena: la misura nota per nota dei tratti');
   check('percorso: dieci tappe, ognuna con tratti, un esercizio o un brano', T.PERCORSO.length === 10 && T.PERCORSO.every((p) => p.name && p.text && (p.pats || p.ex || p.song)));
 }
 
+// ---------------------------------------------------------------- Prova della settimana: misura e punteggio
+// La prova è congelata: le frasi, il "do" rispetto alla nota comoda, i tempi e il punteggio non devono cambiare,
+// altrimenti i numeri di settimana in settimana non si confrontano più. La prima prova qui sotto ne tiene una copia:
+// se fallisce per una modifica voluta, va prima registrata la decisione in docs/decisioni.md.
+// Poi una voce sintetica canta le frasi con scarti noti; la lettura passa dal lettore vero della voce e dalla
+// misura di apps/prova/prova.js.
+section('Prova della settimana: misura e punteggio');
+{
+  const sandbox = { window: {}, Date };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(APPS, 'prova', 'prova.js'), 'utf8'), sandbox);
+  const PR = sandbox.window.Prova;
+  const plain = (o) => JSON.parse(JSON.stringify(o));
+  const FROZEN = {
+    levels: {
+      1: { below: 1, phrases: [['Passi in su', [0, 2, 4]], ['Passi in giù', [4, 2, 0]], ['Su e giù', [0, 2, 0]], ['Giù e su', [4, 2, 4]],
+        ['Il mezzo tono', [4, 5, 4]], ['Terza in su', [0, 4, 2]], ['Terza in giù', [4, 0, 2]], ['La terza sotto', [0, -3, 0]]] },
+      2: { below: 3, phrases: [['Passi in su', [0, 2, 4]], ['Passi in giù', [4, 2, 0]], ['Salti in su', [0, 4, 7]], ['Salti in giù', [7, 4, 0]],
+        ['La quarta', [0, 5, 4]], ['Fino al la', [4, 7, 9]], ['La terza sotto', [0, -3, 0]], ['La quinta', [0, 7, 4]]] },
+    },
+    times: [1.2, 0.35, 0.08, 5, 0.72, 0.12], levelUp: 80,
+  };
+  const now = { levels: {}, times: [PR.ND, PR.ARRIVE, PR.LEAVE, PR.MIN_SAMPLES, PR.LDUR, PR.LGAP], levelUp: PR.LEVEL_UP };
+  for (const l of [1, 2]) now.levels[l] = { below: PR.LEVELS[l].below, phrases: PR.LEVELS[l].phrases.map((x) => [x.name, plain(x.v)]) };
+  check('la prova è congelata: frasi, «do» rispetto alla nota comoda, tempi e soglia del livello 2 come decisi il 18 dicembre',
+    JSON.stringify(now) === JSON.stringify(FROZEN), JSON.stringify(now));
+  const l1 = PR.LEVELS[1].phrases, all1 = [].concat(...l1.map((x) => x.v)).map((v) => v - PR.LEVELS[1].below);
+  check('livello 1: nessuna frase va oltre la terza (né salto né estensione oltre 4 semitoni), nota comoda al centro (da 4 sotto a 4 sopra)',
+    l1.every((x) => Math.max(...x.v) - Math.min(...x.v) <= 4 && x.v.every((v, k) => !k || Math.abs(v - x.v[k - 1]) <= 4))
+      && Math.min(...all1) === -4 && Math.max(...all1) === 4);
+  check('punteggio di una nota: 100 entro 15 cents, 82 a 30 cents, 0 da un semitono in su, 0 se non sentita',
+    [0, -15, 30, -30, 100, 140, null].map(PR.noteScore).join(' ') === '100 100 82 82 0 0 0', [0, -15, 30, -30, 100, 140, null].map(PR.noteScore).join(' '));
+
+  // Canta le note `midis` (spostate di `shift` semitoni: -12 è un'ottava sotto) con gli scarti `cents`, 1,2 secondi
+  // l'una, legate; uno scarto null è silenzio. La misura è quella dell'app, contro le note della prova `midis`.
+  // `truth`: lo scarto vero di ogni nota, letto dalla frequenza generata nella finestra di misura.
+  const sing = (midis, cents, voice = {}, shift = 0) => {
+    const feed = reader(LU), LEAD = 0.1, samples = [];
+    const sig = phrase(Object.assign({ notes: midis.map((m, k) => [m + shift + (cents[k] || 0) / 100, PR.ND, k > 0 && cents[k] != null && cents[k - 1] != null ? 1 : 0]),
+      lead: LEAD, vib: 35, seed: 21 }, voice));
+    const heard = midis.map(() => []);
+    for (let s = 0; s + WIN <= sig.x.length; s += HOP) {
+      const t = (s + WIN) / SR, u = t - LEAD, k = Math.floor(u / PR.ND);
+      const mute = cents[k] == null, m = feed(mute ? new Float32Array(WIN) : sig.x.subarray(s, s + WIN), t);
+      if (u < 0 || u >= midis.length * PR.ND) continue;
+      samples.push({ u, m });
+      const f = u - k * PR.ND;
+      if (!mute && f >= PR.ARRIVE && f <= PR.ND - PR.LEAVE) {
+        let sum = 0, n = 0;
+        for (let i = s; i < s + WIN; i += 16) if (!Number.isNaN(sig.truth[i])) { sum += midi(sig.truth[i]); n++; }
+        if (n) heard[k].push(((sum / n) - midis[k] - shift) * 100);
+      }
+    }
+    const per = PR.stats(midis, samples);
+    return { per, score: PR.phraseScore(per), truth: heard.map((d) => (d.length ? Math.round(d.sort((a, b) => a - b)[d.length >> 1]) : null)) };
+  };
+  const near = (r, d) => r.per.every((c, k) => (r.truth[k] == null ? c == null : c != null && Math.abs(c - r.truth[k]) <= d));
+  const show = (r) => r.per.join(' ') + ' (cantato ' + r.truth.join(' ') + ')';
+  const tonic = 66, ph = PR.phrasesFor(1, tonic)[6]; // Terza in giù: mi, do, re
+  const fine = sing(ph.midi, [0, 0, 0], { jit: 0.001 });
+  check('voce intonata: le tre note entro 5 cents, frase sopra 95', fine.per.every((c) => Math.abs(c) <= 5) && fine.score >= 95, show(fine) + ' · ' + fine.score);
+  const off = [[-34, 0, 27], [12, -48, 5], [60, 20, -75]].map((c) => sing(ph.midi, c, { jit: 0.001 }));
+  check('scarti di −34, +27, −48, +60, −75 cents riportati entro 6 cents da quello che è stato cantato', off.every((r) => near(r, 6)), off.map(show).join(' | '));
+  check('il punteggio della frase segue: più lontano, meno punti', off[0].score > off[1].score && off[1].score > off[2].score, off.map((r) => r.score).join(' > '));
+  const oct = sing(ph.midi, [-20, 15, -30], { vowel: 'o' }, -12);
+  check('una voce che cambia, un’ottava sotto, conta come la nota giusta: scarti misurati come cantati (entro 8 cents)', near(oct, 8), show(oct));
+  const voices = [['bambina, vocale u', { vowel: 'u', fk: 1.25 }], ['voce ruvida', { fry: 0.35 }], ['in una stanza con eco', { echo: 0.5 }]];
+  const vr = voices.map(([, v]) => sing(ph.midi, [-20, 15, -30], v));
+  check('voci di bambina, ruvide e con eco: misura entro 10 cents da quello che è stato cantato', vr.every((r) => near(r, 10)),
+    vr.map((r, i) => voices[i][0] + ': ' + show(r)).join(' | '));
+  const hole = sing(ph.midi, [0, null, 0]);
+  check('una nota non cantata resta senza misura e vale 0', hole.per[1] == null && hole.per[0] != null && hole.per[2] != null && hole.score <= 67, show(hole) + ' · ' + hole.score);
+
+  // La nota di casa, dal lettore vero
+  const casaAt = (notes, voice = {}) => {
+    const feed = reader(LU), sig = phrase(Object.assign({ notes, lead: 0.3, vib: 30, seed: 4 }, voice)), f = PR.casaFinder();
+    let prev = 0;
+    for (let s = 0; s + WIN <= sig.x.length; s += HOP) {
+      const t = (s + WIN) / SR, c = f.step(t, t - prev, feed(sig.x.subarray(s, s + WIN), t));
+      prev = t;
+      if (c != null) return { casa: c, t: t - 0.3 };
+    }
+    return null;
+  };
+  const held = casaAt([[67.2, 2.5]]);
+  check('nota di casa: una nota tenuta diventa la casa in meno di un secondo', held && Math.abs(held.casa - 67.2) < 0.3 && held.t < 1, JSON.stringify(held));
+  const c1 = PR.casaFor(held.casa, 1), c2 = PR.casaFor(held.casa, 2);
+  check('il «do» della prova: 1 semitono sotto la casa al livello 1, 3 al livello 2', c1.casaR === 67 && c1.tonic === 66 && c2.tonic === 64, JSON.stringify([c1, c2]));
+  check('una casa fuori zona si tiene fra Mi3 e Sol5', PR.casaFor(45, 1).casaR === 52 && PR.casaFor(84.4, 2).casaR === 79);
+  const wander = casaAt([[60, 0.45], [63, 0.45], [60, 0.45], [63, 0.45], [60, 0.45], [63, 0.45], [60, 0.45], [63, 0.45], [60, 0.45], [63, 0.45], [60, 0.45], [63, 0.45]]);
+  check('una voce che non si ferma su una nota: dopo 4 secondi di canto vale il valore centrale', wander && wander.casa > 59.5 && wander.casa < 63.5 && wander.t > 3.9,
+    JSON.stringify(wander));
+
+  // La prova intera e lo storico
+  const phs = PR.phrasesFor(1, 66), flat = phs.map(() => ({ per: [-30, -30, -30] })), sm = PR.summary(phs, flat);
+  check('prova intera: 24 note a 30 cents sotto danno 82, tutte prese', sm.score === 82 && sm.prese === 24 && sm.n === 24 && sm.items[1].iv === 2, JSON.stringify([sm.score, sm.prese]));
+  check('su cosa lavorare: dice dove resta sotto e di quanto', /<b>sotto<\/b>: in media 30 cents/.test(PR.work(sm.items, phs, phs.map(() => 82))[0]), PR.work(sm.items, phs, phs.map(() => 82)).join(' '));
+  const runs = [70, 74, 78].map((score, i) => ({ score, level: 1, at: new Date(2026, 10, 26 + 7 * i) }));
+  check('confronto con la media delle ultime 3 prove dello stesso livello', PR.refAvg(runs).avg === 74 && PR.refAvg(runs).n === 3
+    && PR.sameLevel(runs.concat([{ score: 40, level: 2 }]), 1).length === 3);
+  check('andamento: da 4 prove; «in salita» da 5 punti in più', PR.trend([70, 74, 78]) === null && PR.trend([60, 62, 61, 70, 74, 78]).dir === 'su'
+    && PR.trend([70, 72, 71, 73]).dir === 'stabile', JSON.stringify(PR.trend([60, 62, 61, 70, 74, 78])));
+  check('livello 2 proposto da 80 di media sulle ultime 3, non prima', PR.levelUp([78, 80, 83]) === 80 && PR.levelUp([78, 79, 80]) === null && PR.levelUp([95, 95]) === null);
+  check('esercizio con la guida: le due frasi più basse sotto 90; se sono tutte sopra, la più bassa',
+    PR.practicePick([95, 70, 85, 92, 60, 99, 91, 93]).join() === '4,1' && PR.practicePick([95, 92, 99, 91, 93, 96, 94, 97]).join() === '3');
+  check('avviso di muta: casa scesa di 2,5 semitoni o più rispetto alle prove prima (almeno due)',
+    PR.casaDrop(60, [64, 63, 64]) === 4 && PR.casaDrop(62, [63, 64]) === null && PR.casaDrop(58, [64]) === null);
+
+  // Salvataggio e copia di sicurezza
+  const st = [{ id: 'a', name: 'Giulia', level: 2, runs: [{ at: new Date('2026-12-10T10:00:00Z'), level: 2, casa: 67, score: 66, items: [{ p: 0, k: 0, c: -12, midi: 64, iv: null }] }] }];
+  const back = PR.unpack(JSON.parse(JSON.stringify(PR.pack(st))));
+  check('la copia si rilegge identica', JSON.stringify(PR.pack(back)) === JSON.stringify(PR.pack(st)));
+  check('un file che non è una copia viene rifiutato', [null, {}, { students: 'x' }, 'testo', 42].every((o) => PR.unpack(o) === null));
+  const odd = PR.unpack({ students: [
+    { id: 'a', name: '<img src=x onerror=alert(1)>', level: 7, runs: [
+      { at: '2026-12-01', level: 1, score: 140 }, { at: 'ieri', level: 1, score: 50 }, { at: '2026-12-02', level: 3, score: 50 },
+      { at: '2026-12-03', level: 1, score: 61, fake: true }, { at: '2026-12-04', level: 1, score: 55.4, casa: 200 }] },
+    { id: 'a', name: 'Doppio', runs: [] }, { name: '   ' }, null, { id: '../x', name: 'Strano' }] });
+  check('dati strani: tiene solo ciò che ha senso (punteggi, date e livelli validi; niente prove della voce finta delle bozze; nomi doppi rinominati)',
+    odd.length === 3 && odd[0].level === 1 && odd[0].runs.length === 1 && odd[0].runs[0].score === 55 && odd[0].runs[0].casa === null
+      && odd[1].id !== 'a' && odd[2].id !== '../x' && odd[0].name === '<img src=x onerror=alert(1)>', JSON.stringify(odd));
+}
+
 // ---------------------------------------------------------------- elenco delle versioni
 section('Elenco delle versioni');
 {
@@ -278,11 +401,13 @@ section('Elenco delle versioni');
     check(`${app}: versioni in ordine, dalla più recente (${Vs.current(app)})`, vers.length >= 3 && vers.every((v, i) => !i || v < vers[i - 1]) && html.includes('<li>'),
       vers.join(' '));
   }
+  const pv = [...Vs.html('prova').matchAll(/Versione (\d+)\.(\d+)/g)];
+  check(`prova: c'è l'elenco delle versioni (${Vs.current('prova')})`, pv.length >= 1 && Vs.html('prova').includes('<li>'));
 }
 
 // ---------------------------------------------------------------- le pagine
 section('Pagine delle app');
-for (const app of ['rullo', 'sirena', 'bimbi']) {
+for (const app of ['rullo', 'sirena', 'bimbi', 'prova']) {
   const html = fs.readFileSync(path.join(APPS, app, 'index.html'), 'utf8');
   const script = (html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/) || [])[1] || '';
   let syntax = null;

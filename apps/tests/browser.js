@@ -1,4 +1,4 @@
-// Prove nel browser: le tre app aperte con le stesse regole di indirizzo di Vercel e un microfono finto
+// Prove nel browser: le app aperte con le stesse regole di indirizzo di Vercel e un microfono finto
 // che "canta" una voce sintetica. Servono Playwright e il suo Chromium; run.js le salta se mancano.
 'use strict';
 const fs = require('fs');
@@ -54,6 +54,30 @@ module.exports = async function browserTests({ chromium }, check) {
   const known = ([level]) => {
     localStorage.setItem('sirena.settings.v2', JSON.stringify({ level, wavesV2: true }));
     localStorage.setItem('sirena.center.v1', '55');
+  };
+  // Prova della settimana: al posto del microfono un oscillatore che canta le note della prova, lette dalla pagina
+  // (la nota comoda quando la chiede, poi la nota della frase indicata in basso), con lo scarto in cents scelto.
+  const singer = ({ cents, casa }) => {
+    let level = 1;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext(), o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), dest = ctx.createMediaStreamDestination();
+      o.type = 'sawtooth'; lp.type = 'lowpass'; lp.frequency.value = 1800; g.gain.value = 0;
+      o.connect(lp).connect(g).connect(dest); o.start();
+      setInterval(() => {
+        const $ = (id) => document.getElementById(id), P = window.Prova, lv = /Livello (\d)/.exec($('hStep').textContent);
+        if (lv) level = +lv[1];
+        let m = null;
+        if (/Canta una nota comoda/.test($('pill').textContent)) m = casa;
+        else if (!$('strip').hidden) {
+          const k = +(/nota (\d)/.exec($('hear').textContent) || [0, 1])[1] - 1;
+          const ph = P.LEVELS[1].phrases.concat(P.LEVELS[2].phrases).filter((x) => x.name === $('hName').textContent)[0];
+          if (ph) m = P.casaFor(casa, level).tonic + ph.v[k] + cents / 100;
+        }
+        if (m == null) g.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+        else { o.frequency.setTargetAtTime(440 * 2 ** ((m - 69) / 12), ctx.currentTime, 0.005); g.gain.setTargetAtTime(0.25, ctx.currentTime, 0.01); }
+      }, 10);
+      return dest.stream;
+    };
   };
   const turn = (page, text, ms) => page.waitForFunction((t) => document.getElementById('turn').textContent === t, text, { timeout: ms });
 
@@ -154,6 +178,36 @@ module.exports = async function browserTests({ chromium }, check) {
       check('Canta con Lu: la zona comoda della voce viene misurata', !!range && range.lo >= 58 && range.hi <= 80 && range.hi - range.lo >= 5, JSON.stringify(range));
       await page.close();
     }],
+    [steady, async (browser, check) => {
+      // Prova della settimana: una prova intera con la voce 30 cents sotto, il salvataggio, «Non contare questa prova»
+      const page = await open(browser, '/prova', singer, { cents: -30, casa: 67 });
+      check('Prova della settimana: si apre con l’elenco vuoto e l’invito ad aggiungere un allievo', await page.isVisible('#empty'));
+      await page.fill('#addName', 'Giulia <b>R.</b>');
+      await page.click('#addForm button');
+      check('Prova della settimana: il nome scritto si mostra come testo', (await page.textContent('.stu .who b')) === 'Giulia <b>R.</b>');
+      await page.click('.stu');
+      await page.click('#goBtn');
+      await page.waitForSelector('#sRes:not([hidden])', { timeout: 120000 });
+      await page.waitForTimeout(800);
+      const score = +(await page.textContent('#rScore')), work = await page.textContent('#rWork');
+      const run = await page.evaluate(() => JSON.parse(localStorage.getItem('prova.dati.v1')).students[0].runs[0]);
+      check('Prova della settimana: la nota comoda cantata (Sol4) è la casa della prova', run && run.casa === 67, JSON.stringify(run && run.casa));
+      check('Prova della settimana: una voce 30 cents sotto prende circa 82 (fra 76 e 88) e il risultato dice «sotto»',
+        score >= 76 && score <= 88 && /sotto/.test(work), score + ' · ' + work);
+      check('Prova della settimana: la prova è salvata con le sue 24 note', run.items.length === 24 && run.score === score && run.level === 1);
+      await page.click('#doneBtn');
+      await page.reload();
+      await page.waitForTimeout(300);
+      check('Prova della settimana: dopo aver ricaricato la pagina la prova c’è ancora', (await page.textContent('.stu .last b')) === String(score));
+      await page.click('.stu');
+      await page.click('#goBtn');
+      await page.waitForFunction(() => document.getElementById('pill').textContent === 'Ascolta', null, { timeout: 15000 });
+      await page.click('#pauseBtn');
+      await page.click('#quitBtn');
+      const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('prova.dati.v1')).students[0].runs.length);
+      check('Prova della settimana: una prova interrotta non si salva', kept === 1 && await page.isVisible('#sStart'));
+      await page.close();
+    }],
   ];
   const results = await Promise.all(groups.map(async ([file, job], i) => {
     const out = [], browser = await launch(file);
@@ -164,7 +218,7 @@ module.exports = async function browserTests({ chromium }, check) {
   }));
   for (const out of results) for (const a of out) check(...a);
 
-  check('nessun errore JavaScript nelle tre app', errors.length === 0, errors.join(' | '));
+  check('nessun errore JavaScript nelle app', errors.length === 0, errors.join(' | '));
   server.close();
   fs.rmSync(dir, { recursive: true, force: true });
 };

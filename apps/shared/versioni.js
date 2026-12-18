@@ -86,6 +86,17 @@ window.Versioni = (() => {
       ] },
       { v: '1.0', date: '2026-10-27', items: ['La cometa luminosa da far volare con la voce lungo una scia di luce, attraverso le porte.'] },
     ],
+    prova: [
+      { v: '1.0', date: '2026-12-18', items: [
+        'La prova di intonazione da fare a ogni lezione, sempre uguale: prima una nota comoda, poi 8 frasi di 3 note suonate '
+          + 'al pianoforte, da ripetere al buio. Esce un punteggio da 0 a 100, confrontato con la media delle ultime 3 prove.',
+        'Due livelli: il primo resta entro la terza, il secondo aggiunge do-mi-sol, la quarta e la quinta. '
+          + 'Da 80 di media l’app propone il livello 2; decide l’insegnante.',
+        'Dopo la prova, l’esercizio con la guida sulle frasi più difficili, che non conta nel punteggio.',
+        'Allievi e prove restano sull’iPhone, con la copia di sicurezza in File e il promemoria ogni settimana.',
+        'Si può correggere il nome di un allievo, eliminarlo e togliere dallo storico una prova andata storta, sempre con «Annulla».',
+      ] },
+    ],
     bimbi: [
       { v: '1.8', date: '2026-11-03', items: [RUVIDA('Lu')] },
       { v: '1.7', date: '2026-11-03', items: [ELENCO('nell’Area adulti')] },

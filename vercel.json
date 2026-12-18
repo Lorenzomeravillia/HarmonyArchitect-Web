@@ -46,6 +46,18 @@
       "destination": "/apps/bimbi/$1"
     },
     {
+      "source": "/prova",
+      "destination": "/apps/prova/index.html"
+    },
+    {
+      "source": "/prova/",
+      "destination": "/apps/prova/index.html"
+    },
+    {
+      "source": "/prova/(.*)",
+      "destination": "/apps/prova/$1"
+    },
+    {
       "source": "/test-microfono",
       "destination": "/apps/test-microfono/index.html"
     },
@@ -96,6 +108,15 @@
     },
     {
       "source": "/bimbi",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/prova",
       "headers": [
         {
           "key": "Cache-Control",
