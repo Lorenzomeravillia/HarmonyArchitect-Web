@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tre vesti per Canta con Lu</title>
+<title>Canta con Lu in 3D · bozza 2</title>
 <meta name="robots" content="noindex">
 <base href="/vesti/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Stessi colori e carattere di Canta con Lu, un solo aspetto chiaro. La scena al centro, il resto fa da cornice. */
+/* Bozza 2: solo il mondo 3D, con tre cieli e tre scie da provare. Stessi colori e carattere di Canta con Lu. */
 :root {
   --sky-top: #7ccaf5; --sky-bottom: #e4f5ff;
   --ink: #22405a; --muted: #4d6b83; --card: #ffffff; --line: #cfe3f1;
@@ -33,7 +33,7 @@ h1, h2, h3 { text-wrap: balance; }
 .top h1 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 700; }
 .top p { margin: 6px 0 0; max-width: 60ch; font-size: 16px; }
 
-.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 4px; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 18px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 4px; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 18px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
 .seg button { min-height: 46px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; font-size: 15px; padding: 4px 2px; line-height: 1.1; color: var(--muted);
   transition: background .18s, color .18s, transform 380ms var(--spring); }
 .seg button:active { transform: scale(.95); transition-duration: 80ms; }
@@ -47,7 +47,6 @@ h1, h2, h3 { text-wrap: balance; }
   border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(34, 64, 90, .25); touch-action: none; -webkit-user-select: none; user-select: none; }
 @media (max-width: 899px) { .stage { height: calc(100vh - 228px); min-height: 340px; border-radius: 22px; } }
 #view, #view canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
-#oggiImg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .pillb { min-height: 44px; border-radius: 22px; border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 3px 10px rgba(34, 64, 90, .2); padding: 0 14px; font-weight: 600; font-size: 15px; display: flex; align-items: center; white-space: nowrap; }
@@ -56,23 +55,31 @@ h1, h2, h3 { text-wrap: balance; }
 .pillb.ico { width: 44px; padding: 0; justify-content: center; margin-right: 8px; }
 .pillb.ico svg { width: 22px; height: 22px; margin: 0; }
 .pillb.ico[aria-pressed=true] { background: var(--star); color: #4a3400; }
-.count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count { transform-origin: 100% 50%; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .count i { color: #f0a500; font-style: normal; margin-right: 6px; }
 .count.bump { animation: bump .4s var(--spring); }
-@keyframes bump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
-.hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); text-align: center; padding: 8px 14px; border-radius: 16px;
+@keyframes bump { 0% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.hint { position: absolute; left: 50%; bottom: 68px; transform: translateX(-50%); max-width: calc(100% - 24px); text-align: center; padding: 8px 14px; border-radius: 16px;
   background: rgba(255, 255, 255, .9); font-size: 14px; font-weight: 500; box-shadow: 0 3px 10px rgba(34, 64, 90, .18); pointer-events: none; transition: opacity .4s; }
 .hint.off { opacity: 0; }
 .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(100% - 48px); max-width: 300px; text-align: center; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .94); font-weight: 500; }
 .msg small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.35; font-weight: 400; opacity: .8; overflow-wrap: anywhere; }
 .stage.conMsg .hint { display: none; }
-.tagOggi { position: absolute; left: 12px; bottom: 14px; padding: 6px 12px; border-radius: 14px; background: rgba(34, 64, 90, .85); color: #fff; font-size: 14px; }
+.msg .retry { margin: 10px auto 0; padding: 0 24px; background: var(--star); color: #4a3400; justify-content: center; box-shadow: 0 3px 0 #e0a800; }
+.trailBtn { position: absolute; left: 12px; bottom: 12px; transition: transform 380ms var(--spring); }
+.trailBtn:active { transform: scale(.95); transition-duration: 80ms; }
+.trailBtn svg { fill: #f0a500; stroke: none; }
+/* la stellina che vola dalla stella presa fino al contatore: non deve mai prendere i tocchi */
+.fly { position: absolute; margin: -15px 0 0 -12px; font-size: 26px; line-height: 30px; font-style: normal; color: #ffc21f; text-shadow: 0 0 8px rgba(255, 226, 130, .95), 0 1px 2px rgba(120, 80, 0, .35);
+  pointer-events: none; z-index: 2; transition: transform .5s cubic-bezier(.5, 0, .7, 1), opacity .5s ease-in; will-change: transform; }
+.count.party { animation: bump2 .7s var(--spring); }
+@keyframes bump2 { 0% { transform: scale(1.12) rotate(-4deg); background: var(--star); } 60% { background: var(--star); } 100% { transform: scale(1); } }
 
 body.full { overflow: hidden; }
 body.full .stage { position: fixed; top: 0; left: 0; right: 0; bottom: 0; height: auto; min-height: 0; border-radius: 0; border: 0; z-index: 20; }
 body.full .seg { position: fixed; left: 10px; right: 10px; top: 64px; margin: 0; z-index: 21; background: rgba(255, 255, 255, .88); }
-body.full .hint { bottom: 96px; }
-body.full .tagOggi { bottom: 96px; }
+body.full .hint { bottom: 132px; }
+body.full .trailBtn { bottom: 78px; }
 
 /* Scheda dello stile scelto e altre strade */
 .card { border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 16px 18px; }
@@ -97,14 +104,8 @@ body.full .tagOggi { bottom: 96px; }
 .taskbar b { background: var(--star); color: #4a3400; border-radius: 12px; padding: 3px 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (min-width: 900px) { .taskbar { display: none; } }
 
-.more { margin-top: 28px; }
-.more > h2, .qs > h2 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
-.more > p, .qs > p { margin: 0 0 12px; max-width: 62ch; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); grid-gap: 14px; gap: 14px; }
-.card h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
-.card p { margin: 0; font-size: 15px; }
-.card p + p { margin-top: 8px; }
-.tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 10px; padding: 1px 8px; background: #e4f5ff; color: var(--muted); margin-bottom: 6px; }
+.qs > h2 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.qs > p { margin: 0 0 12px; max-width: 62ch; }
 
 .qs { max-width: 720px; margin-top: 32px; }
 .q { border-top: 1px solid var(--line); padding: 14px 0; }
@@ -132,21 +133,19 @@ body.full .tagOggi { bottom: 96px; }
 <body>
 <div class="page">
   <header class="top">
-    <h1>Tre vesti per Canta con Lu</h1>
-    <p>La stessa scena del gioco, rifatta in tre modi diversi. Cambia solo la grafica: Lu vola, la voce la porta su e giù, e si prendono le stelle.</p>
+    <h1>Canta con Lu in 3D</h1>
+    <p>Bozza 2. Il mondo 3D che hai scelto, con le tue correzioni: la festa solo ogni cinque stelle, la stella che scoppia in scintille, una scia luminosa al posto del fumo.</p>
   </header>
 
-  <div class="seg" id="styleSeg" role="group" aria-label="Stile grafico">
-    <button type="button" data-s="oggi" aria-pressed="false">Oggi</button>
-    <button type="button" data-s="carta" aria-pressed="true">Carta</button>
-    <button type="button" data-s="mondo" aria-pressed="false">Mondo 3D</button>
-    <button type="button" data-s="giochi" aria-pressed="false">Giocattoli</button>
+  <div class="seg" id="skySeg" role="group" aria-label="Ora del giorno">
+    <button type="button" data-s="giorno" aria-pressed="true">Giorno</button>
+    <button type="button" data-s="tramonto" aria-pressed="false">Tramonto</button>
+    <button type="button" data-s="notte" aria-pressed="false">Notte</button>
   </div>
 
   <div class="layout">
     <section class="stage" id="stage" aria-label="La scena di prova">
       <div id="view"></div>
-      <img id="oggiImg" src="img/oggi.png" alt="Il gioco com'è oggi: cielo azzurro, due colline verdi, Lu come un cerchio rosa con le ali e gli oggetti presi dalle emoji del telefono" hidden>
       <div class="hud">
         <button type="button" class="pillb" id="fullBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullLbl">Ingrandisci</span></button>
         <span class="hudR">
@@ -156,41 +155,26 @@ body.full .tagOggi { bottom: 96px; }
       </div>
       <div class="msg" id="msg" hidden></div>
       <div class="hint" id="hint">Trascina il dito su e giù: fa la parte della voce</div>
-      <div class="tagOggi" id="tagOggi" hidden>Immagine ferma del gioco di oggi</div>
+      <button type="button" class="pillb trailBtn" id="trailBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span id="trailLbl">Scia: scintille</span></button>
     </section>
 
     <div class="side">
-      <section class="card" id="info" aria-live="polite"></section>
+      <section class="card" id="info">
+        <h2>Cosa è cambiato dalla bozza 1</h2>
+        <dl class="facts">
+          <div><dt>La giravolta</dt><dd>C’è solo ogni cinque stelle, come festa, e cambia ogni volta: giravolta, capriola, balletto. A ogni stella Lu fa solo un piccolo balzo.</dd></div>
+          <div><dt>La stella presa</dt><dd>Si chiude su se stessa in un attimo, con un anello e qualche scintilla. Una stellina vola nel contatore.</dd></div>
+          <div><dt>La scia</dt><dd>Niente più fumo. Si sceglie fra scintille dorate, un nastro di luce, o nessuna scia.</dd></div>
+          <div><dt>Il mondo</dt><dd>Tre cieli, acqua che luccica, alberi ed erba mossi dal vento, casette, lucciole e stelle di notte.</dd></div>
+          <div><dt>Lu</dt><dd>È ancora quella di prima. La ridisegniamo quando hai un’immagine che ti piace.</dd></div>
+        </dl>
+      </section>
       <aside class="card tasks" aria-label="Cosa provare">
         <h2>Cosa provare</h2>
         <ol id="taskList"></ol>
       </aside>
     </div>
   </div>
-
-  <section class="more">
-    <h2>Altre due strade, che qui non si possono provare</h2>
-    <p>Servono immagini che io non posso produrre da solo. Si possono unire a uno dei tre stili qui sopra.</p>
-    <div class="grid2">
-      <article class="card">
-        <span class="tag">Opinione, non misurata</span>
-        <h3>Illustrazioni fatte con l’intelligenza artificiale</h3>
-        <p>Credo sia il modo in cui nascono molti dei giochi che vedi su Instagram: personaggi e sfondi sono immagini generate, per esempio con ChatGPT, Gemini o Midjourney, poi ritagliate e animate nel gioco.</p>
-        <p>Io qui non posso generare immagini. Le generi tu con le descrizioni che ti preparo, e io le monto. Il punto delicato è tenere Lu uguale in tutte le pose: servono alcuni tentativi.</p>
-      </article>
-      <article class="card">
-        <span class="tag">Costi stimati</span>
-        <h3>Un illustratore, o un pacchetto di grafica pronto</h3>
-        <p>Dà il risultato più personale e coerente: una Lu disegnata apposta, con le sue pose e i suoi mondi.</p>
-        <p>Un pacchetto pronto costa poche decine di euro ma non contiene Lu. Un illustratore costa qualche centinaio di euro e richiede qualche settimana.</p>
-      </article>
-      <article class="card">
-        <span class="tag">Vale per tutte</span>
-        <h3>Il movimento conta quanto il disegno</h3>
-        <p>Un gioco sembra un gioco quando ogni cosa reagisce: Lu che si schiaccia e si allunga, la scia, la stella che esplode in pezzetti, il contatore che salta. Nei tre sketch c’è già, e si può portare anche nel gioco di oggi.</p>
-      </article>
-    </div>
-  </section>
 
   <section class="qs" id="qs">
     <h2>Domande per te</h2>
@@ -199,14 +183,14 @@ body.full .tagOggi { bottom: 96px; }
     <button type="button" class="go" id="copyAns">Copia le risposte</button>
     <textarea id="ansOut" hidden readonly aria-label="Risposte da copiare"></textarea>
   </section>
-  <p class="small">Figure dello stile Giocattoli: Microsoft Fluent Emoji, licenza MIT. Mondo 3D: libreria Three.js, licenza MIT.</p>
+  <p class="small">Mondo 3D: libreria Three.js, licenza MIT. Lu è modellata con Blender.</p>
 </div>
 
 <div class="taskbar" id="taskbar"><b id="tbN"></b><span id="tbT"></span></div>
 
 <script>
-// ---- La parte comune ai tre stili: il mondo (Lu, le stelle, il dito che guida) e la pagina ----
-// Ogni stile è un file a sé (carta.js, giocattoli.js, mondo3d.js) che disegna lo stesso mondo a modo suo.
+// ---- Il gioco in piccolo (Lu, le stelle, il dito che guida) e la pagina ----
+// Il disegno in tre dimensioni sta in mondo3d.js, che legge questo stesso mondo a ogni fotogramma.
 window.Stili = {};
 (function () {
   'use strict';
@@ -219,7 +203,9 @@ window.Stili = {};
   // (in basso) a 1 (in alto). Le stelle stanno su cinque altezze, come le note do re mi sol la.
   var LANES = [0, 0.22, 0.44, 0.78, 1], NOTES = [523.25, 587.33, 659.25, 783.99, 880];
   var SPEED = calm ? 0.2 : 0.34, GAP = 0.78;
-  var W = { t: 0, x: 0, lu: { y: 0.5, vy: 0, happy: 0 }, target: 0.5, user: false, down: false, lastInput: -9, stars: [], spawn: 1.1, lane: 2, count: 0, calm: calm, seed: 7 };
+  var PARTY = 5;   // ogni quante stelle c'è la festa
+  var W = { t: 0, x: 0, lu: { y: 0.5, vy: 0, happy: 0 }, target: 0.5, user: false, down: false, lastInput: -9, stars: [], spawn: 1.1, lane: 2, count: 0, calm: calm, seed: 7,
+    sky: 'giorno', trail: 'scintille', party: null, parties: 0 };
   window.Mondo = W;
   function rnd() { W.seed = (W.seed * 16807) % 2147483647; return W.seed / 2147483647; }
   function addStar() {
@@ -230,68 +216,47 @@ window.Stili = {};
     W.spawn += GAP;
   }
 
-  // ---- Stili ----
-  var INFO = {
-    oggi: { name: 'Com’è oggi', what: 'Un cielo sfumato, due colline, Lu fatta di un cerchio e due ali, e gli oggetti presi dalle emoji del telefono, che cambiano da un telefono all’altro.',
-      facts: [['Perché sembra semplice', 'La scena è quasi vuota e non ha profondità: niente strati, niente ombre, niente luce.'], ['Cosa tiene', 'È leggera, chiara, e Lu si riconosce.']] },
-    carta: { name: 'Teatrino di carta', what: 'Tutto è disegnato dal codice, senza immagini: strati di carta ritagliata con le ombre, che scorrono a velocità diverse. Le stelle pendono da un filo.',
-      facts: [['Punti forti', 'Leggero, va anche sugli iPhone vecchi. Lu resta lei. Nessuna licenza e nessun costo.'], ['Limiti', 'Ogni oggetto nuovo va disegnato a mano nel codice. Non arriva al dettaglio di un’illustrazione vera.'],
-        ['Lavoro', 'Poco: è la tecnica di oggi, usata fino in fondo.']] },
-    mondo: { name: 'Mondo 3D', what: 'Un mondo vero in tre dimensioni, con colline, alberi, acqua, luce e foschia. Usa Three.js, una libreria gratuita: è la tecnica di molti giochi che si vedono su Instagram.',
-      facts: [['Punti forti', 'È quello che più sembra un videogioco. Si possono cambiare ora del giorno, telecamera e mondi.'], ['Limiti', 'È più pesante: va provato sugli iPhone vecchi. Alberi e montagne sono fatti di forme semplici.'],
-        ['Lu', 'È un modello fatto con Blender, un programma di modellazione 3D gratuito, con le ombre morbide già dentro.'],
-        ['Lavoro', 'Medio-alto: il gioco va ricostruito attorno al mondo 3D.']] },
-    giochi: { name: 'Giocattoli', what: 'Figure 3D già pronte e gratuite (Microsoft Fluent Emoji), uguali su tutti i telefoni, montate a strati con luci e ombre.',
-      facts: [['Punti forti', 'Oggetti curati da illustratori veri, subito. La raccolta ha più di 1500 figure: animali, cibo, strumenti.'], ['Limiti', 'Sono figure ferme: si muovono intere, senza parti che si piegano.'],
-        ['Lu', 'Nella raccolta non c’è. È modellata con Blender e fotografata in cinque pose: quattro per le ali e una contenta.'],
-        ['Lavoro', 'Poco.']] }
-  };
-  var style = 'carta', rend = null, loadingMondo = null, host = $('view'), stage = $('stage');
-  function renderInfo() {
-    var i = INFO[style];
-    $('info').innerHTML = '<h2>' + esc(i.name) + '</h2><p class="what">' + esc(i.what) + '</p><dl class="facts">'
-      + i.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>';
-  }
-  function showMsg(t, why) {   // "why" è il dettaglio in piccolo; con un messaggio in vista il suggerimento si toglie
+  // ---- Il mondo 3D: si carica una volta sola, all'apertura ----
+  var rend = null, tries = 0, host = $('view'), stage = $('stage');
+  function showMsg(t, why, retry) {   // "why" è il dettaglio in piccolo; con un messaggio in vista il suggerimento si toglie
     var m = $('msg'); m.hidden = !t; m.textContent = t || ''; stage.classList.toggle('conMsg', !!t);
+    if (t && retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pillb retry'; b.textContent = 'Riprova'; b.addEventListener('click', loadMondo); m.appendChild(b); }
     if (t && why) { var sm = document.createElement('small'); sm.textContent = why; m.appendChild(sm); }
   }
   function mondoFallito(url, err) {   // dice anche il motivo: su un telefono non c'è modo di leggere gli errori
-    var base = 'Il mondo 3D non si è caricato. Passa a un altro stile e torna qui per riprovare.';
-    var why = 'Motivo: ' + (err && err.message ? err.message : String(err));
-    showMsg(base, why);
+    var base = 'Il mondo 3D non si è caricato.', why = 'Motivo: ' + (err && err.message ? err.message : String(err));
+    showMsg(base, why, true);
     if (!window.fetch) return;
     fetch(url, { cache: 'no-store' }).then(function (r) { return 'risposta ' + r.status; }, function () { return 'file non raggiunto'; })
-      .then(function (t) { if (style === 'mondo' && !rend && !loadingMondo) showMsg(base, why + ' (' + t + ')'); });
+      .then(function (t) { if (!rend && !$('msg').hidden && $('msg').querySelector('.retry')) showMsg(base, why + ' (' + t + ')', true); });
   }
   function mount(make) {
     try { rend = make(host, W); size(); }
-    catch (e) { rend = null; host.innerHTML = ''; showMsg('Su questo dispositivo questo stile non parte: ' + (e && e.message ? e.message : 'errore') + '.'); }
+    catch (e) { rend = null; host.innerHTML = ''; showMsg('Su questo dispositivo il mondo 3D non parte: ' + (e && e.message ? e.message : 'errore') + '.'); }
   }
-  function setStyle(s) {
-    if (rend) { try { rend.dispose(); } catch (e) {} rend = null; }
-    host.innerHTML = '';
-    style = s;
-    userCatches = 0;
-    $('styleSeg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === s)); });
-    var still = s === 'oggi';
-    $('oggiImg').hidden = !still; $('tagOggi').hidden = !still; $('hint').hidden = still; $('count').hidden = still; $('sndBtn').hidden = still;
-    showMsg('');
-    renderInfo();
-    if (still) { task('oggi'); return; }
-    if (s === 'mondo' && !window.Stili.mondo) {
-      showMsg('Carico il mondo 3D…');
-      // Indirizzo completo: dentro uno script scritto nella pagina, Safari risolve import() senza tenere conto di <base>,
-      // quindi './mondo3d.js' aperto da /vesti diventava /mondo3d.js, che non esiste.
-      var mondoUrl = new URL('mondo3d.js', document.baseURI).href;
-      loadingMondo = loadingMondo || import(mondoUrl);
-      loadingMondo.then(function () { if (style === 'mondo') { showMsg(''); mount(window.Stili.mondo); } },
-        function (err) { loadingMondo = null; if (style === 'mondo') mondoFallito(mondoUrl, err); });
-      return;
-    }
-    mount(window.Stili[s]);
+  function loadMondo() {
+    if (rend) return;
+    showMsg('Carico il mondo 3D…');
+    // Indirizzo completo: dentro uno script scritto nella pagina, Safari risolve import() senza tenere conto di <base>,
+    // quindi un indirizzo relativo aperto da /vesti puntava alla cartella sbagliata. Al secondo tentativo si chiede di nuovo il file.
+    var url = new URL('mondo3d.js', document.baseURI).href + (tries ? '?t=' + tries : '');
+    tries++;
+    import(url).then(function () { showMsg(''); mount(window.Stili.mondo); }, function (err) { mondoFallito(url, err); });
   }
-  $('styleSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.s !== style) setStyle(b.dataset.s); });
+
+  // ---- L'ora del giorno e la scia ----
+  var seenSky = {}, TRAILS = ['scintille', 'nastro', 'nessuna'], seenTrail = { scintille: 1 };
+  $('skySeg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    W.sky = b.dataset.s; seenSky[W.sky] = 1;
+    $('skySeg').querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    if (seenSky.tramonto && seenSky.notte) task('cieli');
+  });
+  $('trailBtn').addEventListener('click', function () {
+    W.trail = TRAILS[(TRAILS.indexOf(W.trail) + 1) % TRAILS.length]; seenTrail[W.trail] = 1;
+    $('trailLbl').textContent = 'Scia: ' + W.trail;
+    if (seenTrail.nastro && seenTrail.nessuna) task('scie');
+  });
 
   function size() {
     if (!rend) return;
@@ -308,17 +273,18 @@ window.Stili = {};
     $('hint').classList.add('off');
   }
   stage.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('button') || style === 'oggi') return;
+    if (e.target.closest('button')) return;
     W.down = true; aim(e);
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
   });
   stage.addEventListener('pointermove', function (e) { if (W.down) aim(e); });
-  ['pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function () { W.down = false; W.lastInput = now(); }); });
+  // solo se il dito stava guidando Lu: toccare un pulsante della scena non conta come guida
+  ['pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function () { if (W.down) { W.down = false; W.lastInput = now(); } }); });
   if (!window.PointerEvent) {   // i Safari più vecchi del 13 non conoscono gli eventi "pointer": lì si usano quelli del tocco
     var tp = function (e) { return e.touches[0] || e.changedTouches[0]; };
-    stage.addEventListener('touchstart', function (e) { if (e.target.closest('button') || style === 'oggi') return; W.down = true; aim(tp(e)); e.preventDefault(); }, { passive: false });
+    stage.addEventListener('touchstart', function (e) { if (e.target.closest('button')) return; W.down = true; aim(tp(e)); e.preventDefault(); }, { passive: false });
     stage.addEventListener('touchmove', function (e) { if (W.down) { aim(tp(e)); e.preventDefault(); } }, { passive: false });
-    ['touchend', 'touchcancel'].forEach(function (n) { stage.addEventListener(n, function () { W.down = false; W.lastInput = now(); }); });
+    ['touchend', 'touchcancel'].forEach(function (n) { stage.addEventListener(n, function () { if (W.down) { W.down = false; W.lastInput = now(); } }); });
   }
 
   // ---- Un campanellino per ogni stella, sulla nota della sua altezza. Spento finché non si tocca il pulsante dei suoni ----
@@ -333,9 +299,9 @@ window.Stili = {};
     $('sndOn').style.display = sound ? '' : 'none'; $('sndOff').style.display = sound ? 'none' : '';
     if (sound) { startSound(); setTimeout(function () { chime(2); }, 60); }
   });
-  function chime(lane) {
+  function chime(lane, later) {
     if (!sound || !ac || ac.state !== 'running') return;
-    var t = ac.currentTime, f = NOTES[lane];
+    var t = ac.currentTime + (later || 0), f = NOTES[lane];
     [[1, 0.16], [2, 0.05], [3, 0.02]].forEach(function (h) {
       var o = ac.createOscillator(), g = ac.createGain();
       o.frequency.value = f * h[0];
@@ -367,12 +333,26 @@ window.Stili = {};
       s.taken = true; s.takenT = W.t;
       W.count++; L.happy = 1;
       $('countN').textContent = W.count;
-      var c2 = $('count'); c2.classList.remove('bump'); void c2.offsetWidth; c2.classList.add('bump');
-      chime(s.lane);
-      if (rend && rend.onCatch) rend.onCatch(s);
-      if (W.user && ++userCatches === 3) task(style);
+      var festa = W.count % PARTY === 0;
+      if (festa) { W.party = { kind: W.parties++ % 3, t0: W.t }; chime(0, 0.08); chime(2, 0.18); chime(4, 0.28); }   // la festa: una mossa diversa ogni volta e tre note
+      else chime(s.lane);
+      flyStar(rend && rend.onCatch ? rend.onCatch(s) : null, festa);
+      if (W.user && ++userCatches === 5) task('festa');
     });
     while (W.stars.length && W.stars[0].x < W.x - 0.9) W.stars.shift();
+  }
+  // La stellina che vola dalla stella presa al contatore; all'arrivo il contatore fa un saltello.
+  function bump(festa) { var c = $('count'), k = festa ? 'party' : 'bump'; c.classList.remove('bump', 'party'); void c.offsetWidth; c.classList.add(k); }
+  function flyStar(p, festa) {
+    if (!p || calm || document.hidden) { bump(festa); return; }
+    var r = stage.getBoundingClientRect(), c = $('count').getBoundingClientRect(), el = document.createElement('i');
+    el.className = 'fly'; el.textContent = '★'; el.setAttribute('aria-hidden', 'true');
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+    stage.appendChild(el);
+    void el.offsetWidth;
+    el.style.transform = 'translate(' + (c.left + 20 - r.left - p.x) + 'px,' + (c.top + c.height / 2 - r.top - p.y) + 'px) scale(.6)';
+    el.style.opacity = '.35';
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); bump(festa); }, 500);
   }
   var last = now();
   function loop() {
@@ -388,17 +368,18 @@ window.Stili = {};
     document.body.classList.toggle('full', on);
     $('fullLbl').textContent = on ? 'Chiudi' : 'Ingrandisci';
     size();
+    if (on) task('pieno');
   });
 
   // ---- Compiti, uno alla volta ----
   var TASKS = [
-    { id: 'carta', t: 'Trascina il dito su e giù sulla scena di «Carta»: Lu ti segue. Prendi 3 stelle.' },
-    { id: 'mondo', t: 'Passa a «Mondo 3D» e prendi 3 stelle.' },
-    { id: 'giochi', t: 'Passa a «Giocattoli» e prendi 3 stelle.' },
-    { id: 'oggi', t: 'Tocca «Oggi» per il confronto con il gioco com’è adesso.' },
+    { id: 'festa', t: 'Trascina il dito su e giù: Lu ti segue. Prendi 5 stelle e guarda la festa.' },
+    { id: 'cieli', t: 'Tocca «Tramonto» e poi «Notte»: cambia l’ora del giorno.' },
+    { id: 'scie', t: 'Tocca «Scia» in basso nella scena: prova tutte e tre.' },
+    { id: 'pieno', t: 'Tocca «Ingrandisci» e gioca a tutto schermo, poi «Chiudi».' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
-  var KEY = 'lu-vesti-compiti', doneT = {};
+  var KEY = 'lu-3d-bozza2-compiti', doneT = {};
   try { doneT = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { doneT = {}; }
   function task(id) {
     if (doneT[id] || !TASKS.some(function (t) { return t.id === id; })) return;
@@ -416,20 +397,20 @@ window.Stili = {};
 
   // ---- Domande finali ----
   var QS = [
-    { id: 'q1', q: 'Quale stile preferisci?', o: ['Carta', 'Mondo 3D', 'Giocattoli', 'nessuno dei tre'] },
-    { id: 'q2', q: 'Per che età deve funzionare?', o: ['4-7 anni', '8-10 anni', '11 anni e più', 'tutte'] },
-    { id: 'q3', q: 'Lu deve restare lei, rosa e tonda con le ali?', o: ['sì', 'si può ridisegnare meglio', 'si può cambiare personaggio'] },
-    { id: 'q4', q: 'Sul tuo iPhone il Mondo 3D scorreva bene?', o: ['sì', 'andava a scatti', 'non partiva'] },
-    { id: 'q5', q: 'Da dove vuoi cominciare?', o: ['da una sola tappa, per prova', 'da tutto il gioco', 'anche menu e percorso'] },
-    { id: 'q6', q: 'Le immagini fatte con l’intelligenza artificiale ti interessano?', o: ['sì, ho già un servizio per generarle', 'sì, dimmi tu quale usare', 'no'] },
-    { id: 'q7', q: 'Cosa ti è piaciuto, e cosa non ti ha convinto?', text: true }
+    { id: 'q1', q: 'Quale cielo preferisci per la prima tappa?', o: ['Giorno', 'Tramonto', 'Notte', 'tutti e tre, uno per tappa'] },
+    { id: 'q2', q: 'Quale scia preferisci?', o: ['scintille', 'nastro di luce', 'nessuna'] },
+    { id: 'q3', q: 'La festa ogni cinque stelle va bene?', o: ['sì', 'più rara, ogni dieci', 'più frequente, ogni tre', 'meglio toglierla'] },
+    { id: 'q4', q: 'Adesso la stella presa sparisce bene?', o: ['sì', 'è ancora strana'] },
+    { id: 'q5', q: 'La scena adesso è abbastanza ricca?', o: ['sì', 'ancora troppo semplice', 'troppo piena, distrae'] },
+    { id: 'q6', q: 'Sul tuo iPhone scorre ancora bene?', o: ['sì', 'a scatti ogni tanto', 'a scatti sempre'] },
+    { id: 'q7', q: 'Cosa cambieresti ancora?', text: true }
   ];
   $('qList').innerHTML = QS.map(function (q) {
     return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulle tre vesti di Canta con Lu\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 2 di Canta con Lu in 3D\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }
@@ -445,12 +426,10 @@ window.Stili = {};
   window.addEventListener('DOMContentLoaded', function () {
     for (var i = 0; i < 3; i++) addStar();
     renderTasks();
-    setStyle('carta');
+    loadMondo();
     requestAnimationFrame(loop);
   });
 })();
 </script>
-<script src="carta.js"></script>
-<script src="giocattoli.js"></script>
 </body>
 </html>

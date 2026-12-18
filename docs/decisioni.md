@@ -381,3 +381,34 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   - Da ricordare per il gioco vero: con `<base>` e un indirizzo corto, niente `import()` relativi.
   - Qui non c'è Safari: la conferma arriva solo dalla prova di Lorenzo.
 - **Ancora da decidere:** quale veste portare nel gioco vero. Finché Lorenzo non sceglie, `apps/bimbi` non si tocca.
+
+## 2026-12-18 · Canta con Lu: la veste scelta è il Mondo 3D
+
+- **Decisione:** la grafica nuova di Canta con Lu è il Mondo 3D (Three.js). Lorenzo l'ha provato sul suo iPhone e
+  scorre bene.
+- **Motivo:** è la veste che più somiglia a un videogioco, e il pubblico cercato ha 11 anni e più.
+- **Scartate:** «Carta» e «Giocattoli». I loro file sono stati tolti dalla bozza; restano nella storia del ramo.
+- **Altre risposte di Lorenzo:**
+  - Lu si può ridisegnare meglio. Lorenzo prova a generare un'immagine con Gemini; i prompt gli sono stati dati in chat.
+  - Si comincia da una sola tappa del gioco, per prova.
+- **La farebbe rivedere:** il 3D che va a scatti sui telefoni degli allievi, più vecchi di quello di Lorenzo.
+
+## 2026-12-18 · Canta con Lu in 3D: bozza 2
+
+- **Fatto:** sullo stesso ramo `bozza-vesti-lu` e allo stesso indirizzo `/vesti`. Risponde alle osservazioni di
+  Lorenzo sulla bozza 1.
+  - **La giravolta a ogni stella distraeva.** Ora a ogni stella Lu fa solo un piccolo balzo. Ogni cinque stelle c'è
+    una festa, con una mossa diversa a turno: giravolta, capriola, balletto.
+  - **La stella presa spariva in modo strano.** Si gonfiava e poi spariva di colpo, dentro il corpo di Lu. Ora sta un
+    filo davanti a Lu, si chiude su se stessa in un quarto di secondo, con un anello e qualche scintilla, e una
+    stellina vola nel contatore.
+  - **La scia sembrava gas di scarico.** Erano sbuffi chiari sommati al cielo chiaro. Ora si sceglie fra scintille
+    dorate, un nastro di luce, o nessuna scia.
+  - **Scena più ricca.** Tre cieli (giorno, tramonto, notte) con passaggio graduale, acqua che luccica, alberi ed
+    erba mossi dal vento, casette con le finestre accese, luna, stelle e lucciole di notte.
+- **Non cambiato:** Lu è ancora il modello della bozza 1. Si ridisegna quando Lorenzo ha un'immagine che gli piace.
+- **Verificato:** 88 prove con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate; le 97 prove del
+  progetto passano ancora. Presa della stella, festa e nastro sono stati guardati fotogramma per fotogramma.
+- **Non verificato:** la fluidità sull'iPhone vero, soprattutto di notte, dove ci sono più cose accese.
+- **Ancora da decidere:** quale cielo e quale scia per la prima tappa, ogni quante stelle la festa, e come portare
+  la Lu ridisegnata in 3D.
