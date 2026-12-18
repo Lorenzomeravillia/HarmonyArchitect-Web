@@ -161,6 +161,67 @@ module.exports = async function browserTests({ chromium }, check) {
     check('progressione: dopo la risposta compaiono le note di tutti gli accordi', s.notes === expected.n && expected.n >= 6, s.notes + ' su ' + expected.n + ' (' + expected.label + ')');
     await page.context().close();
 
+    // ── Quale voce cambia? (percorso «Voci») ───────────────────────────────
+    const VOCI = { cv_path_v1: { path: 'voci', current: {}, units: {} } };
+    const lines = (page) => page.evaluate(() => [...document.querySelectorAll('.answer-btn')].map(b => b.innerText.replace(/\n/g, ' / ')));
+    page = await open(VOCI);
+    s = await state(page);
+    check('voci: la domanda è al buio e dice che cosa chiede', s.type === 'voice' && s.unit === 'v-tri' && s.notes === 0 && s.veil && s.prompt === 'Quale voce cambia?', JSON.stringify(s));
+    let labels = await lines(page);
+    check('voci: le risposte sono le voci dall\'alto al basso, con lo strumento',
+      JSON.stringify(labels) === JSON.stringify(['Alta / Flauto', 'Voce 2 / Sassofono', 'Voce 3 / Clarinetto']), labels.join(' | '));
+    check('voci: i pulsanti Solo hanno gli stessi nomi delle risposte', ['Basso', 'Voce 3', 'Voce 2', 'Alta'].every(t => s.solo.includes(t)), s.solo.join(', '));
+    await page.waitForTimeout(1800);                            // il secondo accordo arriva dopo un tempo
+    const played = await page.evaluate(() => window.__audio.filter(e => e.chord).map(e => e.chord.length + ':' + e.chordIdx));
+    check('voci: si sentono i due accordi, uno dopo l\'altro', played.includes('4:0') && played.includes('4:1'), played.join(' '));
+    await answer(page, true);
+    s = await state(page);
+    check('voci: una risposta giusta a orecchio conta per la tappa', s.path.units['v-tri'].recent === '1' && Object.keys(s.path.units['v-tri'].items).length === 1, JSON.stringify(s.path));
+    check('voci: entra nei progressi e nel ripasso', Object.keys(s.fam).some(k => /voice/.test(k)) || JSON.stringify(s.fam).includes('voice'), JSON.stringify(s.fam));
+    check('voci: dopo la risposta si vedono le note dei due accordi', s.notes === 8 && !s.veil, String(s.notes));
+    labels = await lines(page);
+    check('voci: la risposta giusta resta scritta con il suo nome', labels.filter(t => /^✓ (Alta|Voce \d)/.test(t)).length === 1, labels.join(' | '));
+
+    await next(page);
+    // Solo prima di rispondere: un aiuto, la risposta non conta.
+    await page.evaluate(() => window.toggleSolo(6));
+    await page.waitForTimeout(150);
+    s = await state(page);
+    const toast = await page.evaluate(() => document.body.innerText.includes('Solo e Arpeggio qui sono un aiuto'));
+    check('voci: Solo prima della risposta è un aiuto, e l\'app lo dice', s.aided && toast);
+    await page.evaluate(() => window.cancelActivePlaybacks());
+    await answer(page, true);
+    s = await state(page);
+    check('voci: con l\'aiuto la risposta non conta per la tappa', s.path.units['v-tri'].recent === '1' && /non conta per la tappa/.test(s.status), JSON.stringify(s.path) + ' ' + s.status);
+
+    await next(page);
+    await answer(page, false);
+    s = await state(page);
+    const hear = await page.evaluate(() => {
+      const b = document.getElementById('hear_difference_btn');
+      return { shown: !!b && b.offsetParent !== null, text: b ? b.textContent.trim() : '' };
+    });
+    check('voci: dopo un errore si può riascoltare la voce che è cambiata', hear.shown, JSON.stringify(hear));
+    const before = await page.evaluate(() => window.__audio.length);
+    await page.locator('#hear_difference_btn').click();
+    await page.waitForTimeout(700);
+    const solo = await page.evaluate((from) => {
+      const slot = parseInt(window.cvChallenge.answer.split(':')[1], 10);
+      const ev = window.__audio.slice(from);
+      return { slot, ev: ev.map(e => (e.pitch !== undefined ? 'p' + e.pitch : e.chord ? 'c' + e.chord.join('') : '')).join(' ') };
+    }, before);
+    check('voci: «senti la differenza» suona da sola la voce giusta', solo.ev.includes('p' + solo.slot) || solo.ev.includes('c' + solo.slot), JSON.stringify(solo));
+    check('voci: un errore conta come errore', s.path.units['v-tri'].recent === '10', JSON.stringify(s.path));
+    await page.context().close();
+
+    // Con un solo timbro per tutti, lo strumento non distingue le voci: resta il nome.
+    page = await open(VOCI);
+    await page.evaluate(() => window.audioEngine.applyPreset('Chitarra'));
+    await page.waitForTimeout(100);
+    labels = await lines(page);
+    check('voci: con un timbro solo le risposte hanno solo il nome della voce', JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2', 'Voce 3']), labels.join(' | '));
+    await page.context().close();
+
     check('nessun errore o avviso nella pagina', problems.length === 0, problems.slice(0, 3).join(' | '));
   } finally {
     await browser.close();

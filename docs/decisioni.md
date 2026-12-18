@@ -381,3 +381,33 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
   - lo stile delle progressioni scelto in modalità libera non veniva ricordato al riavvio;
   - senza la libreria del database (rete assente, blocco dei contenuti) l'app si fermava all'avvio.
 
+## 2026-12-18 · ClearVoicing: «Quale voce cambia?», il primo esercizio sulle voci (v140)
+
+- **Decisione:** un esercizio nuovo in cui la risposta è una voce. Si sentono due accordi quasi uguali (Do, poi
+  Do minore): una sola voce si sposta, di un semitono o di un tono, e si dice quale. Le risposte sono le voci
+  dall'alto al basso, con il nome dello strumento che le suona (Alta · Flauto, Voce 2 · Sassofono…).
+- **Dove sta:** in un percorso a sé, «Voci», accanto a «Generale» e «Chitarra». Due tappe: triadi (tre voci fra
+  cui scegliere) e settime (quattro). Il basso non è mai la risposta: tiene la fondamentale in tutti e due gli
+  accordi.
+- **Motivo:** è la domanda più semplice che obbliga a seguire le voci una per una, e usa gli accordi che lo
+  studente conosce già dal percorso generale.
+- **Ogni voce è la risposta giusta con la stessa frequenza:** la voce che si muove viene scelta per prima, e
+  l'accordo è disposto di conseguenza. Altrimenti la risposta si poteva indovinare dalla tonalità.
+- **Solo e Arpeggio qui sono aiuti:** ascoltare una voce da sola dà la risposta. Restano disponibili; se usati
+  prima di rispondere, la risposta non conta per la tappa e l'app lo dice (come «Mostra le note»).
+- **Scartate:**
+  - mettere le tappe delle voci dentro il percorso generale: chi è a metà percorso si troverebbe tappe nuove in
+    mezzo a quelle già superate;
+  - chiedere «quale nota dell'accordo è cambiata» (la terza, la quinta): è teoria, non ascolto delle voci;
+  - lasciare al motore la disposizione delle voci: certe voci non sarebbero quasi mai la risposta.
+- **Scelte fatte in cantiere, da rivedere con Lorenzo:**
+  - i nomi delle voci ora sono in italiano quando la notazione è italiana (Basso, Voce 3, Voce 2, Alta), anche
+    sui pulsanti Solo degli altri esercizi, perché risposte e pulsanti Solo devono chiamarsi allo stesso modo;
+  - le risposte di questo esercizio non vengono salvate online: il database era in pausa e non ho potuto
+    controllare che la tabella accetti un tipo di domanda nuovo. Sul dispositivo progressi, tappe e ripasso
+    funzionano.
+- **La farebbe rivedere:** studenti che superano le tappe guardando quale pulsante Solo si accende mentre
+  suona (i pulsanti si accendono insieme, quindi non dovrebbe aiutare); la prova con il suono vero, se la voce
+  che cambia risulta troppo facile o troppo difficile da sentire con «Clear Mix».
+- **Corretto insieme:** sul telefono la riga dei pulsanti Solo con cinque voci usciva dallo schermo; ora i
+  pulsanti si dividono la riga.

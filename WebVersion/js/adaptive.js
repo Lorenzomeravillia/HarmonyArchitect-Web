@@ -51,6 +51,10 @@
             if (!meta) return [];
             if (meta.mode === 'single') return [['quality', qualityKey(meta.quality)], ['root', meta.root]];
             if (meta.mode === 'progression') return [['progression', meta.progression], ['key', meta.key]];
+            // Which voice the student misses, among how many: "3:v2" is the
+            // middle voice of three. The root is not recorded: it says
+            // nothing about hearing a voice.
+            if (meta.mode === 'voice') return [['voice', meta.voices + ':' + meta.voice]];
             return [];
         }
 
@@ -89,7 +93,8 @@
         // level or style can be forced, whatever is stored:
         //   { mode: 'single', qualities: ['', 'm', ...], roots: [...], rootPinned }
         //   { mode: 'progression', progressions: ['I – V', ...], roots: [...], rootPinned }
-        // Returns { forceQuality } | { forceProgression } | { forceRoot } | null.
+        //   { mode: 'voice', voices: ['3:v1', '3:v2', '3:v3'] }
+        // Returns { forceQuality } | { forceProgression } | { forceRoot } | { forceVoice } | null.
         selectNextChallengeOverrides(ctx, { now = Date.now(), rng = Math.random } = {}) {
             if (!this.isEnabled || !ctx) return null;
             const valid = this._validItems(ctx);
@@ -119,6 +124,8 @@
                 } else if (ctx.mode === 'progression') {
                     if (it.dim === 'progression') return (ctx.progressions || []).includes(it.value);
                     if (it.dim === 'key') return roots.includes(it.value);
+                } else if (ctx.mode === 'voice') {
+                    if (it.dim === 'voice') return (ctx.voices || []).includes(it.value);
                 }
                 return false;
             });
@@ -127,6 +134,7 @@
         _override(it) {
             if (it.dim === 'quality') return { forceQuality: qualityFromKey(it.value) };
             if (it.dim === 'progression') return { forceProgression: it.value };
+            if (it.dim === 'voice') return { forceVoice: it.value.split(':')[1] };
             return { forceRoot: it.value };
         }
 

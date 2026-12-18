@@ -25,6 +25,7 @@ X.chord = {
             keyContext: null,
             meta: { mode: 'single', quality: pick.target, root },
             fam: { cat: 'chord', key: C.qualityKey(pick.target) },
+            itemKey: C.qualityKey(pick.target),
             label: symbol,
             prompt: config.qualities.length === 2 && config.qualities.includes('') && config.qualities.includes('m') ? 'Maggiore o minore?' : 'Che accordo è?',
             voicings: [],

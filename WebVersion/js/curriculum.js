@@ -5,6 +5,7 @@
 // A step (unit):
 //   type 'chord'        qualities: the chord qualities it asks about ('' = major)
 //   type 'progression'  style + level: a lesson of CVContent.PROG_STYLES
+//   type 'voice'        pairs: chord qualities one voice apart (see exercises/voice.js)
 // The number of answers on screen follows the step: 2 for "major or minor",
 // 3 when a third quality arrives, then 4 — the gradual entry the old fixed
 // levels lacked (level 1 asked major, minor, diminished and augmented at once).
@@ -55,6 +56,20 @@ const PATHS = [
         ],
     },
     {
+        // Hearing the voices themselves: two chords one voice apart, which
+        // voice moved? Its own path, so nobody's place on the other two
+        // changes; a step is judged voice by voice (top, 2nd, 3rd…), so it
+        // cannot be passed by hearing the top voice only.
+        id: 'voci', name: 'Voci', units: [
+            { id: 'v-tri', name: 'Triadi: quale voce cambia?', type: 'voice',
+              pairs: [['', 'm'], ['', 'aug'], ['m', 'dim']],
+              desc: 'Due accordi quasi uguali: una sola voce si sposta. Tre voci fra cui scegliere.' },
+            { id: 'v-7', name: 'Settime: quale voce cambia?', type: 'voice',
+              pairs: [['maj7', '7'], ['7', 'm7'], ['m7', 'm7b5'], ['m7b5', 'dim7']],
+              desc: 'Lo stesso con gli accordi di settima: quattro voci.' },
+        ],
+    },
+    {
         // The beginner guitar track: chords and keys the teacher can play in
         // open position (see GUITAR_QUALITY_ROOTS and GUITAR_KEYS in content.js).
         id: 'chitarra', name: '🎸 Chitarra', guitar: true, units: [
@@ -95,12 +110,15 @@ const pathOfUnit = (id) => PATHS.find(p => p.units.some(u => u.id === id)) || nu
 function unitConfig(unit) {
     const C = window.CVContent;
     if (unit.type === 'chord') return { qualities: unit.qualities.slice(), size: Math.min(4, unit.qualities.length) };
+    if (unit.type === 'voice') return { pairs: unit.pairs.map(p => p.slice()) };
     return { style: unit.style, level: unit.level, pool: C.getProgPool(unit.style, unit.level) };
 }
-// The items a step is judged on: its qualities, or its progressions' names.
+// The items a step is judged on: its qualities, its progressions' names, or
+// its voices (v1 = the top one).
 function itemsOf(unit) {
     const C = window.CVContent;
     if (unit.type === 'chord') return unit.qualities.map(C.qualityKey);
+    if (unit.type === 'voice') return window.CVExercises.voice.ranks(unit.pairs);
     return C.getProgPool(unit.style, unit.level).map(C.templateLabel);
 }
 

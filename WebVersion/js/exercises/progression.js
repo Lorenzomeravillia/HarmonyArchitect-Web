@@ -71,6 +71,7 @@ X.progression = {
             keyContext: { root, isMajor: !isMinor },
             meta: { mode: 'progression', progression: label(item), root, key },
             fam: { cat: 'prog', key: label(item) },
+            itemKey: label(item),
             label: label(item) + " in " + root,
             prompt: 'Che progressione è?',
             voicings: [],

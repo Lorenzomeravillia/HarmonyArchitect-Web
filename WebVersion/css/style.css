@@ -1013,16 +1013,20 @@ canvas {
         opacity: 0.7;
         flex-shrink: 0;
     }
+    /* The buttons share the row, so five voices (bass + four) fit a phone
+       without scrolling; scrolling stays as a safety net. */
     .solo-buttons-scroll {
         display: flex;
+        flex: 1;
+        min-width: 0;
         flex-wrap: nowrap;
         overflow-x: auto;
-        gap: 8px;
+        gap: 6px;
         scrollbar-width: none;
         -ms-overflow-style: none;
     }
     .solo-buttons-scroll::-webkit-scrollbar { display: none; }
-    .solo-btn   { padding: 5px 10px; font-size: 13px; min-height: 40px; white-space: nowrap; flex-shrink: 0; }
+    .solo-btn   { padding: 5px 6px; font-size: 13px; min-height: 40px; white-space: nowrap; flex: 1 0 auto; }
 
     /* Legend below staff → two-row layout auto via flex-wrap */
     #insight_label { font-size: 10px; }

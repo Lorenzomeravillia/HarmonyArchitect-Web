@@ -304,16 +304,52 @@ class GUI {
                 style = (sel && sel.value) || localStorage.getItem('cv_prog_style') || '';
             } catch (e) {}
         }
+        // In the language of the Notazione setting, like the chord names.
+        const it = this._italian();
         const upper = [...activeIndices].filter(i => i !== 0).sort((a, b) => b - a);
-        const names = { 0: 'Bass' };
+        const names = { 0: it ? 'Basso' : 'Bass' };
         if (style === 'Classical' && upper.length === 3) {
-            ['Soprano', 'Alto', 'Tenor'].forEach((n, k) => { names[upper[k]] = n; });
+            (it ? ['Soprano', 'Contralto', 'Tenore'] : ['Soprano', 'Alto', 'Tenor']).forEach((n, k) => { names[upper[k]] = n; });
             return names;
         }
         upper.forEach((slot, k) => {
-            names[slot] = k === 0 ? (style === 'Jazz' ? 'Lead' : 'Top') : 'Voice ' + (k + 1);
+            names[slot] = k === 0 ? (style === 'Jazz' ? 'Lead' : (it ? 'Alta' : 'Top')) : (it ? 'Voce ' : 'Voice ') + (k + 1);
         });
         return names;
+    }
+
+    _italian() {
+        try {
+            const sel = document.getElementById('notation_menu');
+            return ((sel && sel.value) || localStorage.getItem('cv_notation') || 'it') === 'it';
+        } catch (e) { return true; }
+    }
+
+    // The instrument's name, as the mixer and the voice answers show it.
+    _instrumentName(inst) {
+        const IT = { contrabass: 'Contrabbasso', cello: 'Violoncello', bassoon: 'Fagotto', 'french-horn': 'Corno', violin: 'Violino',
+            clarinet: 'Clarinetto', flute: 'Flauto', piano: 'Pianoforte', 'guitar-nylon': 'Chitarra', trumpet: 'Tromba',
+            saxophone: 'Sassofono', organ: 'Organo', harp: 'Arpa', 'bass-electric': 'Basso elettrico' };
+        const EN = { 'guitar-nylon': 'Nylon guitar', 'bass-electric': 'Electric bass', 'french-horn': 'French horn' };
+        if (!inst) return '';
+        return (this._italian() ? IT[inst] : EN[inst]) || inst.charAt(0).toUpperCase() + inst.slice(1);
+    }
+
+    // The answers of a "which voice?" question, keyed by option ("voice:4"):
+    // the same name the Solo button has, plus the instrument when that tells
+    // the voices apart (with one timbre for all, the name alone is left).
+    voiceOptionLabels(challenge) {
+        const eng = window.audioEngine;
+        const slots = challenge.options.map(o => parseInt(String(o).split(':')[1], 10));
+        const active = new Set([0, ...slots]);
+        const roles = this._voiceRoleNames(active);
+        const insts = slots.map(sl => (eng && eng.channels ? eng.channels[sl] : ''));
+        const distinct = new Set(insts).size === insts.length;
+        const out = {};
+        slots.forEach((sl, k) => {
+            out['voice:' + sl] = roles[sl] + (distinct && insts[k] ? '\n' + this._instrumentName(insts[k]) : '');
+        });
+        return out;
     }
 
     // One slider per voice for the current preset, top voice first, named
@@ -335,9 +371,7 @@ class GUI {
         this._mixerKey = key;
         const presetEl = document.getElementById('mixer_preset');
         if (presetEl) presetEl.textContent = eng.currentPreset || '';
-        const pretty = (inst) => ({
-            'guitar-nylon': 'Nylon guitar', 'bass-electric': 'Electric bass', 'french-horn': 'French horn'
-        })[inst] || (inst ? inst.charAt(0).toUpperCase() + inst.slice(1) : '');
+        const pretty = (inst) => this._instrumentName(inst);
 
         box.innerHTML = '';
         slots.forEach(slot => {

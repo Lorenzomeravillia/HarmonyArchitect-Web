@@ -639,7 +639,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         // mode, where both the correct and the chosen chord are plain symbols we can
         // voice. Opt-in: the user can compare or just move on — never forced.
         const ch = window.cvChallenge;
-        const canCompare = !correct && !revealed && !!ch && ch.type === 'chord' && !!ch.lastWrong;
+        const canCompare = !correct && !revealed && !!ch && ch.type !== 'progression' && !!ch.lastWrong;
 
         if (status) {
             if (revealed) {
@@ -647,7 +647,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 status.className = 'fb-status fb-status-no';
             } else if (aided) {
                 // Answered with the notes on screen: shown, but not counted.
-                status.textContent = (correct ? 'Giusto, con le note in vista: ' : 'Non è questa. Con le note in vista ')
+                status.textContent = (correct ? 'Giusto, con un aiuto: ' : 'Non è questa. Con un aiuto ')
                     + (ch && ch.unitId ? 'non conta per la tappa.' : 'non conta nei progressi.');
                 status.className = 'fb-status ' + (correct ? 'fb-status-ok' : 'fb-status-no');
             } else {
@@ -708,7 +708,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    document.getElementById('hear_difference_btn')?.addEventListener('click', playCriticalNotes);
+    // A voice answer carries its instrument: it follows the timbre in use.
+    window.addEventListener('cv-channels-changed', () => {
+        if (window.cvChallenge && window.cvChallenge.type === 'voice') relabelAnswers();
+    });
+    document.getElementById('hear_difference_btn')?.addEventListener('click', () => {
+        const ch = window.cvChallenge;
+        // "Which voice?": the difference is the voice that moved, alone,
+        // through both chords.
+        if (ch && ch.type === 'voice') window.toggleSolo(parseInt(ch.answer.split(':')[1], 10));
+        else playCriticalNotes();
+    });
 
     // ── Session complete ────────────────────────────────────
     function showSessionComplete() {
@@ -761,8 +771,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const TIER_LABEL = ['', 'Learning', 'Familiar', 'Mastered'];
         const SECTIONS = [
             { cat: 'chord', title: 'Chords' },
-            { cat: 'prog',  title: 'Progressions' }
+            { cat: 'prog',  title: 'Progressions' },
+            { cat: 'voice', title: 'Voci' }
         ];
+        // "v2/3": the second voice from the top, of three.
+        const voiceName = (key) => {
+            const [rank, n] = key.split('/');
+            return (rank === 'v1' ? 'Voce alta' : 'Voce ' + rank.slice(1)) + ' di ' + n;
+        };
 
         let html = '';
         for (const sec of SECTIONS) {
@@ -775,7 +791,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const cell = fam[sec.cat][key];
                 const tier = famTier(cell);
                 const pct  = Math.round((cell.correct / cell.seen) * 100);
-                const label = (sec.cat === 'chord') ? (key === 'M' ? 'major' : key) : key.split('\n')[0];
+                const label = (sec.cat === 'chord') ? (key === 'M' ? 'major' : key) : sec.cat === 'voice' ? voiceName(key) : key.split('\n')[0];
                 html += '<div class="map-row">'
                       +   '<span class="map-name">' + label + '</span>'
                       +   '<span class="map-bar"><span class="map-bar-fill" style="width:' + Math.max(8, pct) + '%; background:' + TIER_COLOR[tier] + ';"></span></span>'
@@ -969,12 +985,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (opts.some(o => o.v === prev)) sel.value = prev;
     }
 
+    // What an answer button says. A voice answer ("voice:4") is named like
+    // its Solo button, with its instrument; the others are chord symbols.
+    function answerLabel(o) {
+        const ch = window.cvChallenge;
+        if (ch && ch.type === 'voice') return window.gui.voiceOptionLabels(ch)[o] || String(o);
+        return localizeAnswerText(o);
+    }
+
     // Mark an answer as right or wrong while KEEPING its chord names. Only
     // the first line used to survive, so the moment you answered, the very
     // chords you might want to pick up and play on your instrument vanished
     // from the button — exactly when they matter most.
     function markAnswer(text, mark) {
-        const lines = localizeAnswerText(text).split('\n');
+        const lines = answerLabel(text).split('\n');
         lines[0] = mark + ' ' + lines[0];
         return lines.join('\n');
     }
@@ -984,7 +1008,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function relabelAnswers() {
         document.querySelectorAll('.answers-frame .answer-btn').forEach(b => {
             if (b.dataset.answered || !b.dataset.answer) return;
-            b.innerText = localizeAnswerText(b.dataset.answer);
+            b.innerText = answerLabel(b.dataset.answer);
         });
     }
 
@@ -1023,7 +1047,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const note = document.createElement('p');
         note.className = 'path-note';
         note.textContent = 'Una tappa si supera con il ' + Math.round(crit.accuracy * 100) + '% sulle ultime '
-            + crit.window + ' risposte, e ogni accordo o giro giusto almeno al ' + Math.round(crit.itemAccuracy * 100) + '%.';
+            + crit.window + ' risposte, e ' + (CVCurriculum.getPath(pathId).units[0].type === 'voice' ? 'ogni voce riconosciuta' : 'ogni accordo o giro giusto')
+            + ' almeno al ' + Math.round(crit.itemAccuracy * 100) + '%.';
         box.appendChild(note);
         CVCurriculum.getPath(pathId).units.forEach((u, i) => {
             const st = CVCurriculum.status(pathId, u.id);
@@ -1122,6 +1147,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         localStorage.setItem(NOTATION_KEY, e.target.value);
         repopulateKeys();
         updateExerciseSummary();
+        window.gui.updateSoloButtons();
         relabelAnswers();
     });
     styleSelect?.addEventListener("change", () => {
@@ -1188,10 +1214,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         let path = null;
         if (counts && ch.unitId) {
-            const itemKey = ch.type === 'chord' ? CVContent.qualityKey(ch.meta.quality) : ch.meta.progression;
-            path = CVCurriculum.record(ch.pathId, ch.unitId, itemKey, correct);
+            path = CVCurriculum.record(ch.pathId, ch.unitId, ch.itemKey, correct);
         }
-        if (window.dbClient && window.dbClient.isReady) {
+        // Voice questions stay on the device for now: the online table was
+        // made for chords and progressions, and a row it refused would sit
+        // in the offline queue and be retried at every start.
+        if (window.dbClient && window.dbClient.isReady && ch.type !== 'voice') {
             window.dbClient.saveChallenge({
                 user_id: window.dbClient.getUserId(),
                 // session_id omesso: viene inserito nel DB solo alla fine della sessione,
@@ -1236,13 +1264,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         ch.aided = true;
         showNotes(ch);
     });
+    // Where the question is which voice moved, hearing a voice alone (Solo)
+    // or the notes one by one (Arpeggio) answers it: both stay available,
+    // as helps, and the student is told once per question.
+    function usedListeningAid() {
+        const ch = window.cvChallenge;
+        if (!ch || !ch.soloIsAid || ch.notesVisible || ch.aided) return;
+        ch.aided = true;
+        showToast('Solo e Arpeggio qui sono un aiuto: questa risposta non conta ' + (ch.unitId ? 'per la tappa.' : 'nei progressi.'));
+    }
 
     // ── Answer buttons ──────────────────────────────────────
     function createAnswers(ch) {
         const answersFrame = document.querySelector(".answers-frame");
         answersFrame.innerHTML = "";
 
-        const opts = ch.options.slice(0, 4).sort(() => Math.random() - 0.5);
+        const opts = ch.ordered ? ch.options.slice(0, 4) : ch.options.slice(0, 4).sort(() => Math.random() - 0.5);
 
         opts.forEach(o => {
             let b = document.createElement("button");
@@ -1250,7 +1287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             // dataset.answer stays on the internal English symbol (it is what
             // scoring and the DB payload compare against); only the label is
             // localized.
-            b.innerText = localizeAnswerText(o);
+            b.innerText = answerLabel(o);
             b.dataset.answer = o;
 
             b.onclick = () => {
@@ -1269,7 +1306,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 // Remember the chosen wrong chord so the optional critical-note
                 // comparison can voice the difference (single-chord mode only).
-                ch.lastWrong = (correct || ch.type !== 'chord') ? null : o;
+                ch.lastWrong = (correct || ch.type === 'progression') ? null : o;
 
                 if (correct) {
                     sessionCorrect++;
@@ -1307,7 +1344,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         // Auto-scale font for long answer texts (Progression mode)
         const maxLen = Math.max(...opts.map(o => {
-            const lines = localizeAnswerText(o).split('\n');
+            const lines = answerLabel(o).split('\n');
             return Math.max(lines[0].length, lines[1] ? lines[1].length : 0);
         }));
 
@@ -1414,6 +1451,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (window.adaptiveEngine && window.adaptiveEngine.isEnabled) {
             overrides = window.adaptiveEngine.selectNextChallengeOverrides(plan.type === 'progression'
                 ? { mode: 'progression', progressions: plan.config.pool.map(CVContent.templateLabel), roots: ROOTS, rootPinned: keyIsPinned }
+                : plan.type === 'voice'
+                ? { mode: 'voice', voices: CVExercises.voice.ranks(plan.config.pairs).map((r, _, all) => all.length + ':' + r) }
                 : { mode: 'single', qualities: plan.config.qualities, roots: ROOTS, rootPinned: keyIsPinned });
         }
         if (overrides && overrides.forceRoot && !keyIsPinned) root = overrides.forceRoot;
@@ -1422,6 +1461,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const ch = plan.type === 'progression'
             ? ex.generate({ ...plan.config, minor: pickedKey.minor },
                           { root, forced: overrides ? overrides.forceProgression || null : null })
+            : plan.type === 'voice'
+            ? ex.generate(plan.config, { root, forced: overrides ? overrides.forceVoice || null : null })
             : ex.generate(plan.config,
                           { root, forced: overrides && typeof overrides.forceQuality === 'string' ? overrides.forceQuality : null });
         ch.pathId = plan.pathId || null;
@@ -1505,6 +1546,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("arpeggio_btn").addEventListener("click", () => {
         if (window.audioEngine.ctx.state === 'suspended') window.audioEngine.ctx.resume();
         if (!curVoicings()) return;
+        usedListeningAid();
         
         window.cancelActivePlaybacks();
         const currentSession = window._playbackSessionId;
@@ -1542,6 +1584,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.toggleSolo = function(voiceIndex) {
         if (window.audioEngine.ctx?.state === 'suspended') window.audioEngine.ctx.resume();
         if (!curVoicings()) return;
+        usedListeningAid();
         
         window.cancelActivePlaybacks();
         window.cancelGraduatedBlend();
@@ -1593,6 +1636,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         
         // Let UI know we used solo in this challenge
         currentSoloUsed = true;
+        usedListeningAid();
         
         window.cancelActivePlaybacks();
         window.cancelGraduatedBlend();
