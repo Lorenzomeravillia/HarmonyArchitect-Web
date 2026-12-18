@@ -345,3 +345,31 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Ancora da fare:**
   - la prima prova vera in lezione, con l'icona aggiunta dall'indirizzo pubblico;
   - dopo 3-4 lezioni, il controllo dei numeri veri (tappa 6).
+
+## 2026-12-18 · Canta con Lu: resta un gioco da browser
+
+- **Decisione:** Canta con Lu resta una pagina web che si apre in Safari. La grafica si migliora con mezzi che girano
+  nel browser: il disegno su tela di oggi, oppure la libreria Three.js per il 3D.
+- **Motivo:** Lorenzo lo ha chiesto in modo esplicito ("Deve restare sul browser"). In lezione si apre con un
+  indirizzo, senza installare nulla, e il microfono è già provato su iPhone.
+- **Scartate:** Unity e Godot, che producono giochi da installare o pagine pesanti da caricare; la pubblicazione
+  sull'App Store.
+- **La farebbe rivedere:** la volontà di vendere il gioco negli store, oppure un limite del microfono in Safari che
+  non si riesce ad aggirare.
+
+## 2026-12-18 · Canta con Lu: bozza «Tre vesti» per scegliere la grafica
+
+- **Fatto:** sul ramo `bozza-vesti-lu`, partito da `main`. La bozza sta in `apps/bozza-vesti` e si apre
+  all'indirizzo `/vesti` dell'anteprima di Vercel. È una bozza usa e getta: non è collegata da nessuna pagina e non
+  va pubblicata su `main`.
+  - Mostra lo stesso volo di Lu in tre vesti, più quella di oggi per confronto: «Carta» (teatrino di carta
+    ritagliata), «Mondo 3D» (paesaggio in tre dimensioni con Three.js), «Giocattoli» (figure lucide).
+  - Lu si guida con il dito. Il microfono non c'è: qui si giudica solo l'aspetto.
+  - Lu è modellata con Blender, comandato da uno script (`apps/bozza-vesti/strumenti/lu_gioco.py`). Lo script
+    produce le pose per la veste Giocattoli e il modello per la veste 3D.
+  - Materiale di terzi, con le licenze accanto ai file: Three.js 0.170 (MIT) e Microsoft Fluent Emoji (MIT).
+- **Verificato:** 72 prove con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate; le 97 prove del
+  progetto passano ancora.
+- **Non verificato:** la fluidità della veste 3D su un iPhone vero. Qui non c'è scheda grafica, quindi il numero
+  misurato non vale.
+- **Ancora da decidere:** quale veste portare nel gioco vero. Finché Lorenzo non sceglie, `apps/bimbi` non si tocca.

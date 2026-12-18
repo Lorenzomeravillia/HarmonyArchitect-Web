@@ -58,6 +58,18 @@
       "destination": "/apps/prova/$1"
     },
     {
+      "source": "/vesti",
+      "destination": "/apps/bozza-vesti/index.html"
+    },
+    {
+      "source": "/vesti/",
+      "destination": "/apps/bozza-vesti/index.html"
+    },
+    {
+      "source": "/vesti/(.*)",
+      "destination": "/apps/bozza-vesti/$1"
+    },
+    {
       "source": "/test-microfono",
       "destination": "/apps/test-microfono/index.html"
     },
@@ -117,6 +129,15 @@
     },
     {
       "source": "/prova",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/vesti",
       "headers": [
         {
           "key": "Cache-Control",

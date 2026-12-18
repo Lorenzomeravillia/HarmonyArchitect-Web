@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tre vesti per Canta con Lu</title>
+<meta name="robots" content="noindex">
+<base href="/vesti/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Stessi colori e carattere di Canta con Lu, un solo aspetto chiaro. La scena al centro, il resto fa da cornice. */
+:root {
+  --sky-top: #7ccaf5; --sky-bottom: #e4f5ff;
+  --ink: #22405a; --muted: #4d6b83; --card: #ffffff; --line: #cfe3f1;
+  --lu: #ff8fa8; --star: #ffd23f; --accent: #2f86d4;
+  --font: "Fredoka", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: linear-gradient(var(--sky-top), var(--sky-bottom) 520px) var(--sky-bottom); color: var(--ink); font: 400 16px/1.4 var(--font);
+  -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; padding-bottom: 92px; overflow-x: hidden; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+
+.page { max-width: 1080px; margin: 0 auto; padding: 16px 16px 24px; }
+.top h1 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 700; }
+.top p { margin: 6px 0 0; max-width: 60ch; font-size: 16px; }
+
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 4px; gap: 4px; padding: 4px; margin-top: 14px; border-radius: 18px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line); }
+.seg button { min-height: 46px; border: 0; border-radius: 14px; background: transparent; font-weight: 600; font-size: 15px; padding: 4px 2px; line-height: 1.1; color: var(--muted);
+  transition: background .18s, color .18s, transform 380ms var(--spring); }
+.seg button:active { transform: scale(.95); transition-duration: 80ms; }
+.seg button[aria-pressed=true] { background: var(--star); color: #4a3400; box-shadow: 0 3px 0 #e0a800; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 16px; gap: 16px; margin-top: 12px; align-items: start; }
+@media (min-width: 900px) { .layout { grid-template-columns: 420px minmax(0, 1fr); } body { padding-bottom: 32px; } }
+
+/* La scena: una colonna alta come un telefono */
+.stage { position: relative; height: 700px; height: min(700px, calc(100vh - 150px)); min-height: 380px; border-radius: 26px; overflow: hidden; background: #bfe6ff;
+  border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(34, 64, 90, .25); touch-action: none; -webkit-user-select: none; user-select: none; }
+@media (max-width: 899px) { .stage { height: calc(100vh - 228px); min-height: 340px; border-radius: 22px; } }
+#view, #view canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+#oggiImg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.hud { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.pillb { min-height: 44px; border-radius: 22px; border: 0; background: rgba(255, 255, 255, .92); box-shadow: 0 3px 10px rgba(34, 64, 90, .2); padding: 0 14px; font-weight: 600; font-size: 15px; display: flex; align-items: center; white-space: nowrap; }
+.pillb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; margin-right: 6px; }
+.hudR { display: flex; align-items: center; }
+.pillb.ico { width: 44px; padding: 0; justify-content: center; margin-right: 8px; }
+.pillb.ico svg { width: 22px; height: 22px; margin: 0; }
+.pillb.ico[aria-pressed=true] { background: var(--star); color: #4a3400; }
+.count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count i { color: #f0a500; font-style: normal; margin-right: 6px; }
+.count.bump { animation: bump .4s var(--spring); }
+@keyframes bump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px); text-align: center; padding: 8px 14px; border-radius: 16px;
+  background: rgba(255, 255, 255, .9); font-size: 14px; font-weight: 500; box-shadow: 0 3px 10px rgba(34, 64, 90, .18); pointer-events: none; transition: opacity .4s; }
+.hint.off { opacity: 0; }
+.msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(100% - 48px); max-width: 300px; text-align: center; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .94); font-weight: 500; }
+.tagOggi { position: absolute; left: 12px; bottom: 14px; padding: 6px 12px; border-radius: 14px; background: rgba(34, 64, 90, .85); color: #fff; font-size: 14px; }
+
+body.full { overflow: hidden; }
+body.full .stage { position: fixed; top: 0; left: 0; right: 0; bottom: 0; height: auto; min-height: 0; border-radius: 0; border: 0; z-index: 20; }
+body.full .seg { position: fixed; left: 10px; right: 10px; top: 64px; margin: 0; z-index: 21; background: rgba(255, 255, 255, .88); }
+body.full .hint { bottom: 96px; }
+body.full .tagOggi { bottom: 96px; }
+
+/* Scheda dello stile scelto e altre strade */
+.card { border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 16px 18px; }
+.card h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+.card .what { margin: 0 0 10px; }
+.facts { display: grid; grid-gap: 8px; gap: 8px; margin: 0; }
+.facts div { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-gap: 10px; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.facts dt { font-weight: 600; color: var(--muted); font-size: 14px; padding-top: 1px; }
+.facts dd { margin: 0; font-size: 15px; }
+.side { display: grid; grid-gap: 16px; gap: 16px; }
+.tasks { display: none; }
+@media (min-width: 900px) { .tasks { display: block; } }
+.tasks ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: t; }
+.tasks li { counter-increment: t; display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-gap: 10px; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.tasks li::before { content: counter(t); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line); font-size: 14px; font-weight: 600; }
+.tasks li.cur { color: var(--ink); font-weight: 500; }
+.tasks li.cur::before { border-color: #e0a800; background: var(--star); color: #4a3400; }
+.tasks li.ok { text-decoration: line-through; }
+.tasks li.ok::before { content: "✓"; background: #74c25f; border-color: #74c25f; color: #fff; }
+.taskbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-gap: 10px; gap: 10px; align-items: center;
+  padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); background: rgba(255, 255, 255, .97); border-top: 1px solid var(--line); font-size: 15px; min-height: 64px; }
+.taskbar b { background: var(--star); color: #4a3400; border-radius: 12px; padding: 3px 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 900px) { .taskbar { display: none; } }
+
+.more { margin-top: 28px; }
+.more > h2, .qs > h2 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.more > p, .qs > p { margin: 0 0 12px; max-width: 62ch; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); grid-gap: 14px; gap: 14px; }
+.card h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
+.card p { margin: 0; font-size: 15px; }
+.card p + p { margin-top: 8px; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 10px; padding: 1px 8px; background: #e4f5ff; color: var(--muted); margin-bottom: 6px; }
+
+.qs { max-width: 720px; margin-top: 32px; }
+.q { border-top: 1px solid var(--line); padding: 14px 0; }
+.q > b { display: block; font-weight: 600; margin-bottom: 8px; }
+.opts { display: flex; flex-wrap: wrap; margin: -4px; }
+.opts label { display: flex; align-items: center; min-height: 44px; margin: 4px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+.opts input { margin: 0 8px 0 0; width: 18px; height: 18px; accent-color: #2f86d4; }
+.q textarea, #ansOut { width: 100%; min-height: 84px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 10px 12px; font-size: 16px; resize: vertical; }
+.go { min-height: 56px; width: 100%; max-width: 360px; border: 0; border-radius: 18px; background: var(--star); color: #4a3400; font-size: 19px; font-weight: 700; box-shadow: 0 4px 0 #e0a800;
+  transition: transform 380ms var(--spring); }
+.go:active { transform: translateY(3px) scale(.98); transition-duration: 80ms; box-shadow: 0 1px 0 #e0a800; }
+#ansOut { margin-top: 10px; font-size: 14px; min-height: 180px; }
+.small { font-size: 13px; color: var(--muted); margin-top: 24px; }
+
+@media (max-width: 359px) { .seg button { font-size: 13px; letter-spacing: -.01em; } }
+@media (max-width: 600px) {
+  .page { padding-top: 12px; }
+  .top h1 { font-size: 24px; }
+  .top p { display: none; }
+  .seg { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Tre vesti per Canta con Lu</h1>
+    <p>La stessa scena del gioco, rifatta in tre modi diversi. Cambia solo la grafica: Lu vola, la voce la porta su e giù, e si prendono le stelle.</p>
+  </header>
+
+  <div class="seg" id="styleSeg" role="group" aria-label="Stile grafico">
+    <button type="button" data-s="oggi" aria-pressed="false">Oggi</button>
+    <button type="button" data-s="carta" aria-pressed="true">Carta</button>
+    <button type="button" data-s="mondo" aria-pressed="false">Mondo 3D</button>
+    <button type="button" data-s="giochi" aria-pressed="false">Giocattoli</button>
+  </div>
+
+  <div class="layout">
+    <section class="stage" id="stage" aria-label="La scena di prova">
+      <div id="view"></div>
+      <img id="oggiImg" src="img/oggi.png" alt="Il gioco com'è oggi: cielo azzurro, due colline verdi, Lu come un cerchio rosa con le ali e gli oggetti presi dalle emoji del telefono" hidden>
+      <div class="hud">
+        <button type="button" class="pillb" id="fullBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span id="fullLbl">Ingrandisci</span></button>
+        <span class="hudR">
+          <button type="button" class="pillb ico" id="sndBtn" aria-pressed="false" aria-label="Suoni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="sndOn" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" style="display:none"/><path id="sndOff" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+          <span class="pillb count" id="count" aria-live="polite"><i>★</i><span id="countN">0</span></span>
+        </span>
+      </div>
+      <div class="msg" id="msg" hidden></div>
+      <div class="hint" id="hint">Trascina il dito su e giù: fa la parte della voce</div>
+      <div class="tagOggi" id="tagOggi" hidden>Immagine ferma del gioco di oggi</div>
+    </section>
+
+    <div class="side">
+      <section class="card" id="info" aria-live="polite"></section>
+      <aside class="card tasks" aria-label="Cosa provare">
+        <h2>Cosa provare</h2>
+        <ol id="taskList"></ol>
+      </aside>
+    </div>
+  </div>
+
+  <section class="more">
+    <h2>Altre due strade, che qui non si possono provare</h2>
+    <p>Servono immagini che io non posso produrre da solo. Si possono unire a uno dei tre stili qui sopra.</p>
+    <div class="grid2">
+      <article class="card">
+        <span class="tag">Opinione, non misurata</span>
+        <h3>Illustrazioni fatte con l’intelligenza artificiale</h3>
+        <p>Credo sia il modo in cui nascono molti dei giochi che vedi su Instagram: personaggi e sfondi sono immagini generate, per esempio con ChatGPT, Gemini o Midjourney, poi ritagliate e animate nel gioco.</p>
+        <p>Io qui non posso generare immagini. Le generi tu con le descrizioni che ti preparo, e io le monto. Il punto delicato è tenere Lu uguale in tutte le pose: servono alcuni tentativi.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Costi stimati</span>
+        <h3>Un illustratore, o un pacchetto di grafica pronto</h3>
+        <p>Dà il risultato più personale e coerente: una Lu disegnata apposta, con le sue pose e i suoi mondi.</p>
+        <p>Un pacchetto pronto costa poche decine di euro ma non contiene Lu. Un illustratore costa qualche centinaio di euro e richiede qualche settimana.</p>
+      </article>
+      <article class="card">
+        <span class="tag">Vale per tutte</span>
+        <h3>Il movimento conta quanto il disegno</h3>
+        <p>Un gioco sembra un gioco quando ogni cosa reagisce: Lu che si schiaccia e si allunga, la scia, la stella che esplode in pezzetti, il contatore che salta. Nei tre sketch c’è già, e si può portare anche nel gioco di oggi.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="qs" id="qs">
+    <h2>Domande per te</h2>
+    <p>Rispondi dopo aver provato, poi tocca «Copia le risposte» e incollale nella chat.</p>
+    <div id="qList"></div>
+    <button type="button" class="go" id="copyAns">Copia le risposte</button>
+    <textarea id="ansOut" hidden readonly aria-label="Risposte da copiare"></textarea>
+  </section>
+  <p class="small">Figure dello stile Giocattoli: Microsoft Fluent Emoji, licenza MIT. Mondo 3D: libreria Three.js, licenza MIT.</p>
+</div>
+
+<div class="taskbar" id="taskbar"><b id="tbN"></b><span id="tbT"></span></div>
+
+<script>
+// ---- La parte comune ai tre stili: il mondo (Lu, le stelle, il dito che guida) e la pagina ----
+// Ogni stile è un file a sé (carta.js, giocattoli.js, mondo3d.js) che disegna lo stesso mondo a modo suo.
+window.Stili = {};
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var now = function () { return performance.now() / 1000; };
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // Il mondo. Le distanze orizzontali sono in "schermi" (1 = la larghezza della scena); le altezze vanno da 0
+  // (in basso) a 1 (in alto). Le stelle stanno su cinque altezze, come le note do re mi sol la.
+  var LANES = [0, 0.22, 0.44, 0.78, 1], NOTES = [523.25, 587.33, 659.25, 783.99, 880];
+  var SPEED = calm ? 0.2 : 0.34, GAP = 0.78;
+  var W = { t: 0, x: 0, lu: { y: 0.5, vy: 0, happy: 0 }, target: 0.5, user: false, down: false, lastInput: -9, stars: [], spawn: 1.1, lane: 2, count: 0, calm: calm, seed: 7 };
+  window.Mondo = W;
+  function rnd() { W.seed = (W.seed * 16807) % 2147483647; return W.seed / 2147483647; }
+  function addStar() {
+    var step = rnd() < 0.7 ? 1 : 2, dir = rnd() < 0.5 ? -1 : 1, l = W.lane + dir * step;
+    if (l < 0 || l > 4) l = W.lane - dir * step;
+    W.lane = Math.max(0, Math.min(4, l));
+    W.stars.push({ x: W.spawn, lane: W.lane, y: LANES[W.lane], taken: false, takenT: 0, id: Math.round(W.spawn * 100) });
+    W.spawn += GAP;
+  }
+
+  // ---- Stili ----
+  var INFO = {
+    oggi: { name: 'Com’è oggi', what: 'Un cielo sfumato, due colline, Lu fatta di un cerchio e due ali, e gli oggetti presi dalle emoji del telefono, che cambiano da un telefono all’altro.',
+      facts: [['Perché sembra semplice', 'La scena è quasi vuota e non ha profondità: niente strati, niente ombre, niente luce.'], ['Cosa tiene', 'È leggera, chiara, e Lu si riconosce.']] },
+    carta: { name: 'Teatrino di carta', what: 'Tutto è disegnato dal codice, senza immagini: strati di carta ritagliata con le ombre, che scorrono a velocità diverse. Le stelle pendono da un filo.',
+      facts: [['Punti forti', 'Leggero, va anche sugli iPhone vecchi. Lu resta lei. Nessuna licenza e nessun costo.'], ['Limiti', 'Ogni oggetto nuovo va disegnato a mano nel codice. Non arriva al dettaglio di un’illustrazione vera.'],
+        ['Lavoro', 'Poco: è la tecnica di oggi, usata fino in fondo.']] },
+    mondo: { name: 'Mondo 3D', what: 'Un mondo vero in tre dimensioni, con colline, alberi, acqua, luce e foschia. Usa Three.js, una libreria gratuita: è la tecnica di molti giochi che si vedono su Instagram.',
+      facts: [['Punti forti', 'È quello che più sembra un videogioco. Si possono cambiare ora del giorno, telecamera e mondi.'], ['Limiti', 'È più pesante: va provato sugli iPhone vecchi. Alberi e montagne sono fatti di forme semplici.'],
+        ['Lu', 'È un modello fatto con Blender, un programma di modellazione 3D gratuito, con le ombre morbide già dentro.'],
+        ['Lavoro', 'Medio-alto: il gioco va ricostruito attorno al mondo 3D.']] },
+    giochi: { name: 'Giocattoli', what: 'Figure 3D già pronte e gratuite (Microsoft Fluent Emoji), uguali su tutti i telefoni, montate a strati con luci e ombre.',
+      facts: [['Punti forti', 'Oggetti curati da illustratori veri, subito. La raccolta ha più di 1500 figure: animali, cibo, strumenti.'], ['Limiti', 'Sono figure ferme: si muovono intere, senza parti che si piegano.'],
+        ['Lu', 'Nella raccolta non c’è. È modellata con Blender e fotografata in cinque pose: quattro per le ali e una contenta.'],
+        ['Lavoro', 'Poco.']] }
+  };
+  var style = 'carta', rend = null, loadingMondo = null, host = $('view'), stage = $('stage');
+  function renderInfo() {
+    var i = INFO[style];
+    $('info').innerHTML = '<h2>' + esc(i.name) + '</h2><p class="what">' + esc(i.what) + '</p><dl class="facts">'
+      + i.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function showMsg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
+  function mount(make) {
+    try { rend = make(host, W); size(); }
+    catch (e) { rend = null; host.innerHTML = ''; showMsg('Su questo dispositivo questo stile non parte: ' + (e && e.message ? e.message : 'errore') + '.'); }
+  }
+  function setStyle(s) {
+    if (rend) { try { rend.dispose(); } catch (e) {} rend = null; }
+    host.innerHTML = '';
+    style = s;
+    userCatches = 0;
+    $('styleSeg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === s)); });
+    var still = s === 'oggi';
+    $('oggiImg').hidden = !still; $('tagOggi').hidden = !still; $('hint').hidden = still; $('count').hidden = still; $('sndBtn').hidden = still;
+    showMsg('');
+    renderInfo();
+    if (still) { task('oggi'); return; }
+    if (s === 'mondo' && !window.Stili.mondo) {
+      showMsg('Carico il mondo 3D…');
+      loadingMondo = loadingMondo || import('./mondo3d.js');
+      loadingMondo.then(function () { if (style === 'mondo') { showMsg(''); mount(window.Stili.mondo); } },
+        function () { loadingMondo = null; if (style === 'mondo') showMsg('Il mondo 3D non si è caricato. Riprova fra poco.'); });
+      return;
+    }
+    mount(window.Stili[s]);
+  }
+  $('styleSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.s !== style) setStyle(b.dataset.s); });
+
+  function size() {
+    if (!rend) return;
+    var r = stage.getBoundingClientRect();
+    rend.resize(Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height)), Math.min(2, window.devicePixelRatio || 1));
+  }
+  if (window.ResizeObserver) new ResizeObserver(size).observe(stage); else window.addEventListener('resize', size);
+
+  // ---- Il dito al posto della voce ----
+  function aim(e) {
+    var r = stage.getBoundingClientRect(), f = (e.clientY - r.top) / r.height;
+    W.target = Math.max(0, Math.min(1, (0.74 - f) / 0.52));
+    W.user = true; W.lastInput = now();
+    $('hint').classList.add('off');
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button') || style === 'oggi') return;
+    W.down = true; aim(e);
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener('pointermove', function (e) { if (W.down) aim(e); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { stage.addEventListener(n, function () { W.down = false; W.lastInput = now(); }); });
+  if (!window.PointerEvent) {   // i Safari più vecchi del 13 non conoscono gli eventi "pointer": lì si usano quelli del tocco
+    var tp = function (e) { return e.touches[0] || e.changedTouches[0]; };
+    stage.addEventListener('touchstart', function (e) { if (e.target.closest('button') || style === 'oggi') return; W.down = true; aim(tp(e)); e.preventDefault(); }, { passive: false });
+    stage.addEventListener('touchmove', function (e) { if (W.down) { aim(tp(e)); e.preventDefault(); } }, { passive: false });
+    ['touchend', 'touchcancel'].forEach(function (n) { stage.addEventListener(n, function () { W.down = false; W.lastInput = now(); }); });
+  }
+
+  // ---- Un campanellino per ogni stella, sulla nota della sua altezza. Spento finché non si tocca il pulsante dei suoni ----
+  var ac = null, sound = false;
+  function startSound() {
+    if (ac) { if (ac.state === 'suspended') ac.resume().catch(function () {}); return; }
+    try { var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); } catch (e) { ac = null; }
+  }
+  $('sndBtn').addEventListener('click', function () {
+    sound = !sound;
+    this.setAttribute('aria-pressed', String(sound));
+    $('sndOn').style.display = sound ? '' : 'none'; $('sndOff').style.display = sound ? 'none' : '';
+    if (sound) { startSound(); setTimeout(function () { chime(2); }, 60); }
+  });
+  function chime(lane) {
+    if (!sound || !ac || ac.state !== 'running') return;
+    var t = ac.currentTime, f = NOTES[lane];
+    [[1, 0.16], [2, 0.05], [3, 0.02]].forEach(function (h) {
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f * h[0];
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(h[1], t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7 / h[0] + 0.2);
+      o.connect(g).connect(ac.destination);
+      o.start(t); o.stop(t + 1);
+    });
+  }
+
+  // ---- Il passo del mondo ----
+  var userCatches = 0;
+  function update(dt) {
+    var t = now(), L = W.lu;
+    W.t += dt;
+    W.x += SPEED * dt;
+    if (W.user && !W.down && t - W.lastInput > 2.2) W.user = false;
+    while (W.spawn < W.x + 1.7) addStar();
+    var next = null;
+    W.stars.forEach(function (s) { if (!next && !s.taken && s.x > W.x - 0.03) next = s; });
+    if (!W.user) W.target = (next ? next.y : 0.5) + 0.02 * Math.sin(W.t * 2.3); // senza dito, Lu vola da sola
+    var k = W.user ? 70 : 16, c = W.user ? 15 : 7.5;
+    L.vy += ((W.target - L.y) * k - L.vy * c) * dt;
+    L.y = Math.max(-0.05, Math.min(1.05, L.y + L.vy * dt));
+    L.happy = Math.max(0, L.happy - dt / 0.9);
+    W.stars.forEach(function (s) {
+      if (s.taken || Math.abs(s.x - W.x) > 0.07 || Math.abs(s.y - L.y) > 0.15) return;
+      s.taken = true; s.takenT = W.t;
+      W.count++; L.happy = 1;
+      $('countN').textContent = W.count;
+      var c2 = $('count'); c2.classList.remove('bump'); void c2.offsetWidth; c2.classList.add('bump');
+      chime(s.lane);
+      if (rend && rend.onCatch) rend.onCatch(s);
+      if (W.user && ++userCatches === 3) task(style);
+    });
+    while (W.stars.length && W.stars[0].x < W.x - 0.9) W.stars.shift();
+  }
+  var last = now();
+  function loop() {
+    var t = now(), dt = Math.min(0.05, t - last);
+    last = t;
+    if (rend && !document.hidden) { update(dt); rend.draw(W, dt); }
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Schermo intero (dentro la pagina) ----
+  $('fullBtn').addEventListener('click', function () {
+    var on = !document.body.classList.contains('full');
+    document.body.classList.toggle('full', on);
+    $('fullLbl').textContent = on ? 'Chiudi' : 'Ingrandisci';
+    size();
+  });
+
+  // ---- Compiti, uno alla volta ----
+  var TASKS = [
+    { id: 'carta', t: 'Trascina il dito su e giù sulla scena di «Carta»: Lu ti segue. Prendi 3 stelle.' },
+    { id: 'mondo', t: 'Passa a «Mondo 3D» e prendi 3 stelle.' },
+    { id: 'giochi', t: 'Passa a «Giocattoli» e prendi 3 stelle.' },
+    { id: 'oggi', t: 'Tocca «Oggi» per il confronto con il gioco com’è adesso.' },
+    { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
+  ];
+  var KEY = 'lu-vesti-compiti', doneT = {};
+  try { doneT = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { doneT = {}; }
+  function task(id) {
+    if (doneT[id] || !TASKS.some(function (t) { return t.id === id; })) return;
+    doneT[id] = true;
+    try { localStorage.setItem(KEY, JSON.stringify(doneT)); } catch (e) {}
+    renderTasks();
+  }
+  function renderTasks() {
+    var cur = -1;
+    TASKS.forEach(function (t, i) { if (cur < 0 && !doneT[t.id]) cur = i; });
+    $('taskList').innerHTML = TASKS.map(function (t, i) { return '<li class="' + (doneT[t.id] ? 'ok' : i === cur ? 'cur' : '') + '">' + esc(t.t) + '</li>'; }).join('');
+    $('tbN').textContent = cur < 0 ? '✓' : (cur + 1) + ' di ' + TASKS.length;
+    $('tbT').textContent = cur < 0 ? 'Fatto tutto, grazie! Incolla le risposte nella chat.' : TASKS[cur].t;
+  }
+
+  // ---- Domande finali ----
+  var QS = [
+    { id: 'q1', q: 'Quale stile preferisci?', o: ['Carta', 'Mondo 3D', 'Giocattoli', 'nessuno dei tre'] },
+    { id: 'q2', q: 'Per che età deve funzionare?', o: ['4-7 anni', '8-10 anni', '11 anni e più', 'tutte'] },
+    { id: 'q3', q: 'Lu deve restare lei, rosa e tonda con le ali?', o: ['sì', 'si può ridisegnare meglio', 'si può cambiare personaggio'] },
+    { id: 'q4', q: 'Sul tuo iPhone il Mondo 3D scorreva bene?', o: ['sì', 'andava a scatti', 'non partiva'] },
+    { id: 'q5', q: 'Da dove vuoi cominciare?', o: ['da una sola tappa, per prova', 'da tutto il gioco', 'anche menu e percorso'] },
+    { id: 'q6', q: 'Le immagini fatte con l’intelligenza artificiale ti interessano?', o: ['sì, ho già un servizio per generarle', 'sì, dimmi tu quale usare', 'no'] },
+    { id: 'q7', q: 'Cosa ti è piaciuto, e cosa non ti ha convinto?', text: true }
+  ];
+  $('qList').innerHTML = QS.map(function (q) {
+    return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
+      : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
+  }).join('');
+  $('copyAns').addEventListener('click', function () {
+    var text = 'Risposte sulle tre vesti di Canta con Lu\n' + QS.map(function (q) {
+      var a;
+      if (q.text) a = $(q.id).value.trim();
+      else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }
+      return '- ' + q.q + ' ' + (a || '(nessuna risposta)');
+    }).join('\n');
+    task('copy');
+    var btn = $('copyAns'), out = $('ansOut');
+    function fallback() { out.hidden = false; out.value = text; out.focus(); out.select(); }
+    try { navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = 'Copia le risposte'; }, 2000); }, fallback); }
+    catch (e) { fallback(); }
+  });
+
+  window.addEventListener('DOMContentLoaded', function () {
+    for (var i = 0; i < 3; i++) addStar();
+    renderTasks();
+    setStyle('carta');
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+<script src="carta.js"></script>
+<script src="giocattoli.js"></script>
+</body>
+</html>
