@@ -112,8 +112,9 @@ class GUI {
                     `<span style="opacity:${d <= p.dots ? '1' : '0.22'}">●</span>`
                   ).join('');
             btn.innerHTML = `<span style="letter-spacing:2px;font-size:13px;">${dotHTML}</span>&nbsp;${p.name}`;
+            btn.dataset.preset = p.name;
             btn.onclick = () => {
-                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.preset-btn:not(.rung-btn)').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 window.audioEngine.applyPreset(p.name);
             };
@@ -316,6 +317,32 @@ class GUI {
             names[slot] = k === 0 ? (style === 'Jazz' ? 'Lead' : (it ? 'Alta' : 'Top')) : (it ? 'Voce ' : 'Voice ') + (k + 1);
         });
         return names;
+    }
+
+    // The Timbre row on a path with the timbre ladder: the rungs of the
+    // current step take the place of the preset buttons (which stay in the
+    // row, hidden, and come back with ladder = null).
+    //   ladder: { rungs: [{ name, desc }], current, passed: [bool], onPick(i) } | null
+    renderTimbreLadder(ladder) {
+        const frame = document.getElementById('voice_instruments_frame');
+        if (!frame) return;
+        frame.querySelectorAll('.rung-btn').forEach(b => b.remove());
+        frame.classList.toggle('ladder-on', !!ladder);
+        if (!ladder) return;
+        ladder.rungs.forEach((r, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn preset-btn rung-btn' + (i === ladder.current ? ' active' : '') + (ladder.passed[i] ? ' passed' : '');
+            const mark = document.createElement('span');
+            mark.className = 'rung-mark';
+            mark.textContent = ladder.passed[i] ? '✓' : String(i + 1);
+            btn.append(mark, ' ' + r.name);
+            btn.title = r.desc;
+            btn.setAttribute('aria-pressed', i === ladder.current ? 'true' : 'false');
+            btn.setAttribute('aria-label', 'Gradino ' + (i + 1) + ', ' + r.name + ': ' + r.desc + (ladder.passed[i] ? ' (superato)' : ''));
+            btn.onclick = () => { if (i !== ladder.current) ladder.onPick(i); };
+            frame.appendChild(btn);
+        });
     }
 
     _italian() {

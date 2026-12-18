@@ -411,3 +411,35 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
   che cambia risulta troppo facile o troppo difficile da sentire con «Clear Mix».
 - **Corretto insieme:** sul telefono la riga dei pulsanti Solo con cinque voci usciva dallo schermo; ora i
   pulsanti si dividono la riga.
+
+## 2026-12-18 · ClearVoicing: scala dei timbri dentro ogni tappa (v141)
+
+- **Decisione:** nei percorsi «Generale» e «Voci» ogni tappa si sale in tre gradini di timbro. «Separati»: ogni
+  voce ha il suo strumento (il timbro di prima, Clear Mix). «Uguali»: le voci alte suonano tutte con lo stesso
+  strumento, un clarinetto, e il basso resta un contrabbasso. «Chitarra»: un solo strumento per tutte le voci.
+- **Come si sale:** dai primi due gradini si passa con 8 risposte giuste sulle ultime 10, e l'app sale da sola.
+  La tappa è superata sull'ultimo gradino, con la regola di sempre (85% sulle ultime 20 risposte, ogni elemento
+  almeno al 70%).
+- **Nessuno è bloccato:** i gradini si scelgono dalla riga «Timbre» in qualsiasi momento. Chi non ha bisogno dei
+  timbri separati va all'ultimo e supera la tappa con 20 risposte, come prima.
+- **Motivo:** con uno strumento diverso per voce, le voci si riconoscono dal suono dello strumento. È un aiuto
+  utile all'inizio, ma l'app non lo toglieva mai: si poteva finire il percorso senza aver mai distinto due voci
+  dello stesso strumento, che è la situazione vera (una chitarra, un pianoforte, un coro).
+- **Chi era già a metà percorso:** le tappe superate restano superate. Nella tappa in corso le risposte già date
+  valgono per il primo gradino.
+- **Percorso «Chitarra»:** resta com'era, senza gradini. Lì il timbro si sceglie a mano come prima.
+- **Scartate:**
+  - una tappa in più per ogni timbro: il percorso generale passerebbe da 19 a 57 tappe;
+  - togliere i timbri separati per tutti: per chi inizia sono l'aiuto che rende l'esercizio possibile;
+  - obbligare a superare i gradini in ordine: chi è già capace rifarebbe tutto tre volte.
+- **Scelte fatte in cantiere, da rivedere con Lorenzo dopo l'ascolto** (non ho potuto sentire il suono):
+  - il clarinetto per il gradino di mezzo: è uno strumento che l'app usa già e copre tutta l'estensione;
+  - la chitarra per l'ultimo gradino: è il suono già messo a punto per il percorso Chitarra. L'alternativa è il
+    pianoforte;
+  - 8 su 10 come soglia dei primi due gradini.
+- **La farebbe rivedere:** studenti che restano fermi a lungo sul secondo gradino (il salto dal primo è troppo
+  grande: servirebbe un gradino con strumenti simili ma non uguali); il basso della chitarra che suona male
+  sulle note più gravi; studenti che saltano sempre all'ultimo gradino e si scoraggiano.
+- **Corretto insieme:** chi iniziava dal percorso, alla seconda apertura dell'app si ritrovava in modalità
+  libera senza averla scelta (bastava aver dato una risposta). Ora chi ha risposte nel percorso riapre nel
+  percorso.

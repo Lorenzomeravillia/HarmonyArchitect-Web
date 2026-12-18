@@ -14,7 +14,7 @@
 
 const PATHS = [
     {
-        id: 'generale', name: 'Generale', units: [
+        id: 'generale', name: 'Generale', ladder: true, units: [
             { id: 'g-mm', name: 'Maggiore o minore', type: 'chord', qualities: ['', 'm'],
               desc: 'Due risposte: l’accordo è maggiore o minore?' },
             { id: 'g-dim', name: '+ diminuito', type: 'chord', qualities: ['', 'm', 'dim'],
@@ -60,7 +60,7 @@ const PATHS = [
         // voice moved? Its own path, so nobody's place on the other two
         // changes; a step is judged voice by voice (top, 2nd, 3rd…), so it
         // cannot be passed by hearing the top voice only.
-        id: 'voci', name: 'Voci', units: [
+        id: 'voci', name: 'Voci', ladder: true, units: [
             { id: 'v-tri', name: 'Triadi: quale voce cambia?', type: 'voice',
               pairs: [['', 'm'], ['', 'aug'], ['m', 'dim']],
               desc: 'Due accordi quasi uguali: una sola voce si sposta. Tre voci fra cui scegliere.' },
@@ -89,6 +89,21 @@ const PATHS = [
 // step answered at least 3 times and right at least 70% of its last 10 —
 // so a step can't be passed by being sure of one chord and guessing another.
 const CRITERION = { window: 20, accuracy: 0.85, itemMin: 3, itemWindow: 10, itemAccuracy: 0.7 };
+
+// The timbre ladder. On a path that has it (ladder: true), every step is
+// climbed in three rungs: each voice on its own instrument, then one timbre
+// for all the upper voices, then a single instrument for everything. With
+// separate timbres a voice can be found by its sound; the ladder takes that
+// help away a little at a time, so that what is left is hearing the notes.
+// A rung names a timbre preset of the audio engine.
+const LADDER = [
+    { id: 'separati', name: 'Separati', preset: 'Clear Mix',  desc: 'ogni voce ha il suo strumento' },
+    { id: 'uguali',   name: 'Uguali',   preset: 'Clarinetti', desc: 'le voci alte hanno tutte lo stesso strumento' },
+    { id: 'chitarra', name: 'Chitarra', preset: 'Chitarra',   desc: 'un solo strumento per tutte le voci' },
+];
+// A rung before the last is left behind with 8 right answers in the last 10:
+// it is a warm-up, the step itself is judged (CRITERION) on the last rung.
+const RUNG_CRITERION = { window: 10, right: 8 };
 
 const STORE_KEY = 'cv_path_v1';
 function load() {
@@ -122,26 +137,77 @@ function itemsOf(unit) {
     return C.getProgPool(unit.style, unit.level).map(C.templateLabel);
 }
 
-function stats(unitId, s = load()) {
+// The rungs of a step's path, or null where there is no ladder.
+function ladderOf(unitId) {
+    const path = pathOfUnit(unitId);
+    return path && path.ladder ? LADDER : null;
+}
+// Stored progress of a step. The answers of the first rung are the step's own
+// `recent` and `items` (what was stored before the ladder existed, when every
+// answer was given with separate timbres); the other rungs keep theirs in
+// `rungs[n]`. `rung` is the one being practised, `passed[n]` the ones left behind.
+const unitState = (s, unitId) => s.units[unitId] || { recent: '', items: {} };
+function rungOf(st, unitId) {
+    const lad = ladderOf(unitId);
+    return lad ? Math.max(0, Math.min(lad.length - 1, st.rung | 0)) : 0;
+}
+function rungData(st, rung, create) {
+    if (!rung) return st;
+    if (!st.rungs) { if (!create) return { recent: '', items: {} }; st.rungs = {}; }
+    if (!st.rungs[rung]) { if (!create) return { recent: '', items: {} }; st.rungs[rung] = { recent: '', items: {} }; }
+    return st.rungs[rung];
+}
+
+// Numbers of a step on the rung being practised (or on the one asked for).
+function stats(unitId, s = load(), rung = null) {
     const unit = unitById(unitId);
-    const st = s.units[unitId] || { recent: '', items: {} };
+    const st = unitState(s, unitId);
+    const lad = ladderOf(unitId);
+    const r = rung === null ? rungOf(st, unitId) : rung;
+    const last = !lad || r === lad.length - 1;
+    const data = rungData(st, r);
+    const recent = last ? data.recent : data.recent.slice(-RUNG_CRITERION.window);
     const items = itemsOf(unit).map(key => {
-        const r = st.items[key] || '';
-        return { key, answered: r.length, accuracy: accuracy(r.slice(-CRITERION.itemWindow)) };
+        const h = data.items[key] || '';
+        return { key, answered: h.length, accuracy: accuracy(h.slice(-CRITERION.itemWindow)) };
     });
     return {
         done: !!st.done,
-        answered: st.recent.length,
-        accuracy: accuracy(st.recent),
+        answered: recent.length,
+        accuracy: accuracy(recent),
         items,
+        // The ladder: which rung these numbers are for, how many answers it
+        // looks at, and which rungs are already behind.
+        rung: r,
+        rungs: lad ? lad.length : 1,
+        last,
+        window: last ? CRITERION.window : RUNG_CRITERION.window,
+        passed: lad ? lad.map((_, i) => !!(st.passed && st.passed[i])) : [!!st.done],
     };
 }
 
-function passes(unitId, s = load()) {
-    const st = stats(unitId, s);
+// Does the rung meet its criterion? The last rung (or a step without a
+// ladder) asks for the full one, the others for the lighter one.
+function passes(unitId, s = load(), rung = null) {
+    const st = stats(unitId, s, rung);
+    if (!st.last) return st.answered >= RUNG_CRITERION.window && Math.round(st.accuracy * st.answered) >= RUNG_CRITERION.right;
     return st.answered >= CRITERION.window
         && st.accuracy >= CRITERION.accuracy
         && st.items.every(it => it.answered >= CRITERION.itemMin && it.accuracy >= CRITERION.itemAccuracy);
+}
+
+// The rung being practised on a step, and choosing another: every rung is
+// always open, so nobody is held on separate timbres who doesn't need them.
+function currentRung(unitId, s = load()) { return rungOf(unitState(s, unitId), unitId); }
+function setRung(unitId, rung) {
+    const lad = ladderOf(unitId);
+    if (!lad || !(rung >= 0 && rung < lad.length)) return false;
+    const s = load();
+    const st = unitState(s, unitId);
+    st.rung = rung;
+    s.units[unitId] = st;
+    save(s);
+    return true;
 }
 
 function isUnlocked(pathId, unitId, s = load()) {
@@ -185,17 +251,33 @@ function setCurrentUnit(pathId, unitId) {
     return true;
 }
 
-// Records one answer on a step. When it makes the step pass for the first
-// time, the step is marked done, the next one opens and becomes current.
-// Returns { completedNow, next }, next being the step that just opened.
-function record(pathId, unitId, itemKey, correct) {
+// Records one answer on a step, on the rung it was asked on (the one being
+// practised, if not given). A rung before the last, once passed, hands over
+// to the next. When the last rung passes for the first time (on a path
+// without ladder: when the step does), the step is marked done, the next one
+// opens and becomes current.
+// Returns { completedNow, next, rungPassed, rung }: next is the step that
+// just opened, rungPassed the rung just left behind (or null), rung the one
+// to practise now.
+function record(pathId, unitId, itemKey, correct, rung = null) {
     const s = load();
-    const st = s.units[unitId] || { recent: '', items: {} };
-    st.recent = (st.recent + (correct ? '1' : '0')).slice(-CRITERION.window);
-    st.items[itemKey] = ((st.items[itemKey] || '') + (correct ? '1' : '0')).slice(-CRITERION.itemWindow);
+    const st = unitState(s, unitId);
     s.units[unitId] = st;
-    let completedNow = false, next = null;
-    if (!st.done && passes(unitId, s)) {
+    const lad = ladderOf(unitId);
+    const r = lad && rung !== null && rung >= 0 && rung < lad.length ? rung : rungOf(st, unitId);
+    const last = !lad || r === lad.length - 1;
+    const data = rungData(st, r, true);
+    data.recent = (data.recent + (correct ? '1' : '0')).slice(-CRITERION.window);
+    data.items[itemKey] = ((data.items[itemKey] || '') + (correct ? '1' : '0')).slice(-CRITERION.itemWindow);
+    let completedNow = false, next = null, rungPassed = null;
+    const passedNow = passes(unitId, s, r);
+    if (lad && passedNow && !(st.passed && st.passed[r])) {
+        st.passed = st.passed || {};
+        st.passed[r] = true;
+        rungPassed = r;
+        if (!last && rungOf(st, unitId) === r) st.rung = r + 1;
+    }
+    if (!st.done && last && passedNow) {
         st.done = true;
         st.doneAt = Date.now();
         completedNow = true;
@@ -205,13 +287,14 @@ function record(pathId, unitId, itemKey, correct) {
         if (next) s.current[getPath(pathId).id] = next.id;
     }
     save(s);
-    return { completedNow, next };
+    return { completedNow, next, rungPassed, rung: rungOf(st, unitId) };
 }
 
 const unitNumber = (pathId, unitId) => getPath(pathId).units.findIndex(u => u.id === unitId) + 1;
 
 window.CVCurriculum = {
-    PATHS, CRITERION, getPath, unitById, pathOfUnit, unitConfig, itemsOf, stats, passes,
+    PATHS, CRITERION, LADDER, RUNG_CRITERION, getPath, unitById, pathOfUnit, unitConfig, itemsOf, stats, passes,
     isUnlocked, status, currentPathId, setCurrentPath, currentUnitId, setCurrentUnit, record, unitNumber,
+    ladderOf, currentRung, setRung,
 };
 })();

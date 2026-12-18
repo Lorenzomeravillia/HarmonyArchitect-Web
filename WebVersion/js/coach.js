@@ -11,7 +11,7 @@
         {
             id: 'timbrePresets',
             target: '#voice_instruments_frame',
-            text: "Different instruments for each voice help your brain separate the notes. Try 'Clear Mix' for maximum separation.",
+            text: "Different instruments for each voice help your brain separate the notes. On the path every step has three rungs: separate timbres, then the same one for the upper voices, then a single instrument. Tap a rung to change.",
             pos: 'below'
         },
 

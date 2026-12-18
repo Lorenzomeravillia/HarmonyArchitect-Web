@@ -319,33 +319,96 @@ console.log('Percorso a tappe');
     check('all\'inizio è aperta solo la prima tappa',
         CUR.status('generale', 'g-mm') === 'open' && CUR.status('generale', 'g-dim') === 'locked' && CUR.currentUnitId('generale') === 'g-mm');
     check('una tappa chiusa non si può scegliere', CUR.setCurrentUnit('generale', 'g-dim') === false);
+
+    // The criterion of a step, on the path without timbre ladder (guitar).
     let out;
-    for (let i = 0; i < 19; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', true);
-    check('19 risposte giuste non bastano', !out.completedNow && CUR.status('generale', 'g-mm') === 'open');
-    out = CUR.record('generale', 'g-mm', 'm', true);
+    for (let i = 0; i < 19; i++) out = CUR.record('chitarra', 'c-mm', i % 2 ? 'M' : 'm', true);
+    check('19 risposte giuste non bastano', !out.completedNow && CUR.status('chitarra', 'c-mm') === 'open');
+    out = CUR.record('chitarra', 'c-mm', 'm', true);
     check('alla 20ª giusta la tappa è superata e si apre la successiva',
-        out.completedNow && out.next && out.next.id === 'g-dim' && CUR.currentUnitId('generale') === 'g-dim'
-        && CUR.status('generale', 'g-mm') === 'done' && CUR.status('generale', 'g-dim') === 'open');
+        out.completedNow && out.next && out.next.id === 'c-2' && CUR.currentUnitId('chitarra') === 'c-2'
+        && CUR.status('chitarra', 'c-mm') === 'done' && CUR.status('chitarra', 'c-2') === 'open');
     check('una tappa superata resta superata anche sbagliando dopo',
-        (CUR.record('generale', 'g-mm', 'M', false), CUR.status('generale', 'g-mm') === 'done'));
+        (CUR.record('chitarra', 'c-mm', 'M', false), CUR.status('chitarra', 'c-mm') === 'done'));
+    check('senza scala dei timbri non ci sono gradini', CUR.ladderOf('c-mm') === null && out.rungPassed === null && CUR.stats('c-mm').rungs === 1);
 
     reset();
-    for (let i = 0; i < 20; i++) CUR.record('generale', 'g-mm', 'M', true);
-    check('non si supera sapendo un solo accordo (l\'altro mai chiesto)', CUR.status('generale', 'g-mm') === 'open');
+    for (let i = 0; i < 20; i++) CUR.record('chitarra', 'c-mm', 'M', true);
+    check('non si supera sapendo un solo accordo (l\'altro mai chiesto)', CUR.status('chitarra', 'c-mm') === 'open');
     reset();
     // 17 right out of 20 = 85%: passes, with both items solid.
-    for (let i = 0; i < 20; i++) CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', !(i === 3 || i === 8 || i === 13));
-    check('85% sulle ultime 20 (17 su 20) basta', CUR.status('generale', 'g-mm') === 'done');
+    for (let i = 0; i < 20; i++) CUR.record('chitarra', 'c-mm', i % 2 ? 'M' : 'm', !(i === 3 || i === 8 || i === 13));
+    check('85% sulle ultime 20 (17 su 20) basta', CUR.status('chitarra', 'c-mm') === 'done');
     reset();
-    for (let i = 0; i < 20; i++) CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', !(i === 3 || i === 8 || i === 13 || i === 18));
-    check('16 su 20 (80%) non basta', CUR.status('generale', 'g-mm') === 'open');
+    for (let i = 0; i < 20; i++) CUR.record('chitarra', 'c-mm', i % 2 ? 'M' : 'm', !(i === 3 || i === 8 || i === 13 || i === 18));
+    check('16 su 20 (80%) non basta', CUR.status('chitarra', 'c-mm') === 'open');
     reset();
     // One item solid, the other right only 6 times in its last 10 (60%): not passed.
-    for (let i = 0; i < 10; i++) CUR.record('generale', 'g-mm', 'M', true);
-    for (let i = 0; i < 10; i++) CUR.record('generale', 'g-mm', 'm', i >= 4);
-    check('ogni elemento deve stare almeno al 70%', CUR.status('generale', 'g-mm') === 'open');
+    for (let i = 0; i < 10; i++) CUR.record('chitarra', 'c-mm', 'M', true);
+    for (let i = 0; i < 10; i++) CUR.record('chitarra', 'c-mm', 'm', i >= 4);
+    check('ogni elemento deve stare almeno al 70%', CUR.status('chitarra', 'c-mm') === 'open');
     reset();
     check('i percorsi sono indipendenti', CUR.currentUnitId('chitarra') === 'c-mm' && CUR.getPath('chitarra').guitar === true);
+}
+
+// ── 7b. The timbre ladder: three rungs inside every step ────────────────
+console.log('Scala dei timbri');
+{
+    const reset = () => localStorage.removeItem('cv_path_v1');
+    const src = fs.readFileSync(path.join(JS, 'audio_engine.js'), 'utf8');
+    const presets = eval('(' + src.match(/this\.PRESETS = (\{[\s\S]*?\n {8}\});/)[1] + ')');
+    const L = CUR.LADDER;
+    check('i gradini usano timbri che il motore ha', L.length === 3 && L.every(r => Array.isArray(presets[r.preset])), L.map(r => r.preset).join(', '));
+    // The slots that actually sound: bass 0, upper voices 3, 4, 5, 6.
+    const upper = (name) => [3, 4, 5, 6].map(i => presets[name][i]);
+    check('dai timbri separati a uno solo: 4 strumenti, poi 1 con il basso a parte, poi 1 per tutti',
+        new Set(upper(L[0].preset)).size === 4
+        && new Set(upper(L[1].preset)).size === 1 && presets[L[1].preset][0] !== presets[L[1].preset][3]
+        && new Set(upper(L[2].preset)).size === 1 && presets[L[2].preset][0] === presets[L[2].preset][3]);
+    check('Generale e Voci hanno la scala, Chitarra no',
+        !!CUR.ladderOf('g-mm') && !!CUR.ladderOf('v-tri') && CUR.ladderOf('c-mm') === null);
+
+    reset();
+    check('si parte dal primo gradino', CUR.currentRung('g-mm') === 0 && CUR.stats('g-mm').window === 10 && CUR.stats('g-mm').rungs === 3);
+    let out;
+    for (let i = 0; i < 9; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', true);
+    check('9 risposte non bastano a lasciare un gradino', out.rungPassed === null && CUR.currentRung('g-mm') === 0);
+    out = CUR.record('generale', 'g-mm', 'M', true);
+    check('con 10 giuste il primo gradino è superato e si passa al secondo',
+        out.rungPassed === 0 && out.rung === 1 && !out.completedNow && CUR.currentRung('g-mm') === 1 && CUR.status('generale', 'g-mm') === 'open');
+    check('sul gradino nuovo il conto riparte da zero', CUR.stats('g-mm').answered === 0 && CUR.stats('g-mm').passed.join() === 'true,false,false');
+    // 8 right out of 10 is enough on a rung before the last; 7 is not.
+    for (let i = 0; i < 10; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', i >= 3);
+    check('7 su 10 non basta', out.rungPassed === null && CUR.currentRung('g-mm') === 1);
+    out = CUR.record('generale', 'g-mm', 'M', true);     // the window slides: now 8 of the last 10
+    check('8 sulle ultime 10 basta', out.rungPassed === 1 && out.rung === 2 && CUR.status('generale', 'g-mm') === 'open');
+    for (let i = 0; i < 19; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', true);
+    check('sull\'ultimo gradino vale il criterio pieno: 19 non bastano', !out.completedNow && CUR.stats('g-mm').window === 20 && CUR.stats('g-mm').last);
+    out = CUR.record('generale', 'g-mm', 'm', true);
+    check('la tappa si supera sull\'ultimo gradino, e si apre la successiva',
+        out.completedNow && out.rungPassed === 2 && out.next.id === 'g-dim' && CUR.status('generale', 'g-mm') === 'done'
+        && CUR.currentUnitId('generale') === 'g-dim' && CUR.currentRung('g-dim') === 0);
+
+    reset();
+    check('ogni gradino si può scegliere subito', CUR.setRung('g-mm', 2) === true && CUR.currentRung('g-mm') === 2 && CUR.setRung('g-mm', 3) === false && CUR.setRung('c-mm', 1) === false);
+    for (let i = 0; i < 20; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', true);
+    check('chi va dritto all\'ultimo gradino supera la tappa con 20 risposte', out.completedNow && CUR.status('generale', 'g-mm') === 'done');
+
+    reset();
+    for (let i = 0; i < 20; i++) out = CUR.record('generale', 'g-mm', i % 2 ? 'M' : 'm', true, 0);
+    check('con i soli timbri separati la tappa non si supera', CUR.status('generale', 'g-mm') === 'open' && !CUR.stats('g-mm').done);
+    check('una risposta va al gradino su cui è stata chiesta', CUR.stats('g-mm', undefined, 0).answered === 10 && CUR.stats('g-mm', undefined, 1).answered === 0);
+
+    // What was stored before the ladder existed stays valid.
+    reset();
+    localStorage.setItem('cv_path_v1', JSON.stringify({ path: 'generale', current: { generale: 'g-dim' },
+        units: { 'g-mm': { recent: '1'.repeat(20), items: { M: '1111111111', m: '1111111111' }, done: true, doneAt: 1 },
+                 'g-dim': { recent: '1101111111', items: { M: '1111', m: '011', dim: '111' } } } }));
+    check('una tappa superata prima della scala resta superata', CUR.status('generale', 'g-mm') === 'done' && CUR.status('generale', 'g-dim') === 'open');
+    check('le risposte già date valgono per il primo gradino', CUR.currentRung('g-dim') === 0 && CUR.stats('g-dim').answered === 10 && CUR.stats('g-dim').accuracy === 0.9);
+    out = CUR.record('generale', 'g-dim', 'dim', true);
+    check('e portano al secondo gradino alla prossima risposta giusta', out.rungPassed === 0 && out.rung === 1);
+    reset();
 }
 
 // ── 8. Listening first: what counts as an answer by ear ─────────────────

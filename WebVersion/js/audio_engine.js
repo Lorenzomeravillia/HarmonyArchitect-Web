@@ -126,6 +126,10 @@ class AudioEngine {
             // rather than a timbral separation puzzle. The whole point is
             // transfer to what the teacher plays in the lesson.
             'Chitarra':     ["guitar-nylon", "guitar-nylon", "guitar-nylon", "guitar-nylon", "guitar-nylon", "guitar-nylon", "guitar-nylon"],
+            // Middle rung of the path's timbre ladder (CVCurriculum.LADDER):
+            // the upper voices all on one sustained instrument, so they can
+            // no longer be told apart by their sound; the bass keeps its own.
+            'Clarinetti':   ["contrabass", "clarinet", "clarinet", "clarinet", "clarinet", "clarinet", "clarinet"],
         };
 
         this._assertSampleMaps();

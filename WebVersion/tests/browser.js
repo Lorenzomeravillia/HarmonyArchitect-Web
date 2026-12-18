@@ -222,6 +222,79 @@ module.exports = async function browserTests({ chromium }, check) {
     check('voci: con un timbro solo le risposte hanno solo il nome della voce', JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2', 'Voce 3']), labels.join(' | '));
     await page.context().close();
 
+    // ── Scala dei timbri ───────────────────────────────────────────────────
+    const timbre = (page) => page.evaluate(() => {
+      const shown = (b) => getComputedStyle(b).display !== 'none';
+      return {
+        rungs: [...document.querySelectorAll('#voice_instruments_frame .rung-btn')].filter(shown).map(b => b.textContent + (b.classList.contains('active') ? '*' : '')),
+        presets: [...document.querySelectorAll('#voice_instruments_frame .preset-btn:not(.rung-btn)')].filter(shown).length,
+        preset: window.audioEngine.currentPreset,
+        toast: (document.getElementById('cv_toast') || {}).textContent || '',
+      };
+    });
+    page = await open();
+    let t = await timbre(page);
+    check('scala: nel percorso la riga Timbre mostra i tre gradini, il primo acceso',
+      JSON.stringify(t.rungs) === JSON.stringify(['1 Separati*', '2 Uguali', '3 Chitarra']) && t.presets === 0 && t.preset === 'Clear Mix', JSON.stringify(t));
+    await page.locator('.rung-btn', { hasText: 'Uguali' }).click();
+    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.rung === 1, null, { timeout: 5000 });
+    t = await timbre(page);
+    check('scala: scegliere un gradino cambia il timbro e riparte con una domanda nuova',
+      t.rungs[1] === '2 Uguali*' && t.preset === 'Clarinetti', JSON.stringify(t));
+    await page.locator('#play_btn').click();
+    await answer(page, true);
+    s = await state(page);
+    check('scala: la risposta va al gradino su cui è stata data',
+      s.path.units['g-mm'].rungs[1].recent === '1' && s.path.units['g-mm'].recent === '' && s.path.units['g-mm'].rung === 1, JSON.stringify(s.path));
+    await page.reload();
+    await page.locator('#start_overlay button').click();
+    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.played, null, { timeout: 5000 });
+    t = await timbre(page);
+    check('chi ha iniziato dal percorso ci resta anche riaprendo l\'app', await page.evaluate(() => window.cvChallenge.unitId === 'g-mm'));
+    check('scala: il gradino resta quello anche riaprendo l\'app', t.rungs[1] === '2 Uguali*' && t.preset === 'Clarinetti', JSON.stringify(t));
+    await page.context().close();
+
+    // Nove giuste già date sul primo gradino: la decima lo supera.
+    page = await open({ cv_path_v1: { path: 'generale', current: {}, units: { 'g-mm': { recent: '111111111', items: { M: '11111', m: '1111' } } } } });
+    await answer(page, true);
+    t = await timbre(page);
+    s = await state(page);
+    check('scala: superato un gradino l\'app lo dice e passa al timbro dopo',
+      /Gradino «Separati» superato/.test(t.toast) && t.preset === 'Clarinetti' && JSON.stringify(t.rungs) === JSON.stringify(['✓ Separati', '2 Uguali*', '3 Chitarra']), JSON.stringify(t));
+    check('scala: la tappa non è ancora superata', !s.path.units['g-mm'].done && s.path.units['g-mm'].rung === 1, JSON.stringify(s.path.units['g-mm']));
+    await next(page);
+    s = await state(page);
+    check('scala: la domanda dopo è sul gradino nuovo', await page.evaluate(() => window.cvChallenge.rung === 1 && window.cvChallenge.unitId === 'g-mm'));
+    await page.context().close();
+
+    // L'ultimo gradino: la ventesima giusta supera la tappa e la successiva riparte dai timbri separati.
+    page = await open({ cv_path_v1: { path: 'generale', current: {}, units: { 'g-mm': { recent: '', items: {}, rung: 2, passed: { 0: true, 1: true },
+      rungs: { 2: { recent: '1'.repeat(19), items: { M: '1111111111', m: '111111111' } } } } } } });
+    t = await timbre(page);
+    check('scala: sull\'ultimo gradino suona un solo strumento', t.preset === 'Chitarra' && t.rungs[2] === '3 Chitarra*', JSON.stringify(t));
+    await answer(page, true);
+    t = await timbre(page);
+    s = await state(page);
+    check('scala: la tappa si supera sull\'ultimo gradino', s.path.units['g-mm'].done === true && /Tappa superata/.test(t.toast), t.toast);
+    check('scala: la tappa nuova riparte dai timbri separati', t.preset === 'Clear Mix' && t.rungs[0] === '1 Separati*', JSON.stringify(t));
+    await page.context().close();
+
+    // Fuori dal percorso con la scala restano i pulsanti dei timbri.
+    page = await open({ cv_play_mode: 'Progression', cv_prog_style: 'Jazz' });
+    t = await timbre(page);
+    check('scala: in modalità libera ci sono i pulsanti dei timbri, non i gradini', t.rungs.length === 0 && t.presets === 4 && t.preset === 'Clear Mix', JSON.stringify(t));
+    await page.context().close();
+    page = await open({ cv_path_v1: { path: 'chitarra', current: {}, units: {} } });
+    t = await timbre(page);
+    check('scala: nel percorso Chitarra niente gradini', t.rungs.length === 0 && t.presets === 4, JSON.stringify(t));
+    await page.context().close();
+
+    page = await open({ cv_path_v1: { path: 'voci', current: {}, units: { 'v-tri': { recent: '', items: {}, rung: 1 } } } });
+    labels = await lines(page);
+    t = await timbre(page);
+    check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2', 'Voce 3']), labels.join(' | '));
+    await page.context().close();
+
     check('nessun errore o avviso nella pagina', problems.length === 0, problems.slice(0, 3).join(' | '));
   } finally {
     await browser.close();

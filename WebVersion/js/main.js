@@ -508,7 +508,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             const unitId = CVCurriculum.currentUnitId(pathId);
             const unit = CVCurriculum.unitById(unitId);
             return { type: unit.type, config: CVCurriculum.unitConfig(unit), guitar: !!CVCurriculum.getPath(pathId).guitar,
-                     level: CVCurriculum.unitNumber(pathId, unitId), pathId, unitId };
+                     level: CVCurriculum.unitNumber(pathId, unitId), pathId, unitId,
+                     // The rung of the timbre ladder being practised (null: no ladder here).
+                     rung: CVCurriculum.ladderOf(unitId) ? CVCurriculum.currentRung(unitId) : null };
         }
         const level = document.getElementById('level_select').value;
         if (mode === 'progression') {
@@ -733,7 +735,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                  completed_at: new Date().toISOString(),
                  level: (window.cvChallenge && window.cvChallenge.level) || 1,
                  mode: getPlayMode() === 'path' && window.cvChallenge ? 'Path ' + window.cvChallenge.unitId : document.getElementById("play_mode_menu").value,
-                 timbre_preset: document.querySelector('.preset-btn.active')?.textContent || 'default',
+                 timbre_preset: (window.audioEngine && window.audioEngine.currentPreset) || 'default',
                  tempo: (document.getElementById("tempo_menu") || {}).value || '1560',
                  voice_leading: document.getElementById("voice_leading_menu").value,
                  total_challenges: sz,
@@ -910,6 +912,30 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (opt) parts.push(opt.text);
         }
         el.textContent = parts.join(" · ") || "…";
+        // The timbre belongs to the exercise too: every change of mode, path
+        // or step comes through here.
+        syncTimbre();
+    }
+
+    // The Timbre row and the timbre in use. On a path with the timbre ladder
+    // the row shows the rungs of the current step, and the rung being
+    // practised decides the timbre; anywhere else the preset buttons do.
+    function syncTimbre() {
+        if (!window.gui || !window.audioEngine) return;
+        const plan = getPlayMode() === 'path' ? currentPlan() : null;
+        const lad = plan && plan.rung !== null ? CVCurriculum.ladderOf(plan.unitId) : null;
+        window.gui.renderTimbreLadder(lad ? {
+            rungs: lad, current: plan.rung, passed: CVCurriculum.stats(plan.unitId).passed,
+            onPick: (i) => {
+                CVCurriculum.setRung(plan.unitId, i);
+                syncTimbre();
+                if (getPlayMode() === 'path') renderPathUnits();
+                handleReactiveRegen();
+            },
+        } : null);
+        const chosen = document.querySelector('.preset-btn.active:not(.rung-btn)');
+        const wanted = lad ? lad[plan.rung].preset : (chosen && chosen.dataset.preset) || 'Clear Mix';
+        if (window.audioEngine.currentPreset !== wanted) window.audioEngine.applyPreset(wanted);
     }
 
     function openExerciseSheet() {
@@ -1044,13 +1070,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         const current = CVCurriculum.currentUnitId(pathId);
         const crit = CVCurriculum.CRITERION;
         box.innerHTML = '';
+        const pathNow = CVCurriculum.getPath(pathId);
+        const lad = pathNow.ladder ? CVCurriculum.LADDER : null;
+        const rc = CVCurriculum.RUNG_CRITERION;
+        const what = pathNow.units[0].type === 'voice' ? 'ogni voce riconosciuta' : 'ogni accordo o giro giusto';
+        const rule = 'con il ' + Math.round(crit.accuracy * 100) + '% sulle ultime ' + crit.window + ' risposte, e '
+            + what + ' almeno al ' + Math.round(crit.itemAccuracy * 100) + '%';
         const note = document.createElement('p');
         note.className = 'path-note';
-        note.textContent = 'Una tappa si supera con il ' + Math.round(crit.accuracy * 100) + '% sulle ultime '
-            + crit.window + ' risposte, e ' + (CVCurriculum.getPath(pathId).units[0].type === 'voice' ? 'ogni voce riconosciuta' : 'ogni accordo o giro giusto')
-            + ' almeno al ' + Math.round(crit.itemAccuracy * 100) + '%.';
+        note.textContent = lad
+            ? 'Ogni tappa si sale in ' + lad.length + ' gradini di timbro: ' + lad.map(r => '«' + r.name + '» (' + r.desc + ')').join(', ')
+                + '. Dai primi si passa con ' + rc.right + ' risposte giuste sulle ultime ' + rc.window + '; la tappa si supera sull’ultimo, '
+                + rule + '. Il gradino si sceglie dalla riga Timbre, quando vuoi.'
+            : 'Una tappa si supera ' + rule + '.';
         box.appendChild(note);
-        CVCurriculum.getPath(pathId).units.forEach((u, i) => {
+        pathNow.units.forEach((u, i) => {
             const st = CVCurriculum.status(pathId, u.id);
             const stats = CVCurriculum.stats(u.id);
             const b = document.createElement('button');
@@ -1060,10 +1094,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             const pct = Math.round(stats.accuracy * 100);
             const state = st === 'done' ? '✓'
                 : st === 'locked' ? '🔒'
-                : stats.answered ? Math.min(stats.answered, crit.window) + '/' + crit.window + ' · ' + pct + '%' : 'nuova';
-            const bar = st === 'open' ? Math.round(100 * Math.min(1, stats.answered / crit.window) * Math.min(1, stats.accuracy / crit.accuracy)) : (st === 'done' ? 100 : 0);
+                : stats.answered ? Math.min(stats.answered, stats.window) + '/' + stats.window + ' · ' + pct + '%' : 'nuova';
+            // How far the rung being practised is from its own criterion.
+            const target = stats.last ? crit.accuracy : rc.right / rc.window;
+            const bar = st === 'open' ? Math.round(100 * Math.min(1, stats.answered / stats.window) * Math.min(1, stats.accuracy / target)) : (st === 'done' ? 100 : 0);
             b.innerHTML = '<span class="pu-num"></span><span class="pu-body"><b class="pu-name"></b><small class="pu-desc"></small>'
-                + '<span class="pu-bar"><i style="width:' + bar + '%"></i></span></span><span class="pu-state"></span>';
+                + '<small class="pu-rungs"></small><span class="pu-bar"><i style="width:' + bar + '%"></i></span></span><span class="pu-state"></span>';
+            // The rungs of the ladder, where the student is on this step.
+            const rungs = b.querySelector('.pu-rungs');
+            if (lad && st !== 'locked' && (st === 'open' || stats.passed.slice(1).some(Boolean))) {
+                rungs.textContent = 'Timbri: ' + lad.map((r, k) =>
+                    (stats.passed[k] ? '✓ ' : k === stats.rung ? '▸ ' : '') + r.name).join(' · ');
+            } else rungs.remove();
             b.querySelector('.pu-num').textContent = i + 1;
             b.querySelector('.pu-name').textContent = u.name;
             b.querySelector('.pu-desc').textContent = u.desc || '';
@@ -1088,18 +1130,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // The mode is remembered. Someone opening the app for the first time
-    // starts on the path; anyone who already used it stays where they were
-    // (the free modes), and can switch to the path from the sheet. A student
-    // of the guitar track gets the guitar path when they do.
+    // starts on the path, and stays on it the next times: having answered on
+    // the path counts as having chosen it (without this, the first answer
+    // made a new student "someone who already used the app", and the second
+    // visit opened in free mode). Anyone who used the app before the path
+    // existed stays where they were (the free modes) and can switch to the
+    // path from the sheet. A student of the guitar track gets the guitar
+    // path when they do.
     (function restorePlayMode() {
         const menu = document.getElementById("play_mode_menu");
         if (!menu) return;
-        const saved = localStorage.getItem(PLAY_MODE_KEY);
-        const returning = localStorage.getItem(LEVEL_KEY) || localStorage.getItem('cv_familiarity') || localStorage.getItem(PROG_STYLE_KEY);
-        const wanted = saved || (returning ? 'Single Chord' : 'Path');
-        if ([...menu.options].some(o => o.value === wanted)) menu.value = wanted;
         let store = null;
         try { store = JSON.parse(localStorage.getItem('cv_path_v1') || 'null'); } catch (e) {}
+        const saved = localStorage.getItem(PLAY_MODE_KEY);
+        const onPath = !!(store && store.units && Object.keys(store.units).length);
+        const returning = localStorage.getItem(LEVEL_KEY) || localStorage.getItem('cv_familiarity') || localStorage.getItem(PROG_STYLE_KEY);
+        const wanted = saved || (returning && !onPath ? 'Single Chord' : 'Path');
+        if ([...menu.options].some(o => o.value === wanted)) menu.value = wanted;
         if (!store || !store.path) {
             const guitarStudent = localStorage.getItem(LEVEL_KEY) === GUITAR_SINGLE_LEVEL || localStorage.getItem(PROG_STYLE_KEY) === GUITAR_PROG_STYLE;
             CVCurriculum.setCurrentPath(guitarStudent ? 'chitarra' : 'generale');
@@ -1214,7 +1261,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         let path = null;
         if (counts && ch.unitId) {
-            path = CVCurriculum.record(ch.pathId, ch.unitId, ch.itemKey, correct);
+            path = CVCurriculum.record(ch.pathId, ch.unitId, ch.itemKey, correct, ch.rung);
         }
         // Voice questions stay on the device for now: the online table was
         // made for chords and progressions, and a row it refused would sit
@@ -1330,6 +1377,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 updateStreak();
                 if (navigator.vibrate) navigator.vibrate(correct ? 10 : [30, 20, 30]);
                 if (outcome.path && outcome.path.completedNow) announceStepPassed(ch, outcome.path.next);
+                else if (outcome.path && outcome.path.rungPassed !== null) announceRungPassed(ch, outcome.path);
 
                 setTimeout(() => {
                     if (sessionTotal >= getSessionSize()) showSessionComplete();
@@ -1376,6 +1424,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             + (next ? '. Si apre «' + next.name + '».' : '. Hai completato il percorso!'));
         repopulateKeys();
         updateExerciseSummary();
+        renderPathUnits();
+    }
+
+    // A rung of the timbre ladder was just left behind: say what changes in
+    // the sound from the next question on.
+    function announceRungPassed(ch, out) {
+        const lad = CVCurriculum.ladderOf(ch.unitId);
+        const now = lad[out.rung];
+        showToast(out.rung > out.rungPassed
+            ? '🎉 Gradino «' + lad[out.rungPassed].name + '» superato. Ora «' + now.name + '»: ' + now.desc + '.'
+                + (out.rung === lad.length - 1 ? ' La tappa si supera qui.' : '')
+            : '🎉 Gradino «' + lad[out.rungPassed].name + '» superato.');
+        syncTimbre();
         renderPathUnits();
     }
 
@@ -1468,6 +1529,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ch.pathId = plan.pathId || null;
         ch.unitId = plan.unitId || null;
         ch.level  = plan.level;
+        ch.rung   = plan.rung == null ? null : plan.rung;
+        syncTimbre();
         // Voiced now, so the Solo buttons appear before the first PLAY.
         ch.voicings = CVExercises.voicings(ch, isOptimizedVoicing());
         window.cvChallenge = ch;
