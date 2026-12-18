@@ -114,16 +114,19 @@ const b64 = (t, T) => { const bin = atob(t), u = new Uint8Array(bin.length); for
 const LIN = new Float32Array(256);
 for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function luParts(m) {
-  if (!m.parts) return { lean: 0, jaw: 0, yaw: -0.5, parts: m };
-  const out = { lean: m.lean, jaw: m.jaw * Math.PI / 180, yaw: -0.8, parts: {} };     // le Lu nuove girano di più il muso verso chi guarda: così si vedono occhi e becco
-  Object.keys(m.parts).forEach((k) => {
-    const p = m.parts[k], P = b64(p.pos, Int16Array), K = b64(p.col, Uint8Array), pos = new Float32Array(P.length), col = new Float32Array(K.length);
+  if (!m.parts) return { lean: 0, jaw: 0, yaw: -0.5, lid: 0, lids: [], parts: m };
+  const out = { lean: m.lean, jaw: m.jaw * Math.PI / 180, yaw: -0.8, lid: (m.lid || 0) * Math.PI / 180, lids: [], parts: {} };     // le Lu nuove girano di più il muso verso chi guarda: così si vedono occhi e becco
+  const open = (p) => {
+    const P = b64(p.pos, Int16Array), K = b64(p.col, Uint8Array), pos = new Float32Array(P.length), col = new Float32Array(K.length);
     for (let i = 0; i < P.length; i++) pos[i] = P[i] / m.q;
     for (let i = 0; i < K.length; i++) col[i] = LIN[K[i]];
-    out.parts[k] = { pos, col, idx: Array.from(b64(p.idx, Uint16Array)), piv: p.piv };
-  });
+    return { pos, col, idx: Array.from(b64(p.idx, Uint16Array)), piv: p.piv, m: p.m };
+  };
+  Object.keys(m.parts).forEach((k) => { out.parts[k] = open(m.parts[k]); });
+  (m.lids || []).forEach((p) => { out.lids.push(open(p)); });     // le palpebre: ognuna con la sua posizione sull'occhio
   return out;
 }
+const NEAR_T = 2.9;      // quanto resta vicina la Lu appena scelta, in secondi
 const LU_SRC = { b: () => Promise.resolve({ LU: LU_B }), a: () => import('./lu-a.js'), prima: () => import('./lu-modello.js') };
 
 window.Stili.mondo = function (host, W0) {
@@ -351,6 +354,7 @@ window.Stili.mondo = function (host, W0) {
   };
   const SOFT = luMat(0.5), GLOSSY = luMat(0.12);
   let luGeos = [], wings = [], jaw = null, jawRest = 0, luLean = 0, luYaw = -0.5, luKind = null, luAsk = null, luPop = 9;
+  let lids = [], lidRest = 0, blinkAt = 2.2, blinkT = 9, near = 9;     // palpebre, battito di ciglia, e il momento in cui Lu viene vicino
   const luCache = {};
   // Monta una Lu: corpo, occhi, le due ali sul loro perno e, nelle Lu nuove, la parte sotto del becco, che si apre.
   function setLu(kind, model) {
@@ -358,7 +362,7 @@ window.Stili.mondo = function (host, W0) {
     while (luIn.children.length) luIn.remove(luIn.children[0]);
     const M = luParts(model);
     const part = (k, mat) => {
-      const q = M.parts[k], g = new THREE.BufferGeometry();
+      const q = typeof k === 'string' ? M.parts[k] : k, g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
       g.setIndex(q.idx); g.computeVertexNormals(); luGeos.push(g);
       return new THREE.Mesh(g, mat);
@@ -367,8 +371,11 @@ window.Stili.mondo = function (host, W0) {
     luIn.add(part('corpo', SOFT), part('occhi', GLOSSY));
     wings = [['ala_lontana', 1], ['ala_vicina', -1]].map((d) => { const piv = onPivot(d[0]); piv.userData.s = d[1]; return piv; });
     jaw = M.parts.becco ? onPivot('becco') : null;
+    // le palpebre stanno ognuna sulla sfera del suo occhio e ci ruotano sopra: da ferme lasciano vedere l'occhio, per battere le ciglia scendono
+    lids = M.lids.map((q) => { const box = new THREE.Group(), lid = part(q, SOFT); box.matrixAutoUpdate = false; box.matrix.fromArray(q.m); lid.rotation.y = -M.lid; box.add(lid); luIn.add(box); return lid; });
+    lidRest = M.lid; blinkT = 9;
     jawRest = M.jaw; luLean = M.lean; luYaw = M.yaw;
-    if (luKind) luPop = 0;        // al cambio, un saltello e qualche scintilla
+    if (luKind) { luPop = 0; near = near > 0.4 && near < NEAR_T - 0.45 ? 0.4 : 0; }        // al cambio, un saltello, qualche scintilla, e Lu viene un momento vicino a farsi guardare (se una Lu è già vicina, la nuova resta lì)
     luKind = kind; W0.luShown = kind;     // la pagina può sapere quale Lu è in scena
   }
   function wantLu(kind) {
@@ -615,11 +622,20 @@ window.Stili.mondo = function (host, W0) {
     luPop += dt;
     if (luPop < dt * 1.5 && !W.calm) burst(lx, ly, 12, 5, PARTY, 0.5);
     const pop = (L.happy > 0 ? Math.sin(clamp((1 - L.happy) * 2.6, 0, 1) * Math.PI) * 0.15 : 0) + (luPop < 0.35 && !W.calm ? Math.sin(luPop / 0.35 * Math.PI) * 0.22 : 0);
-    lu.position.set(lx, ly + (W.calm ? 0 : Math.sin(time * 5) * 0.03), 0);
-    lu.rotation.z = clamp(L.vy * 0.3, -0.45, 0.45) + roll;
-    lu.scale.set(1 - st * 0.5 + pop, 1 + st + pop, 1 - st * 0.5 + pop);
-    luIn.rotation.y = luYaw - spin; luIn.rotation.z = -luLean;
-    aura.position.set(lx, lu.position.y, -0.9); aura.material.opacity = n.au;
+    // quando si cambia Lu, quella nuova viene un momento vicino e si gira verso chi guarda: così se ne vedono bene occhi e becco
+    near += dt;
+    const nk = W.calm || near > NEAR_T ? 0 : smooth(clamp(near / 0.4, 0, 1)) * smooth(clamp((NEAR_T - near) / 0.45, 0, 1)), ns = 1 + nk * 1.15;
+    W0.luNear = nk > 0.02;
+    lu.position.set(lx + nk * 0.25, ly + (W.calm ? 0 : Math.sin(time * 5) * 0.03) + nk * (4.55 - ly), nk * 5);
+    lu.rotation.z = (clamp(L.vy * 0.3, -0.45, 0.45) + roll) * (1 - nk * 0.8);
+    lu.scale.set((1 - st * 0.5 + pop) * ns, (1 + st + pop) * ns, (1 - st * 0.5 + pop) * ns);
+    luIn.rotation.y = luYaw - spin + nk * (-1.5 - luYaw); luIn.rotation.z = -luLean * (1 - nk * 0.6);
+    // battito di ciglia: ogni tanto, e una volta anche mentre è vicina
+    blinkT += dt;
+    if (!W.calm && lids.length && (time > blinkAt || (near > 1.1 && near - dt <= 1.1))) { blinkT = 0; blinkAt = time + 2.4 + Math.random() * 2.8; W0.blinks = (W0.blinks || 0) + 1; }
+    const bk = blinkT < 0.2 ? Math.sin(blinkT / 0.2 * Math.PI) : 0;
+    lids.forEach((m) => { m.rotation.y = -lidRest + bk * (lidRest + 1.2); });
+    aura.position.set(lu.position.x, lu.position.y, lu.position.z - 0.9); aura.scale.setScalar(3.4 * ns); aura.material.opacity = n.au;
     wings.forEach((p) => { p.rotation.x = p.userData.s * (-0.1 + flap * 0.65); });
     // il becco si apre un attimo quando Lu prende una stella: è il momento in cui "canta" la nota
     if (jaw) jaw.rotation.z = -(jawRest + (L.happy > 0 ? Math.sin(clamp((1 - L.happy) * 1.6, 0, 1) * Math.PI) * 0.34 : 0));

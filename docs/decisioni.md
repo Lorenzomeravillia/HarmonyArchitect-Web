@@ -438,3 +438,32 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Ancora da decidere:** quale Lu, quale cielo per la prima tappa, quale scia, ogni quante stelle la festa.
 - **La farebbe rivedere:** la Lu a forme semplici giudicata troppo lontana dal disegno. In quel caso si passa a un
   modello fatto da un servizio immagine-3D o da un modellatore.
+
+## 2026-12-18 · Canta con Lu in 3D: bozza 4 (lo sguardo di Lu)
+
+- **Osservazione di Lorenzo sulla bozza 3:** nei suoi disegni Lu ha un lieve strabismo di Venere; nelle due Lu
+  ricostruite le pupille erano al centro, con il bianco visibile tutto intorno all'iride, e l'effetto era uno
+  stupore un po' fastidioso.
+- **Decisione:** gli occhi delle due Lu nuove sono stati rifatti (`strumenti/lu_nuova.py`), stesso ramo
+  `bozza-vesti-lu`, stesso indirizzo `/vesti`.
+  - **Lo sguardo.** L'iride è più grande e girata di 15 gradi verso il becco (un po' anche verso il basso nella
+    vivace): il bianco si vede solo dal lato esterno. I due punti di luce stanno dallo stesso lato nei due occhi.
+  - **Gli occhi.** Contorno scuro sottile, palpebra sopra, pelle più chiara attorno. La palpebra ha un suo perno:
+    ogni 2-5 secondi Lu batte le ciglia.
+  - **Il viso.** Testa più larga in basso, becco più grande, più basso e inclinato in giù, sopracciglia più marcate.
+  - **Da vicino.** Quando si cambia Lu, quella nuova viene vicino per circa tre secondi e si gira verso chi guarda;
+    intanto il mondo aspetta, così nessuna stella passa senza di lei. Serve a giudicare lo sguardo sul telefono,
+    dove Lu in volo è piccola.
+- **Motivo:** lo sguardo è ciò che dà il carattere al personaggio; con il bianco tutto intorno un occhio si legge
+  come spaventato, a qualunque misura.
+- **Alternative scartate:** spostare soltanto le pupille dei modelli di prima (restava il bianco tutto intorno);
+  mostrare il primo piano con un'immagine ferma nella pagina (non fa vedere il battito di ciglia né Lu nel suo mondo).
+- **Verificato:** i visi confrontati alla stessa scala con i ritagli dei due fogli; 134 prove con tocchi veri su
+  iPhone SE e iPhone 13 simulati, tutte passate (comprese: Lu viene vicino, il mondo aspetta, batte le ciglia,
+  torna al suo posto, cambio di Lu mentre una è vicina, niente primo piano con «Riduci movimento»); le 97 prove
+  del progetto passano ancora.
+- **Non verificato:** la fluidità sull'iPhone vero; Safari (qui c'è solo Chromium).
+- **Ancora da decidere:** se il primo piano al cambio resta nel gioco vero come presentazione del personaggio;
+  quale Lu, quale cielo per la prima tappa, quale scia, ogni quante stelle la festa.
+- **La farebbe rivedere:** se lo sguardo non convince ancora, il passo successivo non è un altro ritocco a mano ma
+  un modello fatto da un servizio immagine-3D o da un modellatore, partendo dal foglio scelto.

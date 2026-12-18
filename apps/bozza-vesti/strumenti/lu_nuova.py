@@ -11,15 +11,15 @@ MID, SMALL = (16, 8), (12, 6)
 
 VAR = {
     'a': dict(pink='#f4809f', deep='#ea5f8a', belly='#f8eedc', blush='#f9a3b6', wing='#f4809f', tip='#f9f1e3', beak='#f7a531', foot='#f0902a', tail='#ea5f8a',
-              iris='#3a2226', brow='#b04a6c', mouth='#a8324e',
-              head=(0.80, 0.84, 0.78), hz=1.28, body=(0.75, 0.79, 0.80), bz=0.05, neck=0.14, pancia=(0.52, 0.58, -0.04),
-              eye=dict(az=29, el=2, r=(0.10, 0.20, 0.23), iris=0.84, pupil=0.52),
-              bk=(0.21, 0.20, 0.09), jaw=3, wings='punte', tuft=[(-4, 0.62, -30, 0.15), (-34, 0.52, -24, 0.13), (-62, 0.42, -16, 0.11)], coda=0.62, lean=0.16),
+              iris='#3a2226', brow='#8f3a5a', mouth='#a8324e',
+              head=(0.86, 0.93, 0.76), hz=1.24, body=(0.72, 0.76, 0.78), bz=0.05, neck=0.14, pancia=(0.50, 0.58, -0.04),
+              eye=dict(az=32, el=1, r=(0.10, 0.235, 0.25), iris=0.90, pupil=0.66, dentro=15, giu=3, lid=62, brow=(0.045, 0.16, 0.045)), rim='#7a3550', chiaro=0.3,
+              bk=(0.25, 0.25, 0.15), jaw=0, wings='punte', tuft=[(-4, 0.62, -30, 0.15), (-34, 0.52, -24, 0.13), (-62, 0.42, -16, 0.11)], coda=0.62, lean=0.16),
     'b': dict(pink='#f2557f', deep='#f76b90', belly='#fbe7c6', blush='#f8718f', wing='#fff3ee', tip='#fff3ee', beak='#ff9a1f', foot='#ff8a1f', tail='#ffb9c9',
               iris='#6b3a1e', brow='#5a2333', mouth='#a8324e',
-              head=(0.88, 0.92, 0.80), hz=1.22, body=(0.75, 0.78, 0.78), bz=0.05, neck=0.14, pancia=(0.52, 0.58, -0.06),
-              eye=dict(az=22, el=8, r=(0.12, 0.27, 0.32), iris=0.72, pupil=0.44),
-              bk=(0.30, 0.28, 0.11), jaw=24, wings='bianche', tuft=[(8, 0.78, -80, 0.16), (-24, 0.58, -60, 0.13), (-54, 0.44, -42, 0.11)], coda=0.46, lean=0.16),
+              head=(0.92, 1.00, 0.80), hz=1.22, body=(0.72, 0.76, 0.78), bz=0.05, neck=0.14, pancia=(0.50, 0.58, -0.06),
+              eye=dict(az=28, el=3, r=(0.12, 0.265, 0.305), iris=0.70, pupil=0.40, dentro=16, giu=9, lid=62, brow=(0.038, 0.17, 0.036)), rim='#4a2430', chiaro=0.18,
+              bk=(0.34, 0.32, 0.16), jaw=26, wings='bianche', tuft=[(8, 0.78, -80, 0.16), (-24, 0.58, -60, 0.13), (-54, 0.44, -42, 0.11)], coda=0.46, lean=0.16),
 }
 
 def hexcol(h):
@@ -48,6 +48,7 @@ def build(v):
              wing=mat('ala', v['wing'], 0.5, sss=0.15), tip=mat('punta', v['tip'], 0.55, sss=0.15), beak=mat('becco', v['beak'], 0.35, sss=0.2, coat=0.3),
              foot=mat('zampa', v['foot'], 0.4, sss=0.2), tail=mat('coda', v['tail'], 0.5, sss=0.2), white=mat('bianco occhio', '#ffffff', 0.25, coat=0.6),
              iris=mat('iride', v['iris'], 0.15, coat=1.0), pupil=mat('pupilla', '#140c0c', 0.08, coat=1.0), shine=mat('luce', '#ffffff', 0.3, emit=3.0),
+             rim=mat('contorno occhio', v['rim'], 0.6), lid=mat('palpebra', v['pink'], 0.45, sss=0.3),
              brow=mat('sopracciglio', v['brow'], 0.6), mouth=mat('bocca', v['mouth'], 0.6), tongue=mat('lingua', '#ff8fa0', 0.5, sss=0.3))
     root = bpy.data.objects.new('Lu', None); sc.collection.objects.link(root)
     objs = []
@@ -70,20 +71,38 @@ def build(v):
             else: cx, cz = 0.0, L * t
             p.co = (cx + x * w * f * math.cos(a), y * th * f, cz - x * w * f * math.sin(a))
         return keep(o, m, parent, kind)
+    def cap(name, theta, pole, m, parent, kind, sx=1.0, k=1.0, seg=28):
+        # una calotta della sfera grande 1: tutto ciò che sta entro l'angolo "theta" dalla direzione "pole".
+        # Serve per iride, pupilla e palpebra: stando sulla stessa sfera dell'occhio, ne seguono la curva senza staccarsi.
+        n = max(3, int(round(theta / (math.pi / 2) * 9))); q = Vector((1, 0, 0)).rotation_difference(Vector(pole).normalized())
+        pts, faces = [Vector((1, 0, 0))], []
+        for i in range(1, n + 1):
+            f = theta * i / n
+            for j in range(seg): a = 2 * math.pi * j / seg; pts.append(Vector((math.cos(f), math.sin(f) * math.cos(a), math.sin(f) * math.sin(a))))
+        ring = lambda i, j: 1 + (i - 1) * seg + (j % seg)
+        for j in range(seg): faces.append((0, ring(1, j), ring(1, j + 1)))
+        for i in range(1, n):
+            for j in range(seg): faces.append((ring(i, j), ring(i + 1, j), ring(i + 1, j + 1), ring(i, j + 1)))
+        out = []
+        for pt in pts: w = q @ pt; out.append((w.x * sx * k, w.y * k, w.z * k))
+        me = bpy.data.meshes.new(name); me.from_pydata(out, [], faces); me.update()
+        o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+        return keep(o, m, parent, kind)
     def empty(name, loc, parent=None, rot=(0, 0, 0)):
         e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = parent or root; e.location = loc; e.rotation_euler = rot; return e
 
-    hr, br = Vector(v['head']), Vector(v['body']); hc = Vector((0.05, 0, v['hz'])); bz0 = v['bz']; PW = 2.4
+    hr, br = Vector(v['head']), Vector(v['body']); hc = Vector((0.05, 0, v['hz'])); bz0 = v['bz']; PW, PWH = 2.4, 2.1     # quanto sono "a scatola morbida" corpo e testa (2 = sfera)
 
     # corpo e testa: una sola pelle girata al tornio, con il collo morbido; pancia chiara e guance dipinte sui punti
     SEG, RINGS = 64, 46
     zmin, zmax = bz0 - br.z, hc.z + hr.z
     def prof(z):       # a ogni altezza: larghezza davanti-dietro, larghezza ai fianchi, spostamento in avanti
         ub, uh = abs(z - bz0) / br.z, abs(z - hc.z) / hr.z
-        fb = (1 - ub ** PW) ** (1 / PW) if ub < 1 else 0.0; fh = (1 - uh ** PW) ** (1 / PW) if uh < 1 else 0.0
+        fb = (1 - ub ** PW) ** (1 / PW) if ub < 1 else 0.0; fh = (1 - uh ** PWH) ** (1 / PWH) if uh < 1 else 0.0
         k = v['neck'] * sstep(0.0, 0.55, min(fb, fh))
         smax = lambda a, b: 0.5 * (a + b + math.sqrt((a - b) ** 2 + k * k))
         wgt = (hr.x * fh) / max(1e-6, br.x * fb + hr.x * fh)
+        fh *= 1 - 0.10 * max(-1.0, min(1.0, (z - hc.z) / hr.z))       # testa "a goccia": più larga in basso, alle guance, più stretta in cima
         return smax(br.x * fb, hr.x * fh), smax(br.y * fb, hr.y * fh), hc.x * sstep(0.0, 1.0, wgt)
     def on_head(az, el, out=1.0):     # un punto sulla testa: az verso il fianco, el verso l'alto (gradi)
         a, e = R(az), R(el); z = hc.z + hr.z * math.sin(e); rx, ry, cx = prof(z)
@@ -95,9 +114,11 @@ def build(v):
         c = pink
         e = (y / by) ** 2 + ((z - bz) / bh) ** 2
         c = mix(c, belly, (1 - sstep(0.72, 1.08, e)) * sstep(-0.05, 0.22, cosf) * (1 - sstep(bz + bh * 0.8, bz + bh * 1.05, z)))
-        for s in (1, -1):      # guance
-            p, d = on_head(40 * s, -16)
+        for s in (1, -1):      # guance, e la pelle più chiara attorno agli occhi
+            p, d = on_head(46 * s, -22)
             c = mix(c, blush, 0.5 * (1 - sstep(0.0, 0.3, (Vector((x, y, z)) - p).length)))
+            pe, de = on_head(v['eye']['az'] * s, v['eye']['el'])
+            c = mix(c, (1.0, 0.93, 0.93), v['chiaro'] * (1 - sstep(v['eye']['r'][2] * 1.05, v['eye']['r'][2] * 1.75, (Vector((x, y, z)) - pe).length)))
         return c
     tint.append(paint(0, 0, zmin, 0))
     for i in range(1, RINGS):
@@ -117,20 +138,33 @@ def build(v):
     for i, c in enumerate(tint): att.data[i].color = (c[0], c[1], c[2], 1.0)
     keep(skin, 'skin', None, 'corpo'); skin['paint'] = 1
 
-    # occhi: bianco, iride, pupilla e due punti di luce
-    E = v['eye']; r0, r1, r2 = E['r']
+    # occhi. Ogni occhio è una sfera schiacciata; dentro il suo spazio (dove la sfera è grande 1) stanno, a strati:
+    # il contorno scuro, il bianco, l'iride, la pupilla, i punti di luce e la palpebra.
+    # Lo sguardo: l'iride è grande e spostata verso il becco e un filo in basso, come nei fogli di Lorenzo. Il bianco si vede
+    # solo dalla parte di fuori e sopra, non tutto intorno: con l'iride al centro Lu sembrava spaventata.
+    E = v['eye']; r0, r1, r2 = E['r']; lids = []
     for s in (1, -1):
-        p, d = on_head(E['az'] * s, E['el'], 0.93); rot = (0, 0, R(E['az'] * s))
-        ball('occhio', p, (r0, r1, r2), 'white', rot=rot, seg=MID, kind='occhi')
-        ci = math.sqrt(max(0.0, 1 - E['iris'] ** 2)) - 0.06
-        ball('iride', p + d * r0 * ci, (r0 * (1.06 - ci), r1 * E['iris'], r2 * E['iris']), 'iris', rot=rot, seg=MID, kind='occhi')
-        ball('pupilla', p + d * r0 * 0.74, (r0 * 0.38, r1 * E['pupil'], r2 * E['pupil']), 'pupil', rot=rot, seg=MID, kind='occhi')
-        side = Vector((-d.y, d.x, 0)).normalized()
-        ball('luce occhio', p + d * r0 * 1.07 + Vector((0, 0, r2 * 0.34)) - side * s * r1 * 0.24, (0.05, 0.05, 0.05), 'shine', seg=(10, 5), kind='occhi')
-        ball('luce piccola', p + d * r0 * 1.07 - Vector((0, 0, r2 * 0.30)) + side * s * r1 * 0.22, (0.025, 0.025, 0.025), 'shine', seg=(8, 4), kind='occhi')
-        elb = E['el'] + math.degrees(math.asin(min(1.0, r2 / hr.z))) + 9
+        p, d = on_head(E['az'] * s, E['el'], 0.95)
+        eye = empty('occhio', p, rot=(0, 0, R(E['az'] * s))); eye.scale = (r0, r1, r2)
+        # il contorno è la sfera stessa dell'occhio, scura; il bianco le sta sopra e si ferma un filo prima del bordo,
+        # così resta una riga sottile tutto intorno
+        ball('contorno', (0, 0, 0), (1, 1, 1), 'rim', parent=eye, seg=(24, 12), kind='occhi')
+        cap('bianco', math.asin(0.86), (1, 0, 0), 'white', eye, 'occhi', sx=1.03, seg=32)
+        ai, ag = R(-E['dentro'] * s), R(-E['giu'])
+        g = Vector((math.cos(ag) * math.cos(ai), math.cos(ag) * math.sin(ai), math.sin(ag)))     # dove guarda
+        cap('iride', math.asin(E['iris'] * 0.86), g, 'iris', eye, 'occhi', sx=1.06)
+        cap('pupilla', math.asin(E['pupil'] * 0.86), g, 'pupil', eye, 'occhi', sx=1.09)
+        # i punti di luce stanno dalla stessa parte nei due occhi, come una luce vera
+        for (dy, dz, size) in ((-0.30, 0.34, 0.15 * r1), (0.24, -0.26, 0.075 * r1)):
+            h = (g + Vector((0, dy * E['iris'] * 0.86, dz * E['iris'] * 0.86))).normalized()
+            ball('luce', (h.x * 1.07, h.y, h.z), (0.08, size / r1, size / r2), 'shine', parent=eye, seg=(10, 5), kind='occhi')
+        # la palpebra: mezza sfera un po' più grande dell'occhio, girata all'indietro; ne spunta solo il bordo, ad arco.
+        # Nel gioco ruota in avanti per il battito di ciglia.
+        hinge = empty('cerniera palpebra', (0, 0, 0), parent=eye, rot=(0, R(-E['lid']), 0))
+        lids.append(cap('palpebra', math.pi / 2, (0, 0, 1), 'lid', hinge, 'palpebra', k=1.18, seg=32))
+        elb = E['el'] + math.degrees(math.asin(min(1.0, r2 / hr.z))) + 10
         pb, db = on_head((E['az'] + 2) * s, elb, 1.0)
-        ball('sopracciglio', pb, (0.03, 0.125, 0.026), 'brow', rot=(R(-8) * s, R(-elb * 0.5), R((E['az'] + 2) * s)))
+        ball('sopracciglio', pb, E['brow'], 'brow', rot=(R(-10) * s, R(-elb * 0.5), R((E['az'] + 2) * s)))
         # zampe: nel volo stanno un po' indietro
         hip = empty('anca', (0.0, 0.27 * s, bz0 - br.z * 0.86), rot=(0, R(26), 0))
         bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.065, depth=0.36, location=(0, 0, -0.14))
@@ -140,13 +174,14 @@ def build(v):
 
     # becco: la parte sopra è ferma, quella sotto ha un perno e si apre (nel gioco, quando Lu canta)
     bl, bw, bt = v['bk']
-    pu, du = on_head(0, -8, 0.96)
-    ball('becco sopra', pu + Vector((bl * 0.34, 0, 0.0)), (bl, bw, bt), 'beak', rot=(0, R(9), 0), seg=MID, taper=0.5)
-    pj, dj = on_head(0, -17, 0.93)
+    pu, du = on_head(0, -13, 0.96)
+    ball('becco sopra', pu + Vector((bl * 0.30, 0, 0.0)), (bl, bw, bt), 'beak', rot=(0, R(24), 0), seg=MID, taper=0.55)
+    pj, dj = on_head(0, -24, 0.93)
     jaw = empty('perno becco', pj)
     ball('becco sotto', (bl * 0.34, 0, -0.02), (bl * 0.78, bw * 0.8, bt * 0.66), 'beak', parent=jaw, seg=MID, kind='becco', taper=0.5)
     ball('lingua', (bl * 0.30, 0, 0.035), (bl * 0.34, bw * 0.46, 0.03), 'tongue', parent=jaw, kind='becco')
-    ball('bocca', (pu + pj) / 2 + Vector((0.0, 0, 0.0)), (0.12, bw * 0.74, bt * 0.9 + 0.03), 'mouth')
+    mo = 0.35 + 0.65 * min(1.0, v['jaw'] / 26)      # con il becco chiuso l'interno della bocca quasi non c'è
+    ball('bocca', (pu + pj) / 2 + Vector((0.0, 0, 0.0)), (0.12 * mo, bw * 0.74 * mo, (bt * 0.9 + 0.03) * mo), 'mouth')
 
     # ciuffo: tre piume curve, in fila, che si vedono bene di fianco
     top = hc + Vector((-0.02, 0, hr.z * 0.95))
@@ -172,9 +207,9 @@ def build(v):
                         rot=(R(-90) * s, 0, R(8 + 20 * i) * s), parent=piv, kind=k)
         wings.append((piv, s))
     bpy.context.view_layer.update()
-    return sc, root, objs, wings, jaw
+    return sc, root, objs, wings, jaw, lids
 
-def foto(sc, root, wings, jaw, v, name):
+def foto(sc, root, wings, jaw, v, name, hz):
     w = bpy.data.worlds.new('cielo'); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = hexcol('#cfd3da'); bg.inputs[1].default_value = 0.8
     tgt = bpy.data.objects.new('mira', None); sc.collection.objects.link(tgt); tgt.location = (0, 0, 0.66)
@@ -191,6 +226,11 @@ def foto(sc, root, wings, jaw, v, name):
     for piv, s in wings: piv.rotation_euler = (R(-22) * s, 0, 0)
     for view, loc in (('trequarti', (8.0, -6.0, 1.6)), ('lato', (1.2, -10.4, 0.9)), ('fronte', (10.4, -0.6, 0.9))):
         cam.location = loc; sc.render.filepath = os.path.join(OUT, 'foto-%s-%s.png' % (name, view)); bpy.ops.render.render(write_still=True)
+    # il viso da vicino, di fronte e di tre quarti: è qui che si giudica lo sguardo
+    tgt.location = (0, 0, hz + 0.02); cam.data.lens = 150
+    for view, loc in (('viso-fronte', (10.4, 0.0, hz + 0.1)), ('viso-trequarti', (8.2, -6.2, hz + 0.5))):
+        cam.location = loc; sc.render.filepath = os.path.join(OUT, 'foto-%s-%s.png' % (name, view)); bpy.ops.render.render(write_still=True)
+    tgt.location = (0, 0, 0.66)
     jaw.rotation_euler = (0, 0, 0)
     for piv, s in wings: piv.rotation_euler = (0, 0, 0)
 
@@ -200,8 +240,8 @@ def srgb8(c): c = max(0.0, min(1.0, c)); return int(round(255 * (12.92 * c if c 
 
 for name in WHICH:
     v = VAR[name]; t0 = time.time()
-    sc, root, objs, wings, jaw = build(v)
-    if FOTO: foto(sc, root, wings, jaw, v, name); bpy.context.view_layer.update()
+    sc, root, objs, wings, jaw, lids = build(v)
+    if FOTO: foto(sc, root, wings, jaw, v, name, v['hz']); bpy.context.view_layer.update()
     # ombre morbide: calcolate qui una volta e scritte nei colori dei punti, così il telefono non deve farlo
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48
     w = bpy.data.worlds.new('w'); sc.world = w
@@ -214,8 +254,19 @@ for name in WHICH:
         try: bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); baked += 1
         except Exception as e: print('ombra non calcolata per', o.name, e)
     def conv(p): return (p.x * SC, (p.z - CZ) * SC, -p.y * SC)     # Blender ha l'alto su Z, il gioco su Y
-    parts = {}
+    parts = {}; lidout = []
     for o in objs:
+        if o['kind'] == 'palpebra':
+            # la palpebra resta nello spazio del suo occhio (sfera grande 1): il gioco la fa ruotare lì dentro.
+            # "m" porta da quello spazio al corpo di Lu nel gioco (stessa conversione degli altri pezzi), scritta per colonne.
+            me = o.data; me.calc_loop_triangles(); mw = o.parent.parent.matrix_world; col = me.materials[0]['base']
+            rows = [[mw[0][c] * SC for c in range(4)], [mw[2][c] * SC for c in range(4)], [-mw[1][c] * SC for c in range(4)], [0, 0, 0, 1]]
+            rows[1][3] -= CZ * SC
+            pos, cols, idx = [], [], []
+            for vert in me.vertices: pos.extend(int(round(c * QP)) for c in vert.co); cols.extend((srgb8(col[0] * 0.9), srgb8(col[1] * 0.86), srgb8(col[2] * 0.88)))
+            for t in me.loop_triangles: idx.extend(t.vertices)
+            lidout.append({'m': [round(rows[r][c], 5) for c in range(4) for r in range(4)], 'pos': pack('h', pos), 'col': pack('B', cols), 'idx': pack('H', idx)})
+            continue
         kind = o['kind']; p = parts.setdefault(kind, {'pos': [], 'col': [], 'idx': [], 'piv': [0, 0, 0]})
         mw = o.matrix_world; origin = None
         if kind.startswith('ala') or kind == 'becco': origin = o.parent.matrix_world.translation.copy(); p['piv'] = [round(c, 4) for c in conv(origin)]
@@ -231,7 +282,7 @@ for name in WHICH:
             d = 1.0 if kind == 'corpo' else 0.3                            # l'ombra tira verso un rosa scuro; ali, occhi e becco ne prendono poca
             p['col'].extend((srgb8(col[0] * (1 - d * 0.42 * (1 - k))), srgb8(col[1] * (1 - d * 0.56 * (1 - k))), srgb8(col[2] * (1 - d * 0.46 * (1 - k)))))
         for t in me.loop_triangles: p['idx'].extend((base + t.vertices[0], base + t.vertices[1], base + t.vertices[2]))
-    out = {'q': QP, 'lean': v['lean'], 'jaw': v['jaw'], 'parts': {k: {'pos': pack('h', p['pos']), 'col': pack('B', p['col']), 'idx': pack('H', p['idx']), 'piv': p['piv']} for k, p in parts.items()}}
+    out = {'q': QP, 'lean': v['lean'], 'jaw': v['jaw'], 'lid': v['eye']['lid'], 'lids': lidout, 'parts': {k: {'pos': pack('h', p['pos']), 'col': pack('B', p['col']), 'idx': pack('H', p['idx']), 'piv': p['piv']} for k, p in parts.items()}}
     txt = ('// Lu ridisegnata, variante "%s", ricostruita in Blender: punti (numeri interi, da dividere per q), colori e triangoli, scritti in base64.\n'
            '// File prodotto da strumenti/lu_nuova.py: non si modifica a mano.\nexport const LU = ' % name) + json.dumps(out, separators=(',', ':')) + ';\n'
     open(os.path.join(OUT, 'lu-%s.js' % name), 'w').write(txt)
