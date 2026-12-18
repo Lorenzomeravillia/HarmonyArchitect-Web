@@ -1,8 +1,8 @@
-// Il mondo 3D di Canta con Lu (bozza 2), fatto con Three.js. Un fiume, colline a poligoni, alberi mossi dal vento,
-// casette, montagne nella foschia. Tre cieli (giorno, tramonto, notte) e tre scie. Lu vola di fianco, così l'altezza
-// della voce si legge bene.
+// Il mondo 3D di Canta con Lu (bozza 3), fatto con Three.js. Un fiume, colline a poligoni, alberi mossi dal vento,
+// casette. In fondo, tre cieli dipinti (giorno, tramonto, notte: le immagini in img/). Tre scie. Lu vola di fianco,
+// così l'altezza della voce si legge bene; si può scegliere fra tre Lu.
 import * as THREE from './three.module.min.js';
-import { LU } from './lu-modello.js';
+import { LU as LU_B } from './lu-b.js';
 
 const TAU = Math.PI * 2;
 const U = 7.5;            // quanto è lungo, nel mondo 3D, uno "schermo" del gioco
@@ -20,9 +20,9 @@ function ground(x, z) {
   const zc = river(x), d = Math.abs(z - zc) - 4.4;
   if (d < 0) return -0.9 * smooth(-d / 2.2);
   if (z > zc) return 0.12 + smooth(d / 3) * 0.3 + (n * 0.5 + 0.5) * 0.22;
-  let y = 0.12 + smooth(d / 5) * 0.8 + d * 0.045 + (n * 0.5 + 0.5) * (0.25 + d * 0.085);
-  const m = clamp((d - 32) / 22, 0, 1);
-  if (m > 0) y += m * m * (3 + 9 * (0.5 + 0.5 * Math.sin(u * 3 + 0.7) * Math.cos(u * 4 + 2)) + n * 2);
+  let y = 0.12 + smooth(d / 5) * 0.8 + d * 0.045 + (n * 0.5 + 0.5) * (0.25 + d * 0.06);
+  const m = clamp((d - 32) / 22, 0, 1);   // in fondo solo colline: le montagne vere sono quelle del cielo dipinto
+  if (m > 0) y += m * m * (0.6 + 3.2 * (0.5 + 0.5 * Math.sin(u * 3 + 0.7) * Math.cos(u * 4 + 2)) + n);
   return y;
 }
 
@@ -93,17 +93,38 @@ function glintTex() {
 const PT = 2.4;           // un punto luminoso grande "1" appare largo 1 nel mondo (correzione per l'angolo della telecamera)
 
 // ---- I tre cieli: colori, luci e foschia di ogni ora del giorno ----
+// I colori in alto, a metà e in basso sono presi dai tre cieli dipinti: così la foschia del mondo 3D sfuma nell'immagine,
+// e se un'immagine non arriva resta un cielo sfumato dello stesso tono. "sp" dice quanto resta il sole disegnato dal
+// gioco quando c'è l'immagine (al tramonto il sole è già dipinto); "u0" è il punto dell'immagine da cui si parte.
 const C = (h) => new THREE.Color(h);
 const SKY = {
-  giorno: { top: C(0x2f7fd6), mid: C(0x7cc2f2), low: C(0xd6eafb), haze: C(0xd6eafb), hs: C(0xdcefff), hg: C(0xb9cf9c), sun: C(0xfff0d2), disc: C(0xffffff), water: C(0x3fb7e0), glint: C(0xffffff), cloud: C(0xdbe8f6), win: C(0x3d566e),
-    n: { fogN: 42, fogF: 150, hi: 1.35, si: 2.6, sx: 0.48, sy: 0.74, sz: 0.48, dx: 44, dy: 40, ds: 46, ga: 0.95, ce: 0.5, night: 0, glow: 0.34, halo: 0.55, se: 0.45, we: 0.1 } },
-  tramonto: { top: C(0x35408f), mid: C(0xe9799a), low: C(0xffc58a), haze: C(0xffc7a0), hs: C(0xffb9a8), hg: C(0x8c7699), sun: C(0xff9a50), disc: C(0xffd9a8), water: C(0xe88aa2), glint: C(0xffe0a8), cloud: C(0xff9f9a), win: C(0xffd27a),
-    n: { fogN: 36, fogF: 135, hi: 1.05, si: 2.7, sx: 0.84, sy: 0.4, sz: 0.36, dx: 34, dy: 10, ds: 74, ga: 0.95, ce: 0.62, night: 0, glow: 0.4, halo: 0.7, se: 0.6, we: 0.5 } },
-  notte: { top: C(0x070b26), mid: C(0x15235e), low: C(0x30488e), haze: C(0x2a3f82), hs: C(0x8094e6), hg: C(0x1d2b4c), sun: C(0xb9caff), disc: C(0xbfd0ff), water: C(0x1c3f8e), glint: C(0xc4d8ff), cloud: C(0x2b3a72), win: C(0xffcf70),
-    n: { fogN: 34, fogF: 130, hi: 0.85, si: 1.35, sx: -0.3, sy: 0.8, sz: 0.52, dx: 30, dy: 36, ds: 40, ga: 0.85, ce: 0.5, night: 1, glow: 0.62, halo: 0.9, se: 0.95, we: 0.3 } }
+  giorno: { top: C(0x4aaadf), mid: C(0x99cfe6), low: C(0xd2e6e6), haze: C(0xd2e6e6), hs: C(0xdcefff), hg: C(0xb9cf9c), sun: C(0xfff0d2), disc: C(0xffffff), water: C(0x3fb7e0), glint: C(0xffffff), cloud: C(0xdbe8f6), win: C(0x3d566e),
+    n: { fogN: 40, fogF: 122, hi: 1.35, si: 2.6, sx: 0.48, sy: 0.74, sz: 0.48, dx: 44, dy: 40, ds: 46, ga: 0.95, ce: 0.5, night: 0, glow: 0.34, halo: 0.55, se: 0.45, we: 0.1, sp: 0.85, au: 0.2 }, u0: 0.25 },
+  tramonto: { top: C(0xb5a3bf), mid: C(0xe7aa9c), low: C(0xe6c6c4), haze: C(0xe4c3c2), hs: C(0xffc4b0), hg: C(0x8c7699), sun: C(0xffa869), disc: C(0xffd9a8), water: C(0xe296a6), glint: C(0xffe6b8), cloud: C(0xff9f9a), win: C(0xffd27a),
+    n: { fogN: 36, fogF: 116, hi: 1.1, si: 2.5, sx: 0.84, sy: 0.4, sz: 0.36, dx: 34, dy: 10, ds: 74, ga: 0.95, ce: 0.62, night: 0, glow: 0.4, halo: 0.7, se: 0.6, we: 0.45, sp: 0, au: 0.5 }, u0: 0.3 },
+  notte: { top: C(0x23295a), mid: C(0x4e5993), low: C(0xa9b7e4), haze: C(0x8f9dd2), hs: C(0x8e9ff0), hg: C(0x222e56), sun: C(0xc2d0ff), disc: C(0xbfd0ff), water: C(0x2c4a9c), glint: C(0xd0dcff), cloud: C(0x2b3a72), win: C(0xffcf70),
+    n: { fogN: 34, fogF: 118, hi: 0.9, si: 1.4, sx: -0.3, sy: 0.8, sz: 0.52, dx: 30, dy: 36, ds: 40, ga: 0.85, ce: 0.5, night: 1, glow: 0.62, halo: 0.9, se: 0.95, we: 0.3, sp: 0, au: 0.28 }, u0: 0.52 }
 };
 const CK = ['top', 'mid', 'low', 'haze', 'hs', 'hg', 'sun', 'disc', 'water', 'glint', 'cloud', 'win'];
 function skyCopy(a) { const o = { n: Object.assign({}, a.n) }; CK.forEach((k) => { o[k] = a[k].clone(); }); return o; }
+
+// ---- Le tre Lu: quella di prima (lu-modello.js) e le due ridisegnate (lu-a.js, lu-b.js). Tutte arrivano da Blender ----
+// I file nuovi sono scritti in modo compatto (numeri interi in base64): qui tornano punti, colori e triangoli.
+const b64 = (t, T) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+const LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function luParts(m) {
+  if (!m.parts) return { lean: 0, jaw: 0, yaw: -0.5, parts: m };
+  const out = { lean: m.lean, jaw: m.jaw * Math.PI / 180, yaw: -0.8, parts: {} };     // le Lu nuove girano di più il muso verso chi guarda: così si vedono occhi e becco
+  Object.keys(m.parts).forEach((k) => {
+    const p = m.parts[k], P = b64(p.pos, Int16Array), K = b64(p.col, Uint8Array), pos = new Float32Array(P.length), col = new Float32Array(K.length);
+    for (let i = 0; i < P.length; i++) pos[i] = P[i] / m.q;
+    for (let i = 0; i < K.length; i++) col[i] = LIN[K[i]];
+    out.parts[k] = { pos, col, idx: Array.from(b64(p.idx, Uint16Array)), piv: p.piv };
+  });
+  return out;
+}
+const LU_SRC = { b: () => Promise.resolve({ LU: LU_B }), a: () => import('./lu-a.js'), prima: () => import('./lu-modello.js') };
 
 window.Stili.mondo = function (host, W0) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -122,6 +143,32 @@ window.Stili.mondo = function (host, W0) {
 
   const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 400);
   const CAM = new THREE.Vector3(-3.6, 2.7, 15.5), LOOK = new THREE.Vector3(1.7, 4.3, 0);
+  scene.add(camera);
+  let dead = false;
+
+  // ---- I cieli dipinti: un'immagine larga per ogni ora, stesa in fondo davanti a chi guarda, dietro a tutto il resto ----
+  // L'immagine è messa in modo che la base delle sue montagne stia appena sopra l'orizzonte del mondo 3D; scorre piano
+  // mentre Lu avanza, e quando finisce riparte specchiata, così non si vede il taglio.
+  const SKY_D = 300, SKY_H = 205, SKY_BASE = 0.72;      // distanza, altezza dell'immagine, riga (dall'alto) dove finiscono le montagne
+  const pitch = Math.atan2(LOOK.y - CAM.y, Math.hypot(LOOK.x - CAM.x, LOOK.z - CAM.z));
+  const skyBottom = -SKY_D * Math.tan(pitch - 0.026) - (1 - SKY_BASE) * SKY_H;
+  const skyGeo = keep(new THREE.PlaneGeometry(SKY_H * 21 / 9 * 2, SKY_H * 1.25));
+  const paints = {};
+  Object.keys(SKY).forEach((name) => {
+    const mat = keep(new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, depthWrite: false, transparent: true, opacity: 0 }));
+    const mesh = new THREE.Mesh(skyGeo, mat); mesh.position.set(0, skyBottom + SKY_H * 0.625, -SKY_D); mesh.visible = false; mesh.frustumCulled = false; camera.add(mesh);
+    paints[name] = { mesh, mat, tex: null, a: 0, asked: false, u0: SKY[name].u0 };
+  });
+  const texLoader = new THREE.TextureLoader();
+  function askPaint(name) {
+    const q = paints[name]; if (!q || q.asked) return; q.asked = true;
+    texLoader.load(new URL('img/cielo-' + name + '.jpg', import.meta.url).href, (t) => {
+      if (dead) { t.dispose(); return; }
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(2, 1.25);
+      q.tex = keep(t); q.mat.map = t; q.mat.needsUpdate = true;
+      try { renderer.initTexture(t); } catch (e) {}
+    }, undefined, () => {});      // se l'immagine non arriva resta il cielo sfumato
+  }
 
   const hemi = new THREE.HemisphereLight(0xdcefff, 0xb9cf9c, 1.35); scene.add(hemi);
   const sunL = new THREE.DirectionalLight(0xfff0d2, 2.6);
@@ -302,19 +349,40 @@ window.Stili.mondo = function (host, W0) {
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * uGlow;'); sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader; sh.uniforms.uGlow = glowU; };
     return m;
   };
-  const luGeo = (p) => {
-    const g = keep(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(p.col, 3));
-    g.setIndex(p.idx); g.computeVertexNormals(); return g;
-  };
-  const SOFT = luMat(0.5);
-  luIn.add(new THREE.Mesh(luGeo(LU.corpo), SOFT), new THREE.Mesh(luGeo(LU.occhi), luMat(0.12)));
-  const wings = [['ala_lontana', 1], ['ala_vicina', -1]].map((d) => {
-    const piv = new THREE.Group(), p = LU[d[0]]; piv.position.set(p.piv[0], p.piv[1], p.piv[2]); piv.add(new THREE.Mesh(luGeo(p), SOFT));
-    piv.userData.s = d[1]; luIn.add(piv); return piv;
-  });
-  luIn.rotation.y = -0.5;      // gira un poco il muso verso chi guarda
-  luIn.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  const SOFT = luMat(0.5), GLOSSY = luMat(0.12);
+  let luGeos = [], wings = [], jaw = null, jawRest = 0, luLean = 0, luYaw = -0.5, luKind = null, luAsk = null, luPop = 9;
+  const luCache = {};
+  // Monta una Lu: corpo, occhi, le due ali sul loro perno e, nelle Lu nuove, la parte sotto del becco, che si apre.
+  function setLu(kind, model) {
+    luGeos.forEach((g) => g.dispose()); luGeos = [];
+    while (luIn.children.length) luIn.remove(luIn.children[0]);
+    const M = luParts(model);
+    const part = (k, mat) => {
+      const q = M.parts[k], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.col, 3));
+      g.setIndex(q.idx); g.computeVertexNormals(); luGeos.push(g);
+      return new THREE.Mesh(g, mat);
+    };
+    const onPivot = (k) => { const piv = new THREE.Group(), q = M.parts[k]; piv.position.set(q.piv[0], q.piv[1], q.piv[2]); piv.add(part(k, SOFT)); luIn.add(piv); return piv; };
+    luIn.add(part('corpo', SOFT), part('occhi', GLOSSY));
+    wings = [['ala_lontana', 1], ['ala_vicina', -1]].map((d) => { const piv = onPivot(d[0]); piv.userData.s = d[1]; return piv; });
+    jaw = M.parts.becco ? onPivot('becco') : null;
+    jawRest = M.jaw; luLean = M.lean; luYaw = M.yaw;
+    if (luKind) luPop = 0;        // al cambio, un saltello e qualche scintilla
+    luKind = kind; W0.luShown = kind;     // la pagina può sapere quale Lu è in scena
+  }
+  function wantLu(kind) {
+    if (!LU_SRC[kind] || kind === luAsk) return;
+    luAsk = kind;
+    if (luCache[kind]) { setLu(kind, luCache[kind]); return; }
+    LU_SRC[kind]().then((m) => { luCache[kind] = m.LU; if (!dead && luAsk === kind) setLu(kind, m.LU); },
+      () => { if (luAsk === kind) { luAsk = luKind; W0.luKind = luKind; if (W0.luChanged) W0.luChanged(); } });   // se il file non arriva resta la Lu che c'era
+  }
+  luCache.b = LU_B;
+  setLu(LU_SRC[W0.luKind] && luCache[W0.luKind] ? W0.luKind : 'b', luCache[W0.luKind] || LU_B); luAsk = luKind;
+  // un alone chiaro dietro a Lu: la stacca dal cielo, soprattutto al tramonto, dove è rosa su rosa
+  const aura = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: softTex, color: 0xffffff, fog: false, depthWrite: false, transparent: true, opacity: 0.3 })));
+  aura.scale.setScalar(3.4); scene.add(aura);
   // l'ombra di Lu sull'acqua: fa capire quanto è alta
   const blob = new THREE.Mesh(keep(new THREE.CircleGeometry(0.7, 24)), keep(new THREE.MeshBasicMaterial({ map: softTex, color: 0x0b2a3a, transparent: true, opacity: 0.5, depthWrite: false })));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; scene.add(blob);
@@ -421,7 +489,7 @@ window.Stili.mondo = function (host, W0) {
     ribPA.needsUpdate = true; glowPA.needsUpdate = true; ribCA.needsUpdate = true; glowCA.needsUpdate = true; ribGeo.setDrawRange(0, (n - 1) * 6); glowGeo.setDrawRange(0, (n - 1) * 12);
   }
 
-  let trailT = 0, dustT = 0, time = 0, yLo = 1.3, yHi = 8, w = 1, h = 1, ratio = 1, light = false, lastT = 0, slow = 0, frames = 0, partySeen = null;
+  let trailT = 0, dustT = 0, time = 0, yLo = 1.3, yHi = 8, w = 1, h = 1, ratio = 1, light = false, lastT = 0, slow = 0, frames = 0, partySeen = null, paintK = 0, askedAll = false;
 
   // ---- L'ora del giorno: si passa da un cielo all'altro in poco meno di un secondo ----
   let skyName = SKY[W0.sky] ? W0.sky : 'giorno', cur = skyCopy(SKY[skyName]), from = cur, to = SKY[skyName], mix = 1;
@@ -433,13 +501,11 @@ window.Stili.mondo = function (host, W0) {
     scene.fog.color.copy(cur.haze); scene.fog.near = n.fogN; scene.fog.far = n.fogF;
     hemi.color.copy(cur.hs); hemi.groundColor.copy(cur.hg); hemi.intensity = n.hi;
     sunL.color.copy(cur.sun); sunL.intensity = n.si;
-    sunS.material.color.copy(cur.disc); sunS.material.opacity = 1 - n.night; sunS.scale.setScalar(n.ds);
-    moon.material.opacity = n.night; moonGlow.material.opacity = n.night * 0.55; moon.visible = moonGlow.visible = n.night > 0.01;
+    sunS.material.color.copy(cur.disc); sunS.scale.setScalar(n.ds);
     waterMat.color.copy(cur.water); waterMat.emissive.copy(cur.water); waterMat.emissiveIntensity = n.we;
     glints.forEach((m) => { m.material.color.copy(cur.glint); });
     cloudMat.emissive.copy(cur.cloud); cloudMat.emissiveIntensity = n.ce;
     winMat.color.copy(cur.win);
-    skyStars.forEach((p) => { p.visible = n.night > 0.01; });
     flyPts.visible = n.night > 0.01;
     glowU.value = n.glow; starMat.emissiveIntensity = n.se;
   }
@@ -447,7 +513,7 @@ window.Stili.mondo = function (host, W0) {
     skyName = name; from = skyCopy(cur); to = SKY[name] || SKY.giorno; mix = W0.calm ? 1 : 0;
     if (mix === 1) { cur = skyCopy(to); applySky(); }
   }
-  applySky();
+  applySky(); askPaint(skyName);
 
   const Y = (v) => yLo + (yHi - yLo) * v;
   // Trova a che altezza del mondo corrispondono il punto più basso e il più alto dove arriva il dito.
@@ -491,6 +557,20 @@ window.Stili.mondo = function (host, W0) {
     }
     const n = cur.n, L = W.lu, lx = W.x * U;
     camera.position.set(lx + CAM.x, CAM.y, CAM.z); camera.lookAt(lx + LOOK.x, LOOK.y, LOOK.z);
+    // i cieli dipinti: quello dell'ora scelta sale sopra agli altri, poi gli altri si tolgono
+    askPaint(skyName);
+    if (!askedAll && time > 2.5) { askedAll = true; Object.keys(paints).forEach(askPaint); }
+    const cp = paints[skyName]; paintK = 0;
+    Object.keys(paints).forEach((name) => {
+      const q = paints[name], on = q === cp && !!q.tex;
+      if (on) q.a = W.calm ? 1 : Math.min(1, q.a + dt / 0.9);
+      else if (!cp.tex) q.a = W.calm ? 0 : Math.max(0, q.a - dt / 0.9);
+      else if (cp.a >= 1) q.a = 0;
+      q.mesh.visible = q.a > 0.003; q.mat.opacity = q.a; q.mesh.renderOrder = on ? -1 : -2;
+      if (q.tex) q.tex.offset.x = 1 + (q.u0 + lx * 0.0016) % 2;
+      paintK = Math.max(paintK, q.a);
+    });
+    if (W.luKind && W.luKind !== luAsk) wantLu(W.luKind);
     const snap = Math.round(lx / 0.5) * 0.5, sl = 72 / Math.sqrt(n.sx * n.sx + n.sy * n.sy + n.sz * n.sz);
     sunL.target.position.set(snap, 0, -8); sunL.position.set(snap + n.sx * sl, n.sy * sl, -8 + n.sz * sl); sunL.target.updateMatrixWorld();
     const base = Math.floor((lx - 26) / TL) * TL;
@@ -501,9 +581,12 @@ window.Stili.mondo = function (host, W0) {
       d.tex.offset.x = ((lx / d.w + (W.calm ? 0 : time * d.v)) % 1 + 1) % 1;
       m.material.opacity = n.ga * (W.calm ? 0.8 : 0.72 + 0.28 * Math.sin(time * (1.7 + i * 0.9) + i * 2));
     });
-    sunS.position.set(lx + n.dx, n.dy, -80);
+    // sole, luna e stelle disegnati dal gioco: servono solo finché non c'è il cielo dipinto (il sole di giorno resta, come bagliore)
+    const plain = 1 - paintK, nightPlain = n.night * plain;
+    sunS.position.set(lx + n.dx, n.dy, -80); sunS.material.opacity = (1 - n.night) * (1 - paintK * (1 - n.sp));
     moon.position.set(lx + 60, 47, -120); moonGlow.position.copy(moon.position); moonGlow.position.z -= 1;
-    skyStars.forEach((p, i) => { p.position.x = lx; p.material.opacity = n.night * (i ? (W.calm ? 0.8 : 0.6 + 0.4 * Math.sin(time * 2.3)) : 0.8); });
+    moon.material.opacity = nightPlain; moonGlow.material.opacity = nightPlain * 0.55; moon.visible = moonGlow.visible = nightPlain > 0.01;
+    skyStars.forEach((p, i) => { p.visible = nightPlain > 0.01; p.position.x = lx; p.material.opacity = nightPlain * (i ? (W.calm ? 0.8 : 0.6 + 0.4 * Math.sin(time * 2.3)) : 0.8); });
     if (flyPts.visible) {
       flies.forEach((f, i) => {
         const fx = lx - 14 + ((((f.x - lx) % 46) + 46) % 46), b = W.calm ? 0.7 : Math.pow(Math.max(0, Math.sin(time * f.sp + f.ph)), 2);
@@ -512,7 +595,7 @@ window.Stili.mondo = function (host, W0) {
       });
       flyGeo.attributes.position.needsUpdate = true; flyGeo.attributes.color.needsUpdate = true;
     }
-    clouds.forEach((c) => { const d = c.userData, rel = (((d.x - lx * 0.25) % 190) + 190) % 190 - 45; c.position.set(lx + rel, d.y + (W.calm ? 0 : Math.sin(time * 0.3 + d.bob) * 0.25), d.z); });
+    clouds.forEach((c) => { const d = c.userData, rel = (((d.x - lx * 0.25) % 190) + 190) % 190 - 45; c.visible = paintK < 0.5; c.position.set(lx + rel, d.y + (W.calm ? 0 : Math.sin(time * 0.3 + d.bob) * 0.25), d.z); });
 
     // Lu. A ogni stella fa solo un piccolo balzo; ogni cinque stelle c'è la festa, con una mossa diversa ogni volta.
     const P = W.party, pp = P && !W.calm ? (W.t - P.t0) / 0.95 : 2;
@@ -529,12 +612,17 @@ window.Stili.mondo = function (host, W0) {
     }
     const ly = Y(L.y) + lift;
     const flap = W.calm ? 0.2 : Math.sin(time * (L.happy > 0.45 || pp < 1 ? 27 : 16)), st = clamp(Math.abs(L.vy) * 0.07, 0, 0.2);
-    const pop = L.happy > 0 ? Math.sin(clamp((1 - L.happy) * 2.6, 0, 1) * Math.PI) * 0.15 : 0;
+    luPop += dt;
+    if (luPop < dt * 1.5 && !W.calm) burst(lx, ly, 12, 5, PARTY, 0.5);
+    const pop = (L.happy > 0 ? Math.sin(clamp((1 - L.happy) * 2.6, 0, 1) * Math.PI) * 0.15 : 0) + (luPop < 0.35 && !W.calm ? Math.sin(luPop / 0.35 * Math.PI) * 0.22 : 0);
     lu.position.set(lx, ly + (W.calm ? 0 : Math.sin(time * 5) * 0.03), 0);
     lu.rotation.z = clamp(L.vy * 0.3, -0.45, 0.45) + roll;
     lu.scale.set(1 - st * 0.5 + pop, 1 + st + pop, 1 - st * 0.5 + pop);
-    luIn.rotation.y = -0.5 - spin;
+    luIn.rotation.y = luYaw - spin; luIn.rotation.z = -luLean;
+    aura.position.set(lx, lu.position.y, -0.9); aura.material.opacity = n.au;
     wings.forEach((p) => { p.rotation.x = p.userData.s * (-0.1 + flap * 0.65); });
+    // il becco si apre un attimo quando Lu prende una stella: è il momento in cui "canta" la nota
+    if (jaw) jaw.rotation.z = -(jawRest + (L.happy > 0 ? Math.sin(clamp((1 - L.happy) * 1.6, 0, 1) * Math.PI) * 0.34 : 0));
     const k = 1 - clamp(L.y, 0, 1) * 0.5;
     blob.position.set(lx, 0.05, 0); blob.scale.setScalar(1.5 * k); blob.material.opacity = 0.55 * k;
 
@@ -595,6 +683,8 @@ window.Stili.mondo = function (host, W0) {
       return { x: (vProj.x + 1) / 2 * w, y: (1 - vProj.y) / 2 * h };
     },
     dispose() {
+      dead = true;
+      luGeos.forEach((g) => g.dispose());
       junk.forEach((o) => { if (o && o.dispose) o.dispose(); });
       tiles.forEach((t) => t.children.forEach((c) => { if (c.isInstancedMesh) c.dispose(); }));
       renderer.dispose();

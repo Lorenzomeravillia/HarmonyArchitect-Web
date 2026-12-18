@@ -412,3 +412,29 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Non verificato:** la fluidità sull'iPhone vero, soprattutto di notte, dove ci sono più cose accese.
 - **Ancora da decidere:** quale cielo e quale scia per la prima tappa, ogni quante stelle la festa, e come portare
   la Lu ridisegnata in 3D.
+
+## 2026-12-18 · Canta con Lu in 3D: bozza 3 (cieli dipinti e Lu ridisegnata)
+
+- **Fatto:** sullo stesso ramo `bozza-vesti-lu` e allo stesso indirizzo `/vesti`. Usa le cinque immagini che Lorenzo
+  ha fatto con Gemini: tre cieli (giorno, tramonto, notte) e due fogli con la nuova Lu.
+  - **I cieli.** Le tre immagini stanno in fondo alla scena, dietro a tutto, e scorrono piano mentre Lu vola. Le
+    montagne sono quelle dipinte: le colline 3D in fondo sono state abbassate, e la foschia del mondo 3D ha il colore
+    della parte bassa di ogni immagine, così le due cose si fondono. Se un'immagine non arriva resta un cielo sfumato.
+  - **Le due Lu.** Ricostruite in Blender a forme semplici guardando i due fogli (`strumenti/lu_nuova.py`): la
+    «vivace» (rosa acceso, occhi grandi, becco aperto, ali bianche) e la «tenera» (rosa chiaro, becco chiuso, ali con
+    le punte chiare). Nella scena un pulsante passa da una all'altra e alla Lu di prima.
+  - **Il becco.** Nelle Lu nuove la parte sotto ha un perno: si apre un attimo quando Lu prende una stella. Nel gioco
+    vero si aprirà quando l'allievo canta.
+- **Motivo della ricostruzione a forme semplici:** è il modo più rapido per vedere le due proposte volare e
+  sceglierne una. Non è una copia fedele del disegno.
+- **Alternativa scartata, per ora:** un servizio che trasforma un'immagine in un modello 3D. Dà una copia più
+  fedele, ma ha un costo e serve prima sapere quale delle due Lu resta.
+- **Verificato:** 114 prove con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate (cambio di Lu, cambio
+  di cielo, pulsanti che non si coprono, e i casi in cui un cielo o una Lu non si caricano); le 97 prove del
+  progetto passano ancora. Le tre Lu sono state guardate da vicino su tutti e tre i cieli.
+- **Non verificato:** la fluidità sull'iPhone vero; il comportamento su Safari (qui c'è solo Chromium).
+- **Da sapere:** tramonto e notte sono arrivate larghe 512 punti e sono state ingrandite: sul telefono sono un po'
+  sfocate. Servono i file a grandezza piena.
+- **Ancora da decidere:** quale Lu, quale cielo per la prima tappa, quale scia, ogni quante stelle la festa.
+- **La farebbe rivedere:** la Lu a forme semplici giudicata troppo lontana dal disegno. In quel caso si passa a un
+  modello fatto da un servizio immagine-3D o da un modellatore.
