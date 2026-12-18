@@ -372,4 +372,12 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   progetto passano ancora.
 - **Non verificato:** la fluidità della veste 3D su un iPhone vero. Qui non c'è scheda grafica, quindi il numero
   misurato non vale.
+- **Corretto dopo la prima prova di Lorenzo sull'iPhone (18 dicembre):** il Mondo 3D non si caricava.
+  - Causa più probabile: la pagina chiedeva il file del 3D con un indirizzo relativo (`./mondo3d.js`). Safari, dentro
+    uno script scritto nella pagina, non tiene conto di `<base>`: aperta da `/vesti`, cercava `/mondo3d.js`, che non
+    esiste. Chrome sul computer ne tiene conto, per questo le prove passavano.
+  - Rimedio: l'indirizzo ora è completo, costruito da `document.baseURI`. Se il caricamento fallisce, la pagina
+    mostra il motivo in piccolo, perché sul telefono non si possono leggere gli errori.
+  - Da ricordare per il gioco vero: con `<base>` e un indirizzo corto, niente `import()` relativi.
+  - Qui non c'è Safari: la conferma arriva solo dalla prova di Lorenzo.
 - **Ancora da decidere:** quale veste portare nel gioco vero. Finché Lorenzo non sceglie, `apps/bimbi` non si tocca.

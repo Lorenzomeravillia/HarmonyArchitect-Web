@@ -64,6 +64,8 @@ h1, h2, h3 { text-wrap: balance; }
   background: rgba(255, 255, 255, .9); font-size: 14px; font-weight: 500; box-shadow: 0 3px 10px rgba(34, 64, 90, .18); pointer-events: none; transition: opacity .4s; }
 .hint.off { opacity: 0; }
 .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: calc(100% - 48px); max-width: 300px; text-align: center; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .94); font-weight: 500; }
+.msg small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.35; font-weight: 400; opacity: .8; overflow-wrap: anywhere; }
+.stage.conMsg .hint { display: none; }
 .tagOggi { position: absolute; left: 12px; bottom: 14px; padding: 6px 12px; border-radius: 14px; background: rgba(34, 64, 90, .85); color: #fff; font-size: 14px; }
 
 body.full { overflow: hidden; }
@@ -250,7 +252,18 @@ window.Stili = {};
     $('info').innerHTML = '<h2>' + esc(i.name) + '</h2><p class="what">' + esc(i.what) + '</p><dl class="facts">'
       + i.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>';
   }
-  function showMsg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
+  function showMsg(t, why) {   // "why" è il dettaglio in piccolo; con un messaggio in vista il suggerimento si toglie
+    var m = $('msg'); m.hidden = !t; m.textContent = t || ''; stage.classList.toggle('conMsg', !!t);
+    if (t && why) { var sm = document.createElement('small'); sm.textContent = why; m.appendChild(sm); }
+  }
+  function mondoFallito(url, err) {   // dice anche il motivo: su un telefono non c'è modo di leggere gli errori
+    var base = 'Il mondo 3D non si è caricato. Passa a un altro stile e torna qui per riprovare.';
+    var why = 'Motivo: ' + (err && err.message ? err.message : String(err));
+    showMsg(base, why);
+    if (!window.fetch) return;
+    fetch(url, { cache: 'no-store' }).then(function (r) { return 'risposta ' + r.status; }, function () { return 'file non raggiunto'; })
+      .then(function (t) { if (style === 'mondo' && !rend && !loadingMondo) showMsg(base, why + ' (' + t + ')'); });
+  }
   function mount(make) {
     try { rend = make(host, W); size(); }
     catch (e) { rend = null; host.innerHTML = ''; showMsg('Su questo dispositivo questo stile non parte: ' + (e && e.message ? e.message : 'errore') + '.'); }
@@ -268,9 +281,12 @@ window.Stili = {};
     if (still) { task('oggi'); return; }
     if (s === 'mondo' && !window.Stili.mondo) {
       showMsg('Carico il mondo 3D…');
-      loadingMondo = loadingMondo || import('./mondo3d.js');
+      // Indirizzo completo: dentro uno script scritto nella pagina, Safari risolve import() senza tenere conto di <base>,
+      // quindi './mondo3d.js' aperto da /vesti diventava /mondo3d.js, che non esiste.
+      var mondoUrl = new URL('mondo3d.js', document.baseURI).href;
+      loadingMondo = loadingMondo || import(mondoUrl);
       loadingMondo.then(function () { if (style === 'mondo') { showMsg(''); mount(window.Stili.mondo); } },
-        function () { loadingMondo = null; if (style === 'mondo') showMsg('Il mondo 3D non si è caricato. Riprova fra poco.'); });
+        function (err) { loadingMondo = null; if (style === 'mondo') mondoFallito(mondoUrl, err); });
       return;
     }
     mount(window.Stili[s]);
