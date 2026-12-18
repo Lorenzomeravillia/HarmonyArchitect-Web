@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Canta con Lu in 3D · bozza 4</title>
+<title>Canta con Lu in 3D · bozza 5</title>
 <meta name="robots" content="noindex">
 <base href="/vesti/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,7 +142,7 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 <div class="page">
   <header class="top">
     <h1>Canta con Lu in 3D</h1>
-    <p>Bozza 4. Ho rifatto lo sguardo delle due Lu nuove, come nei tuoi fogli: iride grande, girata un po’ verso il becco. Quando cambi Lu, quella nuova viene vicino: guardale gli occhi.</p>
+    <p>Bozza 5. Gli occhi delle due Lu nuove adesso sono inclinati «a tetto» come nei tuoi fogli: le due iridi, ovali, convergono verso l’alto. Tocca «Lu» nella scena: quella nuova viene vicino, guardale gli occhi.</p>
   </header>
 
   <div class="seg" id="skySeg" role="group" aria-label="Ora del giorno">
@@ -169,12 +169,12 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 
     <div class="side">
       <section class="card" id="info">
-        <h2>Cosa è cambiato dalla bozza 3</h2>
+        <h2>Cosa è cambiato dalla bozza 4</h2>
         <dl class="facts">
-          <div><dt>Lo sguardo</dt><dd>Prima le pupille erano al centro, con il bianco tutto intorno: da lì l’aria spaventata. Adesso l’iride è grande e girata un po’ verso il becco, come nei tuoi disegni, e il bianco si vede solo dal lato esterno.</dd></div>
-          <div><dt>Gli occhi</dt><dd>Hanno un contorno sottile, la palpebra sopra e due punti di luce. Ogni tanto Lu batte le ciglia.</dd></div>
-          <div><dt>Il viso</dt><dd>Testa più larga in basso, becco più grande e più in basso, sopracciglia più marcate, pelle più chiara attorno agli occhi.</dd></div>
-          <div><dt>Da vicino</dt><dd>Quando tocchi «Lu», quella nuova viene vicino per tre secondi e il mondo si ferma: serve a guardarla bene. Nel gioco vero può restare come presentazione del personaggio, oppure sparire.</dd></div>
+          <div><dt>Occhi a tetto</dt><dd>Ho misurato i tuoi fogli: ogni occhio è un ovale inclinato, con la cima verso il centro del viso. I miei erano dritti e paralleli. Adesso sono inclinati di 13-14 gradi, e le iridi con loro.</dd></div>
+          <div><dt>Le iridi</dt><dd>Sono ovali, non più tonde. Stanno più verso il becco e più in basso, fino quasi a toccare il bordo interno: il bianco resta solo sopra e di fuori.</dd></div>
+          <div><dt>Le sopracciglia</dt><dd>Salgono verso il centro, come nei disegni. Prima scendevano, e davano un’aria severa.</dd></div>
+          <div><dt>Ciglia e luce</dt><dd>La riga scura è più spessa in alto e di fuori, come una riga di ciglia; la palpebra a riposo quasi non si vede. Il punto di luce grande è in alto a destra, come nei tuoi fogli.</dd></div>
           <div><dt>Da sapere</dt><dd>La «Lu di prima» è rimasta com’era, per confronto. Tramonto e notte sono ancora le immagini piccole, quindi un po’ sfocate.</dd></div>
         </dl>
       </section>
@@ -396,7 +396,7 @@ window.Stili = {};
     { id: 'pieno', t: 'Tocca «Ingrandisci» e gioca a tutto schermo, poi «Chiudi».' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
-  var KEY = 'lu-3d-bozza4-compiti', doneT = {};
+  var KEY = 'lu-3d-bozza5-compiti', doneT = {};
   try { doneT = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { doneT = {}; }
   function task(id) {
     if (doneT[id] || !TASKS.some(function (t) { return t.id === id; })) return;
@@ -415,7 +415,7 @@ window.Stili = {};
   // ---- Domande finali ----
   var QS = [
     { id: 'q1', q: 'Quale Lu preferisci?', o: ['la vivace (occhi grandi, becco aperto)', 'la tenera (rosa chiaro, becco chiuso)', 'quella di prima', 'nessuna, ne disegno altre'] },
-    { id: 'q2', q: 'Lo sguardo adesso è quello dei tuoi disegni?', o: ['sì', 'meglio, ma non ancora', 'no, sembra ancora spaventata'] },
+    { id: 'q2', q: 'Lo sguardo adesso è quello dei tuoi disegni?', o: ['sì', 'meglio, ma non ancora', 'no, è ancora lontano'] },
     { id: 'q3', q: 'Il resto di Lu (testa, becco, corpo, ali) somiglia al disegno?', o: ['sì, va bene così', 'si riconosce, ma è troppo semplice', 'no, non le somiglia'] },
     { id: 'q4', q: 'I cieli dipinti stanno bene dietro al mondo 3D?', o: ['sì', 'sì, ma il mondo davanti stona', 'no, meglio i cieli di prima'] },
     { id: 'q5', q: 'Quale cielo per la prima tappa?', o: ['Giorno', 'Tramonto', 'Notte', 'tutti e tre, uno per tappa'] },
@@ -428,7 +428,7 @@ window.Stili = {};
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulla bozza 4 di Canta con Lu in 3D\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 5 di Canta con Lu in 3D\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }

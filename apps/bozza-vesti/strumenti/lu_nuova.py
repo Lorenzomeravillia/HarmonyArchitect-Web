@@ -13,12 +13,12 @@ VAR = {
     'a': dict(pink='#f4809f', deep='#ea5f8a', belly='#f8eedc', blush='#f9a3b6', wing='#f4809f', tip='#f9f1e3', beak='#f7a531', foot='#f0902a', tail='#ea5f8a',
               iris='#3a2226', brow='#8f3a5a', mouth='#a8324e',
               head=(0.86, 0.93, 0.76), hz=1.24, body=(0.72, 0.76, 0.78), bz=0.05, neck=0.14, pancia=(0.50, 0.58, -0.04),
-              eye=dict(az=32, el=1, r=(0.10, 0.235, 0.25), iris=0.90, pupil=0.66, dentro=15, giu=3, lid=62, brow=(0.045, 0.16, 0.045)), rim='#7a3550', chiaro=0.3,
+              eye=dict(az=32, el=1, r=(0.10, 0.24, 0.255), iris=0.90, pupil=0.66, dentro=20, giu=11, lid=74, storto=13, ovale=0.94, brow=(0.045, 0.16, 0.045)), rim='#7a3550', chiaro=0.3,
               bk=(0.25, 0.25, 0.15), jaw=0, wings='punte', tuft=[(-4, 0.62, -30, 0.15), (-34, 0.52, -24, 0.13), (-62, 0.42, -16, 0.11)], coda=0.62, lean=0.16),
     'b': dict(pink='#f2557f', deep='#f76b90', belly='#fbe7c6', blush='#f8718f', wing='#fff3ee', tip='#fff3ee', beak='#ff9a1f', foot='#ff8a1f', tail='#ffb9c9',
               iris='#6b3a1e', brow='#5a2333', mouth='#a8324e',
               head=(0.92, 1.00, 0.80), hz=1.22, body=(0.72, 0.76, 0.78), bz=0.05, neck=0.14, pancia=(0.50, 0.58, -0.06),
-              eye=dict(az=28, el=3, r=(0.12, 0.265, 0.305), iris=0.70, pupil=0.40, dentro=16, giu=9, lid=62, brow=(0.038, 0.17, 0.036)), rim='#4a2430', chiaro=0.18,
+              eye=dict(az=28, el=3, r=(0.12, 0.275, 0.30), iris=0.80, pupil=0.50, dentro=26, giu=13, lid=74, storto=14, ovale=0.88, brow=(0.038, 0.17, 0.036)), rim='#4a2430', chiaro=0.18,
               bk=(0.34, 0.32, 0.16), jaw=26, wings='bianche', tuft=[(8, 0.78, -80, 0.16), (-24, 0.58, -60, 0.13), (-54, 0.44, -42, 0.11)], coda=0.46, lean=0.16),
 }
 
@@ -47,7 +47,7 @@ def build(v):
     M = dict(skin=mat('pelle', v['pink'], 0.42, sss=0.3, coat=0.25, paint=True), deep=mat('ciuffo', v['deep'], 0.45, sss=0.2),
              wing=mat('ala', v['wing'], 0.5, sss=0.15), tip=mat('punta', v['tip'], 0.55, sss=0.15), beak=mat('becco', v['beak'], 0.35, sss=0.2, coat=0.3),
              foot=mat('zampa', v['foot'], 0.4, sss=0.2), tail=mat('coda', v['tail'], 0.5, sss=0.2), white=mat('bianco occhio', '#ffffff', 0.25, coat=0.6),
-             iris=mat('iride', v['iris'], 0.15, coat=1.0), pupil=mat('pupilla', '#140c0c', 0.08, coat=1.0), shine=mat('luce', '#ffffff', 0.3, emit=3.0),
+             iris=mat('iride', v['iris'], 0.5, coat=0.15), pupil=mat('pupilla', '#140c0c', 0.45, coat=0.15), shine=mat('luce', '#ffffff', 0.3, emit=3.0),
              rim=mat('contorno occhio', v['rim'], 0.6), lid=mat('palpebra', v['pink'], 0.45, sss=0.3),
              brow=mat('sopracciglio', v['brow'], 0.6), mouth=mat('bocca', v['mouth'], 0.6), tongue=mat('lingua', '#ff8fa0', 0.5, sss=0.3))
     root = bpy.data.objects.new('Lu', None); sc.collection.objects.link(root)
@@ -71,14 +71,16 @@ def build(v):
             else: cx, cz = 0.0, L * t
             p.co = (cx + x * w * f * math.cos(a), y * th * f, cz - x * w * f * math.sin(a))
         return keep(o, m, parent, kind)
-    def cap(name, theta, pole, m, parent, kind, sx=1.0, k=1.0, seg=28):
+    def cap(name, theta, pole, m, parent, kind, sx=1.0, k=1.0, seg=28, e=1.0):
         # una calotta della sfera grande 1: tutto ciò che sta entro l'angolo "theta" dalla direzione "pole".
         # Serve per iride, pupilla e palpebra: stando sulla stessa sfera dell'occhio, ne seguono la curva senza staccarsi.
         n = max(3, int(round(theta / (math.pi / 2) * 9))); q = Vector((1, 0, 0)).rotation_difference(Vector(pole).normalized())
         pts, faces = [Vector((1, 0, 0))], []
+        # con "e" minore di 1 la calotta è ovale: più stretta di lato che in altezza
         for i in range(1, n + 1):
-            f = theta * i / n
-            for j in range(seg): a = 2 * math.pi * j / seg; pts.append(Vector((math.cos(f), math.sin(f) * math.cos(a), math.sin(f) * math.sin(a))))
+            for j in range(seg):
+                a = 2 * math.pi * j / seg; f = theta * i / n * e / math.sqrt(math.cos(a) ** 2 + (e * math.sin(a)) ** 2)
+                pts.append(Vector((math.cos(f), math.sin(f) * math.cos(a), math.sin(f) * math.sin(a))))
         ring = lambda i, j: 1 + (i - 1) * seg + (j % seg)
         for j in range(seg): faces.append((0, ring(1, j), ring(1, j + 1)))
         for i in range(1, n):
@@ -142,29 +144,35 @@ def build(v):
     # il contorno scuro, il bianco, l'iride, la pupilla, i punti di luce e la palpebra.
     # Lo sguardo: l'iride è grande e spostata verso il becco e un filo in basso, come nei fogli di Lorenzo. Il bianco si vede
     # solo dalla parte di fuori e sopra, non tutto intorno: con l'iride al centro Lu sembrava spaventata.
-    E = v['eye']; r0, r1, r2 = E['r']; lids = []
+    E = v['eye']; r0, r1, r2 = E['r']; lids = []; TETTO = -1
     for s in (1, -1):
         p, d = on_head(E['az'] * s, E['el'], 0.95)
-        eye = empty('occhio', p, rot=(0, 0, R(E['az'] * s))); eye.scale = (r0, r1, r2)
+        # ogni occhio è un ovale inclinato, con la cima verso il centro del viso: i due occhi, e le due iridi con loro,
+        # "convergono verso l'alto" come nei fogli di Lorenzo. Dritti e paralleli, lo sguardo restava fisso.
+        eye = empty('occhio', p, rot=(R(E['storto'] * s * TETTO), 0, R(E['az'] * s))); eye.scale = (r0, r1, r2)
         # il contorno è la sfera stessa dell'occhio, scura; il bianco le sta sopra e si ferma un filo prima del bordo,
         # così resta una riga sottile tutto intorno
         ball('contorno', (0, 0, 0), (1, 1, 1), 'rim', parent=eye, seg=(24, 12), kind='occhi')
-        cap('bianco', math.asin(0.86), (1, 0, 0), 'white', eye, 'occhi', sx=1.03, seg=32)
+        # il bianco sta un filo in basso e verso il becco: così la riga scura è più spessa in alto e di fuori, come una riga di ciglia
+        wi, wg = R(-6 * s), R(-6)
+        cap('bianco', math.asin(0.86), (math.cos(wg) * math.cos(wi), math.cos(wg) * math.sin(wi), math.sin(wg)), 'white', eye, 'occhi', sx=1.03, seg=32)
         ai, ag = R(-E['dentro'] * s), R(-E['giu'])
         g = Vector((math.cos(ag) * math.cos(ai), math.cos(ag) * math.sin(ai), math.sin(ag)))     # dove guarda
-        cap('iride', math.asin(E['iris'] * 0.86), g, 'iris', eye, 'occhi', sx=1.06)
-        cap('pupilla', math.asin(E['pupil'] * 0.86), g, 'pupil', eye, 'occhi', sx=1.09)
+        cap('iride', math.asin(E['iris'] * 0.86), g, 'iris', eye, 'occhi', sx=1.06, e=E['ovale'])
+        cap('pupilla', math.asin(E['pupil'] * 0.86), g, 'pupil', eye, 'occhi', sx=1.09, e=E['ovale'])
         # i punti di luce stanno dalla stessa parte nei due occhi, come una luce vera
-        for (dy, dz, size) in ((-0.30, 0.34, 0.15 * r1), (0.24, -0.26, 0.075 * r1)):
-            h = (g + Vector((0, dy * E['iris'] * 0.86, dz * E['iris'] * 0.86))).normalized()
-            ball('luce', (h.x * 1.07, h.y, h.z), (0.08, size / r1, size / r2), 'shine', parent=eye, seg=(10, 5), kind='occhi')
+        ro = R(E['storto'] * s * TETTO)       # l'occhio è inclinato: i punti di luce no, restano dove li mette la luce
+        for (dy0, dz0, size) in ((0.26, 0.36, 0.15 * r1), (-0.22, -0.28, 0.07 * r1)):
+            dy, dz = dy0 * math.cos(ro) + dz0 * math.sin(ro), -dy0 * math.sin(ro) + dz0 * math.cos(ro)
+            h = (g + Vector((0, dy * E['iris'] * 0.86 * E['ovale'], dz * E['iris'] * 0.86))).normalized()
+            ball('luce', (h.x * 1.068, h.y, h.z), (0.042, size / r1, size / r2), 'shine', parent=eye, seg=(10, 5), kind='occhi')     # piatti: a occhi chiusi restano sotto la palpebra
         # la palpebra: mezza sfera un po' più grande dell'occhio, girata all'indietro; ne spunta solo il bordo, ad arco.
         # Nel gioco ruota in avanti per il battito di ciglia.
         hinge = empty('cerniera palpebra', (0, 0, 0), parent=eye, rot=(0, R(-E['lid']), 0))
-        lids.append(cap('palpebra', math.pi / 2, (0, 0, 1), 'lid', hinge, 'palpebra', k=1.18, seg=32))
+        lids.append(cap('palpebra', math.pi / 2, (0, 0, 1), 'lid', hinge, 'palpebra', k=1.12, seg=32))
         elb = E['el'] + math.degrees(math.asin(min(1.0, r2 / hr.z))) + 10
         pb, db = on_head((E['az'] + 2) * s, elb, 1.0)
-        ball('sopracciglio', pb, E['brow'], 'brow', rot=(R(-10) * s, R(-elb * 0.5), R((E['az'] + 2) * s)))
+        ball('sopracciglio', pb, E['brow'], 'brow', rot=(R(16) * s * TETTO, R(-elb * 0.5), R((E['az'] + 2) * s)))      # anche le sopracciglia salgono verso il centro
         # zampe: nel volo stanno un po' indietro
         hip = empty('anca', (0.0, 0.27 * s, bz0 - br.z * 0.86), rot=(0, R(26), 0))
         bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.065, depth=0.36, location=(0, 0, -0.14))

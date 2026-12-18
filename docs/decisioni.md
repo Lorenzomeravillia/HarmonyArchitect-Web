@@ -467,3 +467,25 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   quale Lu, quale cielo per la prima tappa, quale scia, ogni quante stelle la festa.
 - **La farebbe rivedere:** se lo sguardo non convince ancora, il passo successivo non è un altro ritocco a mano ma
   un modello fatto da un servizio immagine-3D o da un modellatore, partendo dal foglio scelto.
+
+## 2026-12-18 · Canta con Lu in 3D: bozza 5 (occhi «a tetto»)
+
+- **Osservazione di Lorenzo sulla bozza 4:** nei suoi disegni le iridi destra e sinistra convergono idealmente verso
+  l'alto; nelle Lu ricostruite erano più o meno parallele.
+- **Misura sui fogli:** ogni occhio è un ovale inclinato di circa 10 gradi con la cima verso il centro del viso;
+  l'iride è anch'essa ovale (più alta che larga di circa un terzo), inclinata allo stesso modo, spostata di un terzo
+  del raggio dell'occhio verso il becco e di un decimo verso il basso, fin quasi a toccare il bordo interno.
+- **Decisione:** nei due modelli (`strumenti/lu_nuova.py`) gli occhi sono inclinati di 13-14 gradi, le iridi sono
+  ovali e più spostate verso il becco e in basso, le sopracciglia salgono verso il centro (prima scendevano: aria
+  severa), la riga scura è più spessa in alto e di fuori, la palpebra a riposo quasi non si vede, il punto di luce
+  grande è in alto a destra come nei fogli.
+- **Motivo:** l'inclinazione è stata presa un po' più larga della misura (13-14 gradi invece di 10) perché nel gioco
+  Lu è piccola e vista di tre quarti: con 10 gradi la differenza dai modelli dritti non si leggeva.
+- **Alternativa scartata:** inclinare solo le iridi lasciando dritti gli occhi. Nei fogli sono inclinati tutti e due,
+  e l'iride inclinata dentro un occhio dritto sembra uno sbaglio.
+- **Verificato:** occhi dei modelli affiancati ai ritagli dei fogli; primo piano e battito di ciglia guardati nel
+  gioco fotogramma per fotogramma (il battito rallentato apposta, per vedere che la palpebra chiuda bene); 134 prove
+  con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate; le 97 prove del progetto passano ancora.
+- **Non verificato:** l'iPhone vero e Safari.
+- **La farebbe rivedere:** come per la bozza 4. Se lo sguardo non convince ancora, si passa a un modello fatto da un
+  servizio immagine-3D o da un modellatore, partendo dal foglio scelto.
