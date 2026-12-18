@@ -630,7 +630,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function pickMsg(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-    function showNextPopup(correct, revealed) {
+    function showNextPopup(correct, revealed, aided) {
         const inlineFb = document.getElementById('inline_feedback');
         const status   = document.getElementById('fb_status');
         const hearBtn  = document.getElementById('hear_difference_btn');
@@ -645,6 +645,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (revealed) {
                 status.textContent = 'Revealed — listen and remember.';
                 status.className = 'fb-status fb-status-no';
+            } else if (aided) {
+                // Answered with the notes on screen: shown, but not counted.
+                status.textContent = (correct ? 'Giusto, con le note in vista: ' : 'Non è questa. Con le note in vista ')
+                    + (ch && ch.unitId ? 'non conta per la tappa.' : 'non conta nei progressi.');
+                status.className = 'fb-status ' + (correct ? 'fb-status-ok' : 'fb-status-no');
             } else {
                 status.textContent = correct ? pickMsg(CORRECT_MSGS) : pickMsg(WRONG_MSGS);
                 status.className = 'fb-status ' + (correct ? 'fb-status-ok' : 'fb-status-no');
@@ -822,7 +827,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             opt.value = st; opt.text = st;
             styleSelect.appendChild(opt);
         });
-        styleSelect.value = getProgStyle();
+        // The saved style, read directly: getProgStyle() looks at the menu
+        // first, and a menu that has just been filled already shows its first
+        // entry, so the saved choice was never restored.
+        const savedStyle = localStorage.getItem(PROG_STYLE_KEY);
+        if (savedStyle && PROG_STYLES[savedStyle]) styleSelect.value = savedStyle;
     }
 
     // Level options depend on context: single-chord levels, or the lessons of
@@ -1147,6 +1156,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!ch) return;
         currentRevealUsed = true;
         currentSessionRevealCount++;
+        showNotes(ch);
         // Highlight correct answer button and lock all (no scoring)
         const answersFrame = document.querySelector('.answers-frame');
         if (answersFrame) {
@@ -1166,11 +1176,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     // One answer, recorded everywhere from the same data (the challenge): the
     // local progress map, Smart Practice, the path step and, online, the
     // database. Returns what the path step made of it.
+    //
+    // An answer given after asking to see the notes (ch.aided) is the
+    // exception: it is saved online, marked as revealed, and nowhere else.
+    // It says the student can read the chord, not that they can hear it.
     function recordAnswer(ch, answer, correct, reactionTime) {
-        recordFam(ch.fam.cat, ch.fam.key, correct);
-        if (window.adaptiveEngine) window.adaptiveEngine.recordResult(ch.meta, answer, correct);
+        const counts = CVExercises.counts(ch);
+        if (counts) {
+            recordFam(ch.fam.cat, ch.fam.key, correct);
+            if (window.adaptiveEngine) window.adaptiveEngine.recordResult(ch.meta, answer, correct);
+        }
         let path = null;
-        if (ch.unitId) {
+        if (counts && ch.unitId) {
             const itemKey = ch.type === 'chord' ? CVContent.qualityKey(ch.meta.quality) : ch.meta.progression;
             path = CVCurriculum.record(ch.pathId, ch.unitId, itemKey, correct);
         }
@@ -1188,7 +1205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 progression_sequence: ch.type === 'progression' ? ch.symbols : [],
                 answer_given: answer,
                 is_correct: correct,
-                used_reveal: currentRevealUsed,
+                used_reveal: currentRevealUsed || !counts,
                 used_solo: currentSoloUsed,
                 replay_count: currentChallengeReplays,
                 reaction_time_ms: reactionTime
@@ -1199,6 +1216,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentChallengeReplays = 0;
         return { path };
     }
+
+    // ── Listening first ─────────────────────────────────────
+    // The staff and the chord-tone names of the Solo buttons stay hidden
+    // until the question is answered: with them on screen the answer could
+    // be read instead of heard.
+    function showNotes(ch) {
+        if (!ch || ch.notesVisible) return;
+        ch.notesVisible = true;
+        window.gui.drawPitches(ch.voicings, ch.keyContext);
+        window.gui.updateSoloButtons();
+        window.gui.updateVeil();
+    }
+    // "Mostra le note": a help the student may always ask for. The answer
+    // that follows is shown as right or wrong but does not count.
+    document.getElementById('show_notes_btn')?.addEventListener('click', () => {
+        const ch = window.cvChallenge;
+        if (!ch || ch.notesVisible) return;
+        ch.aided = true;
+        showNotes(ch);
+    });
 
     // ── Answer buttons ──────────────────────────────────────
     function createAnswers(ch) {
@@ -1226,7 +1263,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 sessionTotal++;
                 const correct = CVExercises[ch.type].evaluate(ch, o);
+                const aided = !CVExercises.counts(ch);
                 const outcome = recordAnswer(ch, o, correct, reactionTime);
+                showNotes(ch);
 
                 // Remember the chosen wrong chord so the optional critical-note
                 // comparison can voice the difference (single-chord mode only).
@@ -1257,7 +1296,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 setTimeout(() => {
                     if (sessionTotal >= getSessionSize()) showSessionComplete();
-                    else showNextPopup(correct);
+                    else showNextPopup(correct, false, aided);
                 }, 1000);
               } catch (e) {
                 alert("CRASH IN ANSWER_BTN: " + e.message + "\n\n" + e.stack);
@@ -1395,6 +1434,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         window.gui.drawPitches([], ch.keyContext);
         createAnswers(ch);
         window.gui.updateSoloButtons();
+        window.gui.updateVeil();
 
         // Forcing a redraw at the very end to prevent the ResizeObserver or Fullscreen API
         // from clearing the key signature on the very first iteration.
@@ -1444,6 +1484,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ch.voicings = CVExercises.voicings(ch, isOptimized);
         window.gui.drawPitches(ch.voicings, ch.keyContext);
         window.gui.updateSoloButtons();
+        window.gui.updateVeil();
         ch.voicings.forEach((v, i) => {
             // The first chord starts right away, inside the tap.
             const go = () => {

@@ -72,9 +72,12 @@ X.progression = {
             meta: { mode: 'progression', progression: label(item), root, key },
             fam: { cat: 'prog', key: label(item) },
             label: label(item) + " in " + root,
+            prompt: 'Che progressione è?',
             voicings: [],
             played: false,
             lastWrong: null,
+            notesVisible: false,
+            aided: false,
         };
     },
     evaluate(challenge, answer) { return X.evaluate(challenge, answer); },

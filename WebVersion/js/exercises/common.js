@@ -17,8 +17,13 @@
 //               database: { mode, quality, root } or { mode, progression, root, key }
 //   fam         { cat, key } for the local progress map
 //   label       short description ("Cmaj7", "ii–V–I in Bb")
+//   prompt      the question in words, shown over the empty staff
 //   voicings    filled in by CVExercises.voicings
 //   played, lastWrong   set by main.js while the question is on screen
+//   notesVisible  false until the answer: the staff and the chord-tone names
+//               of the Solo buttons would give the answer away
+//   aided       true when the student asked for a help that gives the answer
+//               away (the notes) before answering: see CVExercises.counts
 (function () {
 'use strict';
 const X = window.CVExercises = window.CVExercises || {};
@@ -29,6 +34,13 @@ X.voicings = function (challenge, drop2) {
     const me = window.musicEngine;
     let prev = null;
     return challenge.symbols.map(sym => (prev = me.generateVoicing(sym, 'C3', drop2, prev, challenge.keyContext)));
+};
+
+// Whether an answer to this challenge says something about the student's
+// ear. With the notes on screen it does not: it is shown as right or wrong,
+// but it stays out of the progress map, Smart Practice and the path step.
+X.counts = function (challenge) {
+    return !!challenge && !challenge.aided;
 };
 
 X.evaluate = function (challenge, answer) {

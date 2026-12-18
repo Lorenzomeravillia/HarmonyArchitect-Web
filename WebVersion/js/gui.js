@@ -259,8 +259,10 @@ class GUI {
         // b3, 5, b7…), coloured like its notehead and the legend. In a
         // progression a voice plays a different chord tone in every chord,
         // so there it is named by position, in the convention of the style.
+        // Before the answer the notes are hidden (see notesHidden), and so are
+        // these names: "b3" under a Solo button would answer "major or minor?".
         const roles = this._voiceRoleNames(activeIndices);
-        const single = voicings && voicings.length === 1 ? voicings[0] : null;
+        const single = voicings && voicings.length === 1 && !this.notesHidden() ? voicings[0] : null;
         const byVoice = {};
         if (single) single.forEach(n => { byVoice[n.voiceIdx] = n; });
 
@@ -296,7 +298,7 @@ class GUI {
         // The style of the question on screen (a path step carries its own),
         // else the style chosen in the sheet.
         let style = (window.cvChallenge && window.cvChallenge.style) || '';
-        if (!style) {
+        if (!style && !window.cvChallenge) {
             try {
                 const sel = document.getElementById('style_menu');
                 style = (sel && sel.value) || localStorage.getItem('cv_prog_style') || '';
@@ -532,6 +534,10 @@ class GUI {
         const th = this.theme;
 
         if (!chords || chords.length === 0) return;
+        // Listening comes first: the notes are drawn once the question has
+        // been answered (or the student asked to see them). The chords stay in
+        // window.lastChords, so the next redraw shows them.
+        if (this.notesHidden()) return;
 
         const w = 600;
         const staffEnd = w - 30;
@@ -663,12 +669,49 @@ class GUI {
         };
     }
 
+    // True while the question on screen has not been answered: the staff
+    // stays empty and the Solo buttons are named by position.
+    notesHidden() {
+        const ch = window.cvChallenge;
+        return !!ch && !ch.notesVisible;
+    }
+
+    // The card over the empty staff: what is being asked, and the button
+    // that shows the notes as a declared help. Gone once the notes are out.
+    updateVeil() {
+        const veil = document.getElementById('staff_veil');
+        if (!veil) return;
+        const ch = window.cvChallenge;
+        const hidden = this.notesHidden();
+        veil.hidden = !hidden;
+        if (!hidden) return;
+        const prompt = document.getElementById('veil_prompt');
+        if (prompt) prompt.textContent = ch.prompt || 'Ascolta';
+        const btn = document.getElementById('show_notes_btn');
+        if (btn) btn.hidden = !ch.played;
+        const note = document.getElementById('veil_help_note');
+        if (note) {
+            note.hidden = !ch.played;
+            note.textContent = ch.unitId ? 'È un aiuto: la risposta non conta per la tappa.' : 'È un aiuto: la risposta non conta nei progressi.';
+        }
+    }
+
     setInsight(text) {
         const el = document.getElementById("insight_label");
         if (el) el.innerText = text;
     }
 
     highlight(voiceIdx, freq, durationMs, chordIdx = null) {
+        if (this.notesHidden()) {
+            // No notehead to light: the voice's Solo button glows instead,
+            // so the eye still learns which voice is which.
+            const b = document.querySelectorAll('#solo_buttons_frame .solo-btn')[voiceIdx];
+            if (b) {
+                b.classList.add('flash-active');
+                setTimeout(() => b.classList.remove('flash-active'), Math.min(durationMs || 300, 600));
+            }
+            return;
+        }
         if (!window.noteHitboxes) return;
         if (!window.activeGlows) window.activeGlows = new Set();
         let hits = window.noteHitboxes.filter(h => {

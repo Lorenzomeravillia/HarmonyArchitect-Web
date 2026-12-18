@@ -536,6 +536,33 @@ canvas {
 }
 #insight_label { font-size: 11px; margin-top: 2px; }
 
+/* Listening first: the card over the empty staff (what is asked, and the
+   notes as a declared help). It sits on the staff itself, which is empty
+   until the answer. */
+.staff-veil {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(86%, 320px);
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+    border: 1px solid var(--border-panel);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    text-align: center;
+    z-index: 5;
+}
+.staff-veil[hidden], .staff-veil [hidden] { display: none; }
+.veil-prompt { margin: 0; font-size: 19px; font-weight: 800; color: var(--text-primary); line-height: 1.25; }
+.veil-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.35; }
+.veil-btn {
+    margin-top: 12px; min-height: 44px; padding: 8px 18px;
+    border-radius: 12px; border: 1px solid var(--border-panel);
+    background: transparent; color: var(--text-primary);
+    font: 700 15px Inter, sans-serif; cursor: pointer;
+}
+.veil-btn:hover { border-color: var(--cyan); }
+.veil-help { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.3; }
+
 /* ── Solo Button Flash Feedback ────────────────────── */
 .solo-btn.flash-active {
     filter: brightness(1.5);
@@ -599,8 +626,10 @@ canvas {
     color: #fff;
 }
 .inline-fb-btn {
-    flex: 1;
-    height: 48px;
+    /* The buttons are stacked, so "flex: 1" (a zero basis) let them collapse
+       to the height of their text, about 20px: too small to tap. */
+    flex: 0 0 auto;
+    min-height: 48px;
     border-radius: 12px;
     font-size: 16px;
     font-weight: 800;
@@ -960,6 +989,12 @@ canvas {
     .middle-frame { flex-direction: column; flex-wrap: nowrap; min-height: 0 !important; flex-grow: 1; display: flex; align-items: stretch; }
     .staff-frame  { flex-grow: 1; flex-basis: 0; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
     .staff-frame canvas { max-width: 100%; max-height: 100%; object-fit: contain; margin: 0 auto; }
+
+    /* After the answer: Replay and Play Next side by side, so the staff
+       (which has just shown the notes) keeps its room on a short screen. */
+    .inline-fb-row { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+    .inline-fb-btn { flex: 1 1 0; }
+    .inline-fb-hear { flex: 1 0 100%; }
 
     /* Answers: 2x2 grid below canvas */
     .answers-frame { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; flex-shrink: 0; padding: 4px 0; }

@@ -6,7 +6,11 @@
     // Fallback gracefully if library is missing
     if (!window.supabase) {
         console.warn("Supabase SDK non caricato. Modalità offline forzata.");
-        window.dbClient = { getUserId: () => null, isReady: false };
+        // Everything main.js calls without checking isReady has to exist here
+        // too: without init() and getEnergy() the whole app stopped at start
+        // whenever the library could not be downloaded (no network, a
+        // content blocker, the CDN down).
+        window.dbClient = { getUserId: () => null, isReady: false, user: null, init: async () => {}, getEnergy: async () => '∞' };
         return;
     }
 

@@ -1,7 +1,8 @@
-# Decisioni: app di intonazione (Sirena, Rullo, Canta con Lu)
+# Decisioni: app di intonazione (Sirena, Rullo, Canta con Lu) e ClearVoicing
 
 Ogni decisione ha: cosa si è deciso, perché, cosa è stato scartato, cosa la farebbe rivedere.
-Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md`.
+Per l'app principale ClearVoicing qui stanno le decisioni di prodotto (dal 18 dicembre 2026, in fondo);
+le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
 
 ## 2026-12-14 · Sirena: per chi progettiamo prima di tutto
 
@@ -345,3 +346,38 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Ancora da fare:**
   - la prima prova vera in lezione, con l'icona aggiunta dall'indirizzo pubblico;
   - dopo 3-4 lezioni, il controllo dei numeri veri (tappa 6).
+
+## 2026-12-18 · ClearVoicing: tre tappe per allenare davvero l'ascolto delle voci
+
+- **Decisione:** dopo l'analisi dell'app, Lorenzo ha chiesto tre lavori in sequenza: ascolto al buio, primo
+  esercizio sulle voci, scala dei timbri («dalla prima le facciamo tutte e tre in sequenza»).
+- **Motivo:** l'app aiutava ad ascoltare le voci ma non lo chiedeva mai, e la risposta si poteva leggere sullo
+  schermo prima di ascoltare.
+- **Dove si prova:** sul ramo `claude/determined-dijkstra-fn86hn`, dall'anteprima di Vercel. Su `main`, cioè
+  all'indirizzo pubblico, va solo con l'ok esplicito di Lorenzo.
+
+## 2026-12-18 · ClearVoicing: ascolto al buio (v139)
+
+- **Decisione:** le note sul pentagramma e i gradi sotto i pulsanti Solo compaiono **dopo la risposta**. Prima, sul
+  pentagramma vuoto c'è una scheda con la domanda in parole e il pulsante «Mostra le note».
+- **Decisione, l'aiuto:** «Mostra le note» è un aiuto dichiarato. La risposta che segue si vede giusta o sbagliata
+  e fa avanzare la sessione, ma non conta per la tappa, per la mappa dei progressi né per il ripasso.
+- **Decisione, senza interruttore:** non c'è un'impostazione «note sempre in vista». Chi le vuole le chiede
+  domanda per domanda.
+- **Motivo:** con «b3» sotto un pulsante Solo, «maggiore o minore?» si risolveva leggendo. Tappe superate e
+  punti deboli del ripasso misuravano la lettura, non l'orecchio.
+- **Mentre suona, al buio:** si accendono i pulsanti Solo delle voci che suonano, così l'occhio impara quale voce
+  è quale senza vedere le altezze.
+- **Scartate:**
+  - un'impostazione per tenere le note sempre in vista: un'opzione in più, e chi la accende non avanza più nel
+    percorso senza capire perché;
+  - nascondere solo i gradi e lasciare le note: chi legge la musica risponde lo stesso leggendo;
+  - contare come sbagliata la risposta data con le note: punisce chi chiede aiuto.
+- **La farebbe rivedere:** lezioni in cui serve mostrare le note a tutta la classe mentre si ascolta; studenti che
+  usano «Mostra le note» a ogni domanda e restano fermi sulla stessa tappa.
+- **Corretti insieme**, perché sulla stessa schermata:
+  - i pulsanti dopo la risposta (Replay, Play Next) erano alti circa 20 punti: ora 48, con Replay e Play Next
+    affiancati sul telefono;
+  - lo stile delle progressioni scelto in modalità libera non veniva ricordato al riavvio;
+  - senza la libreria del database (rete assente, blocco dei contenuti) l'app si fermava all'avvio.
+

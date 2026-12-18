@@ -1,5 +1,7 @@
-// ClearVoicing tests: theory, question generation and Smart Practice.
+// ClearVoicing tests: theory, question generation, Smart Practice and the path.
 // Plain Node, no dependencies:   node WebVersion/tests/run.js
+// With Playwright installed it also opens the app in a browser, with a fake
+// audio engine (to skip that part: node WebVersion/tests/run.js --senza-browser).
 // Exits with status 1 if any check fails.
 'use strict';
 const fs = require('fs');
@@ -341,5 +343,32 @@ console.log('Percorso a tappe');
     check('i percorsi sono indipendenti', CUR.currentUnitId('chitarra') === 'c-mm' && CUR.getPath('chitarra').guitar === true);
 }
 
-console.log(`\n${passed} superati, ${failed} falliti`);
-process.exit(failed ? 1 : 0);
+// ── 8. Listening first: what counts as an answer by ear ─────────────────
+console.log('Ascolto al buio');
+{
+    const ch = X.chord.generate({ qualities: ['', 'm'], size: 2 }, { root: 'A', rng: rng(5) });
+    check('una domanda nasce con le note nascoste', ch.notesVisible === false && ch.aided === false);
+    check('una risposta a orecchio conta', X.counts(ch) === true);
+    ch.aided = true;
+    check('una risposta data con le note in vista non conta', X.counts(ch) === false);
+    check('ogni domanda dice che cosa chiede', ch.prompt === 'Maggiore o minore?'
+        && X.chord.generate({ qualities: ['maj7', '7', 'm7'], size: 3 }, { root: 'C', rng: rng(1) }).prompt === 'Che accordo è?'
+        && X.progression.generate({ style: 'Pop', pool: C.getProgPool('Pop', '1: Three-Chord'), minor: null }, { root: 'C', rng: rng(1) }).prompt === 'Che progressione è?');
+}
+
+// ── In the browser: the real page, real taps, a fake audio engine ───────
+(async () => {
+    if (process.argv.includes('--senza-browser')) console.log('\nProve nel browser saltate (--senza-browser).');
+    else {
+        let playwright = null;
+        try { playwright = require('playwright'); } catch (e) {}
+        if (!playwright) console.log('\nProve nel browser saltate: Playwright non è installato.');
+        else {
+            console.log('Nel browser');
+            try { await require('./browser.js')(playwright, check); }
+            catch (e) { check('le prove nel browser arrivano in fondo', false, e.stack || String(e)); }
+        }
+    }
+    console.log(`\n${passed} superati, ${failed} falliti`);
+    process.exit(failed ? 1 : 0);
+})();

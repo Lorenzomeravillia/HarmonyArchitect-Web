@@ -38,3 +38,12 @@ Questo documento traccia le decisioni architetturali, i bug fix critici e le sce
 - **Un solo punto registra le risposte**: `recordAnswer` in `main.js` aggiorna mappa dei progressi, Smart Practice, tappa del percorso e database dagli stessi dati.
 - **Percorso**: `js/curriculum.js` contiene i percorsi (Generale, Chitarra) e le tappe come dati, il criterio di sblocco (85% sulle ultime 20, ogni elemento almeno 3 risposte e al 70% sulle ultime 10) e i progressi in `cv_path_v1`. La modalità si sceglie nel foglio Esercizio ed è ricordata in `cv_play_mode`; chi apre l'app per la prima volta parte dal Percorso, chi la usava già resta nella modalità libera.
 - **Progressioni**: ogni livello deve avere almeno 4 progressioni per ogni numero di accordi (e per modo, nello stile Chitarra), altrimenti le risposte sbagliate arrivano da altri livelli e la giusta si indovina. Il test "le risposte sbagliate vengono sempre dallo stesso livello" lo controlla.
+
+## 8. Ascolto al buio (v139)
+- **Le note compaiono dopo la risposta**: finché `cvChallenge.notesVisible` è falso, `gui.drawPitches` disegna solo pentagramma e armatura, e i pulsanti Solo hanno nomi di posizione (Bass, Voice 2, Top), non di grado. *Non rimettere note o gradi in vista prima della risposta*: con «b3» sotto un pulsante Solo, «maggiore o minore?» si leggeva invece di ascoltarlo, e tappe e ripasso misuravano la lettura.
+- **Un solo punto decide se le note si vedono**: `gui.notesHidden()`. `showNotes(ch)` in `main.js` le fa comparire (alla risposta, con REVEAL, con «Mostra le note»).
+- **«Mostra le note» è un aiuto dichiarato**: mette `cvChallenge.aided = true`. `CVExercises.counts(challenge)` dice se una risposta vale: con l'aiuto si mostra giusta o sbagliata e fa avanzare la sessione, ma `recordAnswer` non la scrive nella mappa dei progressi, in Smart Practice né nella tappa; online va con `used_reveal = true`.
+- **La scheda sul pentagramma** (`#staff_veil`) mostra `cvChallenge.prompt`, la domanda in parole: ogni tipo di esercizio la scrive in `generate`.
+- **Prove nel browser**: `tests/browser.js` apre la pagina vera con un motore audio finto (nessun suono, nessuna rete) e la usa con tocchi veri. `tests/run.js` le lancia se c'è Playwright.
+- **Senza la libreria del database l'app parte lo stesso**: il `dbClient` di ripiego in `supabase-client.js` deve avere tutti i metodi che `main.js` chiama senza controllare `isReady` (`init`, `getEnergy`).
+
