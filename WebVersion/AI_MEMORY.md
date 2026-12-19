@@ -64,3 +64,7 @@ Questo documento traccia le decisioni architetturali, i bug fix critici e le sce
 - **Il gradino decide il timbro**: `syncTimbre()` in `main.js` è l'unico punto. Nel percorso con la scala la riga Timbre mostra i gradini (`gui.renderTimbreLadder`) al posto dei pulsanti dei preset, che tornano in modalità libera e nel percorso Chitarra. La domanda porta il suo gradino (`cvChallenge.rung`) e `CVCurriculum.record(..., rung)` scrive lì; cambiare gradino fa ripartire con una domanda nuova, così non si ascolta con un timbro e si risponde con un altro.
 - **Un preset della scala deve esistere nel motore audio** (`PRESETS` in `audio_engine.js`): c'è una prova. Usare solo strumenti che suonano già in un preset in uso (slot 0, 3, 4, 5, 6).
 - **La modalità di partenza**: chi ha risposte nel percorso riapre nel percorso (`restorePlayMode`). Prima, la prima risposta data faceva riaprire in modalità libera.
+
+## 11. Alterazioni sul pentagramma (v143)
+- **Ogni alterazione è misurata** (`measureText`) e disegnata allineata a destra contro le teste delle note (`_layoutChord` restituisce `accRight`, il bordo destro di ogni colonna). *Non tornare a una posizione fissa calcolata per un ♭*: il ♭♭ è largo il doppio e sull'iPhone, dove il carattere è più largo che in Chrome, finiva sopra la nota (segnalato da Lorenzo, La♭ diminuito con Mi𝄫).
+- `gui.accFont` è il carattere delle alterazioni; la prova nel browser ridisegna anche con un carattere più largo, per simulare il telefono.

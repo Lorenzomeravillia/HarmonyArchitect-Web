@@ -314,6 +314,54 @@ module.exports = async function browserTests({ chromium }, check) {
     check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2']), labels.join(' | '));
     await page.context().close();
 
+    // ── Alterazioni sul pentagramma ────────────────────────────────────────
+    // Accordi con doppi bemolli (La♭ diminuito: Mi𝄫; Do diminuito 7: Si𝄫), doppi
+    // diesis (Sol♯ aumentato: Re𝄪) e alterazioni fitte: nessun segno deve
+    // toccare una testa di nota né un altro segno, né uscire dalla battuta.
+    // Su iPhone il ♭ è più largo che qui: la prova gira anche con un carattere più grande.
+    page = await open();
+    const accCheck = (font) => page.evaluate((font) => {
+      const me = window.musicEngine, g = window.gui, ctx = g.ctx;
+      const before = g.accFont;
+      if (font) g.accFont = font;
+      const symbols = ['Abdim', 'Cdim7', 'G#aug', 'Ebm7b5', 'C#7#9', 'Gb7b9', 'Fbmaj7'];
+      const chords = symbols.map(sym => me.generateVoicing(sym, 'C3', false, null, null));
+      window.cvChallenge.notesVisible = true;
+      const drawn = [];
+      const fill = ctx.fillText.bind(ctx);
+      ctx.fillText = (text, x, y) => {
+        if (/[♭♯♮x]/.test(text) && text.length <= 2) {
+          const w = ctx.measureText(text).width;
+          const left = ctx.textAlign === 'right' ? x - w : x;
+          drawn.push({ text, left, right: left + w, y });
+        }
+        return fill(text, x, y);
+      };
+      const out = { bad: [], seen: [] };
+      chords.forEach((c, i) => {
+        drawn.length = 0;
+        window.noteHitboxes = [];
+        g.drawPitches([c], null);
+        const heads = window.noteHitboxes.map(h => ({ left: h.x - 11, right: h.x + 11, y: h.y }));
+        drawn.forEach(a => {
+          out.seen.push(a.text);
+          // Un segno è alto circa quanto due righi: tocca una nota se le altezze si sovrappongono.
+          heads.forEach(h => { if (Math.abs(h.y - (a.y - 8)) < 14 && a.right > h.left) out.bad.push(symbols[i] + ': ' + a.text + ' sopra la nota'); });
+          drawn.forEach(b => { if (b !== a && Math.abs(b.y - a.y) < 30 && a.left < b.right && b.left < a.right) out.bad.push(symbols[i] + ': ' + a.text + ' su ' + b.text); });
+          if (a.left < 70) out.bad.push(symbols[i] + ': ' + a.text + ' fuori dalla battuta');
+        });
+      });
+      ctx.fillText = fill;
+      g.accFont = before;
+      return out;
+    }, font);
+    let acc = await accCheck(null);
+    check('alterazioni: le prove contengono doppi bemolli e doppi diesis', acc.seen.includes('♭♭') && acc.seen.includes('x'), acc.seen.join(' '));
+    check('alterazioni: nessun segno cade sopra una nota o sopra un altro segno', acc.bad.length === 0, [...new Set(acc.bad)].slice(0, 6).join('; '));
+    acc = await accCheck('bold 32px Arial');
+    check('alterazioni: neanche con segni più larghi, come sull\'iPhone', acc.bad.length === 0, [...new Set(acc.bad)].slice(0, 6).join('; '));
+    await page.context().close();
+
     check('nessun errore o avviso nella pagina', problems.length === 0, problems.slice(0, 3).join(' | '));
   } finally {
     await browser.close();

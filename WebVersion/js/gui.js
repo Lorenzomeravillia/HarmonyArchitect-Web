@@ -12,10 +12,14 @@ function getKeySignatureForContext(root, isMajor) {
 // stepMap: C=0,D=1,E=2,F=3,G=4,A=5,B=6; step = oct*7 + letterIdx
 // For treble (voiceIdx>0): Y = 175 - (step - 30) * 17
 // For bass   (voiceIdx=0): Y = 243 - (step - 26) * 17
-// Accidental columns inside a chord: width of one column, and how many staff
-// steps apart two accidentals must be to share one (a third or closer and
-// the glyphs touch, so they stagger leftwards).
-const ACC_COL_W = 15;
+// Accidentals inside a chord. Each one is measured and drawn right-aligned
+// against the noteheads, so a wide one (the double flat ♭♭ is twice a ♭)
+// grows leftwards instead of running into its note. Two accidentals closer
+// than ACC_MIN_STEPS staff steps (a third or less: the glyphs would touch)
+// go in separate columns, staggered leftwards.
+const ACC_FONT = "bold 22px Arial";   // the default of gui.accFont
+const ACC_GAP = 5;        // between the rightmost column and the noteheads
+const ACC_COL_GAP = 3;    // between two columns
 const ACC_MIN_STEPS = 3;
 // Standard treble key-sig positions (step values):
 const TREBLE_SHARP_STEPS = {
@@ -89,6 +93,10 @@ function shouldShowAccidental(noteAcc, noteLetter, keySig) {
 
 class GUI {
     constructor() {
+        // The font of the accidentals on the staff. Its glyphs are not the
+        // same width everywhere (on iPhone ♭ is wider than in Chrome), which
+        // is why the layout measures them; the tests draw with a wider one.
+        this.accFont = ACC_FONT;
         this.canvas = document.getElementById("staff_canvas");
         this.ctx = this.canvas.getContext("2d");
 
@@ -681,8 +689,10 @@ class GUI {
                 const accSymbol = lay.acc[k];
                 if (accSymbol) {
                     this.ctx.fillStyle = th.accidental;
-                    this.ctx.font = "bold 22px Arial";
-                    this.ctx.fillText(accSymbol, xBase - 24 - lay.col[k] * ACC_COL_W, y + 8);
+                    this.ctx.font = this.accFont;
+                    this.ctx.textAlign = 'right';
+                    this.ctx.fillText(accSymbol, xBase + lay.accRight[lay.col[k]], y + 8);
+                    this.ctx.textAlign = 'left';
                 }
             });
         });
@@ -723,9 +733,16 @@ class GUI {
                 maxCol = Math.max(maxCol, c);
             });
         });
+        // Each column as wide as its widest accidental; accRight[c] is the
+        // column's right edge, relative to the chord's notehead column.
+        this.ctx.font = this.accFont;
+        const colW = new Array(maxCol + 1).fill(0);
+        acc.forEach((a, k) => { if (a) colW[col[k]] = Math.max(colW[col[k]], this.ctx.measureText(a).width); });
+        const accRight = [];
+        for (let c = 0; c <= maxCol; c++) accRight[c] = c === 0 ? -ACC_GAP : accRight[c - 1] - colW[c - 1] - ACC_COL_GAP;
         return {
-            y, shift, acc, col,
-            left: maxCol < 0 ? 10 : 26 + maxCol * ACC_COL_W,
+            y, shift, acc, col, accRight,
+            left: maxCol < 0 ? 10 : -(accRight[maxCol] - colW[maxCol]) + 2,
             right: anyShift ? 45 : 24
         };
     }
