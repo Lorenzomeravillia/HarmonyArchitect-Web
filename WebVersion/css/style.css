@@ -160,6 +160,13 @@
  */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* No zoom on a double tap. On iPhone two quick taps on the same spot (Replay,
+   a Solo button, an answer) zoomed the page in, and the app does not fit a
+   zoomed page. "manipulation" keeps scrolling and two-finger zoom (for whoever
+   needs bigger text, and to zoom back out) and drops only the double tap.
+   Set on the controls too, not just the page: Safari reads it on the element
+   that is touched. */
+html, body, button, select, input, label, a, canvas, .btn, [role="button"] { touch-action: manipulation; }
 
 body {
     background-color: var(--bg-main);

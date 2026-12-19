@@ -72,3 +72,6 @@ Questo documento traccia le decisioni architetturali, i bug fix critici e le sce
 ## 12. Fine della sessione (v144)
 - **Dopo l'ultima risposta resta il riscontro** (Replay, «Hear the difference», note visibili): il pulsante «Play Next» diventa «Vedi il risultato» e solo allora si apre la schermata finale, che ha «Torna all'ultima domanda». *Non riaprire la schermata finale da sola sopra l'ultima risposta*: l'ultima domanda non si poteva più riascoltare (segnalato da Lorenzo).
 - `finishSession()` salva la sessione online una volta, quando arriva l'ultima risposta; `showSessionComplete()` disegna soltanto la schermata e si può aprire più volte.
+
+## 13. Niente zoom col doppio tocco (v145)
+- `touch-action: manipulation` su pagina e controlli (`style.css`, subito dopo il reset `*`): su iPhone due tocchi rapidi (Replay, Solo, una risposta) ingrandivano la pagina (segnalato da Lorenzo). Lo zoom con due dita resta: *non aggiungere `user-scalable=no` o `maximum-scale=1` al viewport*, servono a chi deve ingrandire e per tornare indietro. Un elemento nuovo che si tocca deve avere `manipulation` (o `pan-y`): la prova nel browser li controlla tutti.

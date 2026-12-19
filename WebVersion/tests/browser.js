@@ -314,6 +314,20 @@ module.exports = async function browserTests({ chromium }, check) {
     check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2']), labels.join(' | '));
     await page.context().close();
 
+    // ── Niente zoom col doppio tocco (Safari su iPhone) ──────────────────────
+    // Chromium non riproduce lo zoom di Safari: qui si controlla l'impostazione
+    // che lo toglie, su tutto ciò che si tocca.
+    page = await open();
+    const touch = await page.evaluate(() => {
+      const els = [document.documentElement, document.body, ...document.querySelectorAll('button, select, canvas, .btn')];
+      const bad = els.filter(el => !['manipulation', 'pan-y'].includes(getComputedStyle(el).touchAction));
+      return { n: els.length, bad: bad.slice(0, 5).map(el => (el.id || el.className || el.tagName) + '=' + getComputedStyle(el).touchAction) };
+    });
+    check('niente zoom col doppio tocco: pagina, pulsanti e pentagramma', touch.n > 20 && touch.bad.length === 0, touch.n + ' elementi; ' + touch.bad.join(', '));
+    const pinch = await page.evaluate(() => document.querySelector('meta[name=viewport]').content);
+    check('lo zoom con due dita resta permesso', !/user-scalable\s*=\s*no|maximum-scale\s*=\s*1(\.0)?\b/.test(pinch), pinch);
+    await page.context().close();
+
     // ── Fine della sessione: l'ultima domanda si può ancora riascoltare ─────
     page = await open();
     for (let i = 0; i < 4; i++) { await answer(page, true); await next(page); }
