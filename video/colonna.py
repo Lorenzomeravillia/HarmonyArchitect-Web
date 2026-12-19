@@ -114,14 +114,27 @@ def main(evf, wav):
             x = np.arange(m) / SR
             st[i0:i0 + m] += (0.035 * np.sin(2 * np.pi * 2400 * x) * np.exp(-x / 0.006))[:, None]
 
-    # la musica di sottofondo, solo nel finale: durante gli ascolti coprirebbe le voci
+    # la musica di sottofondo, solo dove non si ascoltano accordi: lì coprirebbe le voci.
+    # musica = {da, livello} (fino alla fine) oppure un elenco di tratti [{da, a, livello}]:
+    # un'unica musica che entra (0,8 s) e si ritira (0,5 s) a ogni tratto.
     mu = data.get('musica')
     if mu:
-        i0 = int(mu['da'] * SR)
-        bed = musica.make((n - i0) / SR + 0.1)[:n - i0] * mu.get('livello', 0.22)
-        fi = min(len(bed), int(0.8 * SR))
-        bed[:fi] *= np.linspace(0, 1, fi)[:, None]
-        st[i0:i0 + len(bed)] += bed
+        tratti = mu if isinstance(mu, list) else [mu]
+        i0 = int(min(t['da'] for t in tratti) * SR)
+        bed = musica.make((n - i0) / SR + 0.1)[:n - i0]
+        env = np.zeros(len(bed))
+        for t in tratti:
+            a = int(t['da'] * SR) - i0
+            b = min(len(bed), int(t['a'] * SR) - i0) if t.get('a') else len(bed)
+            if b <= a:
+                continue
+            w = np.full(b - a, t.get('livello', 0.22))
+            fi, fo = min(b - a, int(0.8 * SR)), (min(b - a, int(0.5 * SR)) if t.get('a') else 0)
+            w[:fi] *= np.linspace(0, 1, fi)
+            if fo:
+                w[-fo:] *= np.linspace(1, 0, fo)
+            env[a:b] = np.maximum(env[a:b], w)
+        st[i0:i0 + len(bed)] += bed * env[:, None]
 
     fo = int(0.5 * SR)                                                   # chiusura morbida
     st[-fo:] *= np.linspace(1, 0, fo)[:, None]

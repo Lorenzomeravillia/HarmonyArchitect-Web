@@ -1,10 +1,10 @@
 """Scarica in video/campioni/ i campioni che l'app non ospita (li prende da tonejs-instruments su GitHub).
 
 Uso, dalla radice del repository:
-    python3 video/scarica_campioni.py                 # clarinet, saxophone, contrabass (quelli del Reel)
+    python3 video/scarica_campioni.py                 # quelli dei due video: clarinet, saxophone, contrabass, piano
     python3 video/scarica_campioni.py bassoon cello   # altri strumenti, se un copione li usa
 
-Per i tre strumenti del Reel l'elenco dei file è qui sotto. Per gli altri lo script prova tutte le note
+Per clarinetto, sassofono e contrabbasso l'elenco dei file è qui sotto. Per gli altri lo script prova tutte le note
 da C1 a B7 e tiene quelle che esistono (circa 80 richieste per strumento).
 
 I campioni sono di Nicholas Brosowsky, licenza CC-BY 3.0: chi pubblica il video deve citarli
@@ -51,5 +51,5 @@ def scarica(inst):
 
 
 if __name__ == '__main__':
-    for inst in (sys.argv[1:] or list(NOTI)):
+    for inst in (sys.argv[1:] or list(NOTI) + ['piano']):
         scarica(inst)

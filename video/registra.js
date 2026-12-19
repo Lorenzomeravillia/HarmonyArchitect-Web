@@ -111,6 +111,11 @@ let pagina=null;
   await page.mouse.move(p.x,p.y);await page.mouse.down();await page.evaluate(()=>press());mark('tap');await wait(hold);
   await page.mouse.up();await page.evaluate(()=>release());await wait(after)};
  h.at=()=>(Date.now()-t0)/1000-tStart-LEAD;                       // istante attuale nel video
+ // un suono che non viene dall'app (per le grafiche): note MIDI per voce, strumento dei campioni dell'app
+ // notes=[{v,m,g}]  o={k:'chord'|'pitch', dur (s), inst:'piano' oppure un elenco per voce}
+ h.suona=(notes,o={})=>page.evaluate(([ns,o])=>{const f=m=>440*Math.pow(2,(m-69)/12);
+  const ch=Array.isArray(o.inst)?o.inst:Array(7).fill(o.inst||'piano');
+  (window.__snd=window.__snd||[]).push({k:o.k||'chord',dur:o.dur||.9,notes:ns.map(n=>({v:n.v,f:f(n.m),g:n.g==null?1:n.g})),t:Date.now(),channels:ch,preset:o.preset||null})},[notes,o]);
 
  await COP.gira(h);
  const tEnd=(Date.now()-t0)/1000;
@@ -131,7 +136,7 @@ let pagina=null;
  execFileSync('ffmpeg',['-y','-loglevel','error','-ss',vStart.toFixed(3),'-t',dur.toFixed(3),'-i',webm,'-i',wav,'-map','0:v','-map','1:a',
   '-vf','fps=30,format=yuv420p','-c:v','libx264','-preset','slow','-crf','18','-profile:v','high','-c:a','aac','-b:a','192k','-ar','48000',
   '-shortest','-movflags','+faststart',mp4]);
- execFileSync('ffmpeg',['-y','-loglevel','error','-ss','0.05','-i',mp4,'-frames:v','1',path.join(OUT,'copertina.jpg')]);
+ execFileSync('ffmpeg',['-y','-loglevel','error','-ss',String(COP.copertina||0.05),'-i',mp4,'-frames:v','1',path.join(OUT,'copertina.jpg')]);
  console.log('video:',mp4,'| durata',dur.toFixed(1),'s | suoni',suoni.length,'| errori nella pagina:',errs.length?errs:'nessuno');
 })().catch(async e=>{console.error('errore:',e.message);
  if(pagina)try{await pagina.screenshot({path:path.join(OUT,'errore.png')});console.error('schermata:',path.join(OUT,'errore.png'))}catch(e2){}

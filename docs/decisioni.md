@@ -552,3 +552,42 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
   anche muto); musica per tutta la durata (copre le voci).
 - **La farebbe rivedere:** i dati veri del Reel (quanti restano oltre i 3 secondi); un pubblico che non conosce
   gli accordi e non capisce la domanda; l'app che cambia il modo di scegliere le domande (il seme va ricercato).
+
+## 2026-12-19 · ClearVoicing: video di presentazione generale
+
+- **Richiesta di Lorenzo:** dopo il Reel sulla sfida «quale voce si muove?», un video di presentazione generale
+  dell'app che faccia leva su ciò che il pubblico desidera e non ha ancora, anche con grafiche oltre le
+  schermate, seguendo le pratiche di marketing consigliate.
+- **Pubblico scelto (da confermare):** musicisti dilettanti e studenti che suonano a orecchio, trascrivono o
+  cantano in un coro. Desiderano sentire l'armonia come chi «ha orecchio»; non hanno un modo per allenare
+  proprio le voci interne. È il problema che Lorenzo ha descritto per sé e per i musicisti che conosce.
+- **Struttura (37 s):** aggancio con domanda d'ascolto («Quante note senti?», accordi disegnati come una fascia
+  unica che poi si apre in quattro voci) → problema senza colpa («senti la più alta»; «non è colpa tua», con la
+  fonte) → quanto costa (suonare a orecchio, trascrivere, cantare in coro) → desiderio fatto sentire (ogni voce da
+  sola, poi tutte) → guida (logo) → piano in tre passi con l'app vera → invito.
+- **Motivo:** chi scorre Instagram di solito non conosce ancora né il prodotto né la soluzione; per lui si parte
+  dal bisogno e non dalle funzioni (livelli di consapevolezza di Schwartz). Lo schema problema → agitazione →
+  soluzione e il prima/dopo sono i più usati per gli annunci brevi delle app; il cliente è il protagonista e il
+  marchio la guida che dà un piano (StoryBrand); si mostrano i benefici, non le schermate. Fonti (quasi tutte blog
+  di agenzie e aziende del settore): https://www.shortform.com/blog/customer-awareness/ ·
+  https://sovran.ai/blog/video-ads-for-mobile-apps · https://www.gravityglobal.com/blog/complete-guide-storybrand-framework ·
+  https://www.adstellar.ai/blog/before-and-after-ad-examples · https://madgicx.com/blog/meta-ad-creative-best-practices ·
+  https://cxl.com/blog/customer-interviews/
+- **Il dato scientifico:** l'orecchio privilegia la voce più alta in una musica a più voci (Trainor e colleghi,
+  Hearing Research 2014: https://trainorlab.mcmaster.ca/publications/pdfs/High%20voice%20superiority%20effect%20Hearing%20Research%202014.pdf).
+  Il video non afferma di più: che le voci interne siano «le più difficili» non è dimostrato dalle fonti trovate,
+  quindi non lo dice.
+- **Scelte fatte in cantiere (facili da cambiare nel copione):**
+  - esempio musicale: II–V–I in Do a quattro voci al pianoforte (le voci interne si muovono di mezzo tono);
+  - musica solo dove non si ascoltano note, circa 8-10 dB sotto gli accordi;
+  - il logo arriva a metà video (21 s): prima il bisogno. Le guide sugli annunci a pagamento consigliano il
+    marchio nei primi secondi: se il video diventa un annuncio, è la prima variante da provare;
+  - nessuna promessa di prezzo («gratis») né di tempi («in una settimana»): l'app ha un limite giornaliero e
+    nessuno ha misurato i tempi;
+  - copertina: la domanda con la fascia bianca (fotogramma a 2,6 s).
+- **Scartate:** recensioni o numeri di utenti (non ce ne sono di veri); voce narrante (serve una voce vera e il
+  video deve funzionare anche muto); intro con il logo.
+- **La farebbe rivedere:** i dati veri (quanti restano oltre i 3 secondi e fino alla fine); un pubblico diverso da
+  quello scelto (per esempio insegnanti o cori interi); commenti che mostrano che «Quante note senti?» non è
+  chiaro.
+

@@ -56,6 +56,32 @@ body{font-family:Inter,system-ui,sans-serif;color:#F4F7FF;
 .cta{margin-top:18px;justify-self:start;background:linear-gradient(135deg,#4A65A5,#2EC4B6);border-radius:999px;padding:18px 40px;
  font-weight:900;font-size:40px;opacity:0;transform:translateY(20px);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
 .cta.on{opacity:1;transform:none}
+/* grafiche.js: le scene disegnate, oltre alle schermate dell'app */
+#gfx{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none;z-index:4}
+#carte{position:absolute;left:90px;right:150px;top:600px;display:grid;gap:24px;transition:opacity .35s ease}
+#carte.via,#scala.via,#logoG.via{opacity:0}
+.gcard svg{flex:none;margin-right:26px}
+#scala{position:absolute;left:90px;right:150px;top:600px;transition:opacity .35s ease}
+.sc-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.sc-col{background:#16224A;border:2px solid #2B3B6E;border-radius:30px;padding:28px 10px 22px;text-align:center;
+ opacity:0;transform:translateY(30px) scale(.97);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.sc-col.on{opacity:1;transform:none}
+.sc-dots{height:250px;display:flex;flex-direction:column-reverse;align-items:center;gap:14px}
+.sc-dots i{display:block;width:36px;height:36px;border-radius:50%}
+.sc-col b{display:block;font-weight:900;font-size:38px;margin-top:14px}
+.sc-col small{display:block;font-weight:700;font-size:24px;color:#A9B8DA;margin-top:4px}
+.sc-timbri{display:flex;align-items:center;gap:12px;margin-top:30px;opacity:0;transform:translateY(20px);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.sc-timbri.on{opacity:1;transform:none}
+.sc-timbri span{background:#16224A;border:2px solid #2B3B6E;border-radius:999px;padding:14px 18px;font-weight:800;font-size:25px;white-space:nowrap}
+.sc-timbri em{font-style:normal;font-weight:900;font-size:32px;color:#55EFC4}
+#logoG{position:absolute;left:90px;right:150px;top:640px;opacity:0;transform:translateY(24px) scale(.97);transition:opacity .45s ease,transform .6s cubic-bezier(.23,1,.32,1)}
+#logoG.on{opacity:1;transform:none}
+#logoG.on.via{opacity:0}
+.lg-logo svg{height:170px;width:680px;display:block}
+#logoG p{font-weight:800;font-size:42px;line-height:1.2;color:#A9B8DA;margin:22px 0 0}
+#logoG p em{font-style:normal;color:#55EFC4}
+#fonte{position:absolute;left:90px;right:150px;top:1250px;font-weight:700;font-size:25px;color:#7F8DB5;opacity:0;transition:opacity .3s ease}
+#fonte.on{opacity:1}
 </style>
 </head>
 <body>
@@ -66,6 +92,8 @@ body{font-family:Inter,system-ui,sans-serif;color:#F4F7FF;
 <div id="big"><b></b></div>
 <div id="dot"></div>
 <div id="outro"></div>
+<div id="gfx"></div>
+<script src="grafiche.js"></script>
 <script>
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const $=id=>document.getElementById(id);
