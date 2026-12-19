@@ -314,6 +314,48 @@ module.exports = async function browserTests({ chromium }, check) {
     check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2']), labels.join(' | '));
     await page.context().close();
 
+    // ── Fine della sessione: l'ultima domanda si può ancora riascoltare ─────
+    page = await open();
+    for (let i = 0; i < 4; i++) { await answer(page, true); await next(page); }
+    await answer(page, false);
+    const end = () => page.evaluate(() => ({
+      overlay: !document.getElementById('session_overlay').classList.contains('hidden'),
+      feedback: document.getElementById('inline_feedback').classList.contains('visible'),
+      next: document.getElementById('next_popup_continue').textContent,
+      status: document.getElementById('fb_status').textContent,
+      label: window.cvChallenge.label, notes: (window.noteHitboxes || []).length,
+      chords: window.__audio.filter(e => e.chord).length,
+    }));
+    let e = await end();
+    check('fine sessione: dopo l\'ultima risposta resta il riscontro, non la schermata finale',
+      !e.overlay && e.feedback && e.notes >= 3 && /Sessione finita: 4 su 5/.test(e.status), JSON.stringify(e));
+    check('fine sessione: il pulsante porta al risultato', e.next === 'Vedi il risultato', e.next);
+    const lastLabel = e.label, heard = e.chords;
+    await page.locator('#next_popup_replay').click();
+    await page.waitForTimeout(300);
+    e = await end();
+    check('fine sessione: l\'ultima domanda si riascolta', e.chords > heard && e.label === lastLabel, heard + ' → ' + e.chords);
+    const hearShown = await page.evaluate(() => document.getElementById('hear_difference_btn').style.display !== 'none');
+    check('fine sessione: dopo un errore c\'è anche «Hear the difference»', hearShown);
+    await page.locator('#next_popup_continue').click();
+    e = await end();
+    const result = await page.evaluate(() => document.getElementById('session_detail').textContent);
+    check('fine sessione: il risultato si apre a richiesta', e.overlay && /4\/5/.test(result), result);
+    await page.locator('#session_back_btn').click();
+    e = await end();
+    check('fine sessione: dal risultato si torna all\'ultima domanda', !e.overlay && e.feedback && e.label === lastLabel && e.next === 'Vedi il risultato', JSON.stringify(e));
+    await page.locator('#next_popup_continue').click();
+    await page.locator('#session_restart_btn').click();
+    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.label, null, { timeout: 5000 });
+    await page.locator('#play_btn').click();
+    await page.waitForTimeout(200);
+    await answer(page, true);
+    e = await end();
+    check('fine sessione: la sessione nuova riparte da zero, con «Play Next»',
+      !e.overlay && e.next === 'Play Next' && !/Sessione finita/.test(e.status)
+      && (await page.evaluate(() => document.getElementById('progress_text').textContent)).includes('1/5'), JSON.stringify(e));
+    await page.context().close();
+
     // ── Alterazioni sul pentagramma ────────────────────────────────────────
     // Accordi con doppi bemolli (La♭ diminuito: Mi𝄫; Do diminuito 7: Si𝄫), doppi
     // diesis (Sol♯ aumentato: Re𝄪) e alterazioni fitte: nessun segno deve

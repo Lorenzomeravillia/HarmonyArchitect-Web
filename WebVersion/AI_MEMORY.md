@@ -68,3 +68,7 @@ Questo documento traccia le decisioni architetturali, i bug fix critici e le sce
 ## 11. Alterazioni sul pentagramma (v143)
 - **Ogni alterazione è misurata** (`measureText`) e disegnata allineata a destra contro le teste delle note (`_layoutChord` restituisce `accRight`, il bordo destro di ogni colonna). *Non tornare a una posizione fissa calcolata per un ♭*: il ♭♭ è largo il doppio e sull'iPhone, dove il carattere è più largo che in Chrome, finiva sopra la nota (segnalato da Lorenzo, La♭ diminuito con Mi𝄫).
 - `gui.accFont` è il carattere delle alterazioni; la prova nel browser ridisegna anche con un carattere più largo, per simulare il telefono.
+
+## 12. Fine della sessione (v144)
+- **Dopo l'ultima risposta resta il riscontro** (Replay, «Hear the difference», note visibili): il pulsante «Play Next» diventa «Vedi il risultato» e solo allora si apre la schermata finale, che ha «Torna all'ultima domanda». *Non riaprire la schermata finale da sola sopra l'ultima risposta*: l'ultima domanda non si poteva più riascoltare (segnalato da Lorenzo).
+- `finishSession()` salva la sessione online una volta, quando arriva l'ultima risposta; `showSessionComplete()` disegna soltanto la schermata e si può aprire più volte.

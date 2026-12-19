@@ -632,10 +632,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function pickMsg(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+    // The session's last question has been answered: the feedback stays, so
+    // the last question can be heard again, and the Next button leads to the
+    // session's result instead of a new question.
+    const sessionOver = () => sessionTotal >= getSessionSize();
+
     function showNextPopup(correct, revealed, aided) {
         const inlineFb = document.getElementById('inline_feedback');
         const status   = document.getElementById('fb_status');
         const hearBtn  = document.getElementById('hear_difference_btn');
+        const nextBtn  = document.getElementById('next_popup_continue');
 
         // Critical-note comparison is offered only on a wrong answer in single-chord
         // mode, where both the correct and the chosen chord are plain symbols we can
@@ -658,6 +664,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
         if (hearBtn) hearBtn.style.display = canCompare ? '' : 'none';
+        const over = sessionOver();
+        if (status && over && !revealed) status.textContent += ' Sessione finita: ' + sessionCorrect + ' su ' + getSessionSize() + '.';
+        if (nextBtn) nextBtn.textContent = over ? 'Vedi il risultato' : 'Play Next';
 
         if (inlineFb) inlineFb.classList.add('visible');
     }
@@ -667,6 +676,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     document.getElementById('next_popup_continue').addEventListener('click', () => {
+        if (sessionOver()) { showSessionComplete(); return; }
         hideNextPopup();
         startNewChallenge();
         setTimeout(() => document.getElementById('play_btn').click(), 300);
@@ -723,10 +733,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // ── Session complete ────────────────────────────────────
-    function showSessionComplete() {
+    // When the last answer is recorded: the session is saved, once. Its result
+    // is shown only when asked for (showSessionComplete), and can be closed to
+    // go back to the last question.
+    function finishSession() {
         const sz  = getSessionSize();
         const pct = Math.round(sessionCorrect / sz * 100);
-
         if (window.dbClient && window.dbClient.isReady && currentSessionStart) {
              const sessionPayload = {
                  id: currentSessionId,
@@ -747,7 +759,11 @@ document.addEventListener("DOMContentLoaded", async () => {
              };
              window.dbClient.saveSession(sessionPayload);
         }
+    }
 
+    function showSessionComplete() {
+        const sz  = getSessionSize();
+        const pct = Math.round(sessionCorrect / sz * 100);
         let badge, title;
         if (pct >= 90) { badge = '🥇'; title = 'Excellent!'; }
         else if (pct >= 70) { badge = '🥈'; title = 'Great work!'; }
@@ -819,6 +835,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById('session_overlay').classList.add('hidden');
         hideNextPopup();
     }
+
+    // Back to the last question, to hear it again; its feedback is still there.
+    document.getElementById('session_back_btn')?.addEventListener('click', () => {
+        document.getElementById('session_overlay').classList.add('hidden');
+    });
 
     document.getElementById('session_restart_btn')?.addEventListener('click', async () => {
         const hasEnergy = await window.consumeDbEnergy();
@@ -1380,10 +1401,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 if (outcome.path && outcome.path.completedNow) announceStepPassed(ch, outcome.path.next);
                 else if (outcome.path && outcome.path.rungPassed !== null) announceRungPassed(ch, outcome.path);
 
-                setTimeout(() => {
-                    if (sessionTotal >= getSessionSize()) showSessionComplete();
-                    else showNextPopup(correct, false, aided);
-                }, 1000);
+                if (sessionOver()) finishSession();
+                setTimeout(() => showNextPopup(correct, false, aided), 1000);
               } catch (e) {
                 alert("CRASH IN ANSWER_BTN: " + e.message + "\n\n" + e.stack);
               }

@@ -891,6 +891,17 @@ canvas {
 .session-title   { color: var(--cyan); font-size: 22px; margin: 8px 0; }
 .session-detail  { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
 .session-restart { font-size: 16px; padding: 12px 30px; border-radius: 30px; }
+.session-back {
+    display: block;
+    margin: 12px auto 0;
+    min-height: 44px;
+    padding: 8px 20px;
+    font-size: 15px;
+    background: transparent;
+    border: 1px solid var(--overlay-border);
+    border-radius: 30px;
+    color: var(--text-primary);
+}
 
 /* ── Coach Mark Tooltip ────────────────────────────────── */
 /*   Light card on dark background: pops clearly, no camouflage.
