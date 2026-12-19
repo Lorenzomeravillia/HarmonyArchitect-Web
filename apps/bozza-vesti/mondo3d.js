@@ -1,6 +1,6 @@
 // Il mondo 3D di Canta con Lu (bozza 3), fatto con Three.js. Un fiume, colline a poligoni, alberi mossi dal vento,
-// casette. In fondo, tre cieli dipinti (giorno, tramonto, notte: le immagini in img/). Tre scie. Lu vola di fianco,
-// così l'altezza della voce si legge bene; si può scegliere fra tre Lu.
+// casette. In fondo, tre cieli dipinti (giorno, tramonto, notte: le immagini in img/). Tre scie (la pagina usa solo
+// le scintille). Lu vola di fianco, così l'altezza della voce si legge bene; si può passare dalla Lu vivace a quella di prima.
 import * as THREE from './three.module.min.js';
 import { LU as LU_B } from './lu-b.js';
 
@@ -108,7 +108,7 @@ const SKY = {
 const CK = ['top', 'mid', 'low', 'haze', 'hs', 'hg', 'sun', 'disc', 'water', 'glint', 'cloud', 'win'];
 function skyCopy(a) { const o = { n: Object.assign({}, a.n) }; CK.forEach((k) => { o[k] = a[k].clone(); }); return o; }
 
-// ---- Le tre Lu: quella di prima (lu-modello.js) e le due ridisegnate (lu-a.js, lu-b.js). Tutte arrivano da Blender ----
+// ---- Le due Lu: la vivace ridisegnata (lu-b.js, scelta da Lorenzo) e quella di prima (lu-modello.js), per confronto. Arrivano da Blender ----
 // I file nuovi sono scritti in modo compatto (numeri interi in base64): qui tornano punti, colori e triangoli.
 const b64 = (t, T) => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
 const LIN = new Float32Array(256);
@@ -127,7 +127,7 @@ function luParts(m) {
   return out;
 }
 const NEAR_T = 2.9;      // quanto resta vicina la Lu appena scelta, in secondi
-const LU_SRC = { b: () => Promise.resolve({ LU: LU_B }), a: () => import('./lu-a.js'), prima: () => import('./lu-modello.js') };
+const LU_SRC = { b: () => Promise.resolve({ LU: LU_B }), prima: () => import('./lu-modello.js') };
 
 window.Stili.mondo = function (host, W0) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });

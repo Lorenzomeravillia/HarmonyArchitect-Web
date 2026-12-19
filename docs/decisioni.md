@@ -516,3 +516,30 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
   nel gioco Lu si vede di tre quarti, dove le misure tornano.
 - **La farebbe rivedere:** se il becco convince ma il resto no, il passo successivo resta un modello fatto da un
   servizio immagine-3D o da un modellatore, partendo dal foglio scelto.
+
+## 2026-12-19 · Canta con Lu in 3D: bozza 7 (Lu vivace col sorriso, scia a scintille, cieli nitidi)
+
+- **Scelte di Lorenzo sulla bozza 6:** il becco va meglio. Si tiene la Lu vivace (la tenera «sembra triste»); la
+  scia resta a scintille. Il sorriso va aumentato un po': la bocca aperta e orizzontale dava un'aria «un po'
+  ebete». Il cielo di notte si vedeva a quadretti.
+- **Decisione sul sorriso:** vicino agli angoli della bocca il bordo delle due metà del becco sale (fino a 0,14,
+  circa due terzi dell'altezza del becco sopra); il dorso resta fermo, così il becco di sopra conserva l'arco.
+  La metà di sotto si stringe prima, a V arrotondata come nel foglio, e il becco è aperto 27 gradi invece di 34.
+  L'apertura vista di fronte diventa una mezzaluna invece di una «O».
+- **Alternative scartate:** sorriso più marcato (0,20-0,24): sorride di più ma di fronte il becco di sopra
+  sembra un paio di baffi; alzare tutto il fianco del becco (non solo il bordo): il dorso perdeva la forma ad arco.
+  Le prove sono state guardate di fronte, di tre quarti e nel primo piano del gioco.
+- **Decisione sui cieli:** notte e tramonto (arrivati a 512 punti di larghezza; il gioco li ingrandisce circa 8
+  volte su un iPhone 13) sono stati ridisegnati 4 volte più grandi (2048 punti) con Real-ESRGAN, modello per
+  illustrazioni, in locale e senza servizi esterni. Il modello per foto lasciava puntini sporchi fra le stelle.
+  Il giorno arrivava già a 1493 punti e non è cambiato.
+- **Tolti dalla bozza:** la Lu tenera (anche il file `lu-a.js`; lo script può ancora rifarla) e il pulsante delle
+  scie. Nel mondo 3D il codice delle altre due scie resta, ma non si sceglie più: va tolto quando si costruisce la
+  tappa vera. La «Lu di prima» resta per confronto.
+- **Verificato:** 132 prove con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate (fra le nuove: niente
+  pulsante della scia, la Lu tenera non viene mai chiesta, notte e tramonto sono le immagini grandi, la vivace viene
+  vicino e batte le ciglia); le 97 prove del progetto passano; cielo di notte e tramonto guardati nel gioco prima e
+  dopo.
+- **Non verificato:** l'iPhone vero e Safari.
+- **La farebbe rivedere:** se il sorriso è ancora poco o troppo, il numero da cambiare è uno solo (`sorriso` nello
+  script). Per cieli ancora più fini serve l'immagine originale grande da Gemini.

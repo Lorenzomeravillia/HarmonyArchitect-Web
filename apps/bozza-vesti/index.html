@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Canta con Lu in 3D · bozza 6</title>
+<title>Canta con Lu in 3D · bozza 7</title>
 <meta name="robots" content="noindex">
 <base href="/vesti/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,9 +66,6 @@ h1, h2, h3 { text-wrap: balance; }
 .msg small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.35; font-weight: 400; opacity: .8; overflow-wrap: anywhere; }
 .stage.conMsg .hint { display: none; }
 .msg .retry { margin: 10px auto 0; padding: 0 24px; background: var(--star); color: #4a3400; justify-content: center; box-shadow: 0 3px 0 #e0a800; }
-.trailBtn { position: absolute; left: 12px; bottom: 12px; transition: transform 380ms var(--spring); }
-.trailBtn:active { transform: scale(.95); transition-duration: 80ms; }
-.trailBtn svg { fill: #f0a500; stroke: none; }
 .luBtn { position: absolute; right: 12px; bottom: 12px; transition: transform 380ms var(--spring); }
 .luBtn:active { transform: scale(.95); transition-duration: 80ms; }
 .luBtn i { width: 14px; height: 14px; border-radius: 50%; background: var(--lu); margin-right: 7px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .12); }
@@ -82,7 +79,7 @@ body.full { overflow: hidden; }
 body.full .stage { position: fixed; top: 0; left: 0; right: 0; bottom: 0; height: auto; min-height: 0; border-radius: 0; border: 0; z-index: 20; }
 body.full .seg { position: fixed; left: 10px; right: 10px; top: 64px; margin: 0; z-index: 21; background: rgba(255, 255, 255, .88); }
 body.full .hint { bottom: 132px; }
-body.full .trailBtn, body.full .luBtn { bottom: 78px; }
+body.full .luBtn { bottom: 78px; }
 
 /* Scheda dello stile scelto e altre strade */
 .card { border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 16px 18px; }
@@ -125,9 +122,8 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 
 @media (max-width: 359px) {
   .seg button { font-size: 13px; letter-spacing: -.01em; }
-  /* sugli schermi stretti i due pulsanti in basso devono stare fianco a fianco anche con la scritta più lunga */
-  .trailBtn, .luBtn { padding: 0 10px; font-size: 14px; }
-  .trailBtn svg { margin-right: 4px; } .luBtn i { margin-right: 5px; }
+  .luBtn { padding: 0 10px; font-size: 14px; }
+  .luBtn i { margin-right: 5px; }
 }
 @media (max-width: 600px) {
   .page { padding-top: 12px; }
@@ -142,7 +138,7 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 <div class="page">
   <header class="top">
     <h1>Canta con Lu in 3D</h1>
-    <p>Bozza 6. Il becco adesso è una piramide cava divisa in due, come nei tuoi fogli: gli angoli della bocca restano uniti e, a becco aperto, si vede l’interno. Le iridi ora convergono verso l’alto. Tocca «Lu» nella scena: quella nuova viene vicino.</p>
+    <p>Bozza 7. La Lu vivace sorride: gli angoli della bocca salgono e l’apertura è una mezzaluna, non più una «O». Il cielo di notte e il tramonto sono ridisegnati più grandi, senza quadretti. Tocca «Lu» nella scena per vederla da vicino.</p>
   </header>
 
   <div class="seg" id="skySeg" role="group" aria-label="Ora del giorno">
@@ -163,18 +159,17 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
       </div>
       <div class="msg" id="msg" hidden></div>
       <div class="hint" id="hint">Trascina il dito su e giù: fa la parte della voce</div>
-      <button type="button" class="pillb trailBtn" id="trailBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span id="trailLbl">Scia: scintille</span></button>
       <button type="button" class="pillb luBtn" id="luBtn"><i aria-hidden="true"></i><span id="luLbl">Lu vivace</span></button>
     </section>
 
     <div class="side">
       <section class="card" id="info">
-        <h2>Cosa è cambiato dalla bozza 5</h2>
+        <h2>Cosa è cambiato dalla bozza 6</h2>
         <dl class="facts">
-          <div><dt>Il becco</dt><dd>Non più due coni pieni, ma una piramide cava: la base è un rombo sulla faccia, divisa in due lungo la bocca. La metà sotto gira su un perno che passa per i due angoli della bocca, quindi gli angoli restano sempre uniti. A becco aperto si vede l’interno scuro con la lingua. In alto ci sono le due narici.</dd></div>
-          <div><dt>Attaccato alla faccia</dt><dd>La base del becco segue la curva della testa: non resta più un vuoto fra la parte sopra e quella sotto.</dd></div>
-          <div><dt>Le iridi</dt><dd>Nella bozza 5 convergevano verso il basso, al contrario dei tuoi fogli: avevo girato l’inclinazione dalla parte sbagliata. Adesso l’ho misurata: nella vivace occhi e iridi pendono di 11-15 gradi «a tetto», come nel disegno. Le iridi sono anche più spostate verso il becco, fin quasi al bordo.</dd></div>
-          <div><dt>Da sapere</dt><dd>Visto di lato il becco è ancora un po’ più piccolo che nel foglio; di fronte e di tre quarti, come si vede nel gioco, le misure sono quelle del disegno. La «Lu di prima» è rimasta com’era, per confronto.</dd></div>
+          <div><dt>Il sorriso</dt><dd>Gli angoli della bocca salgono, mentre il dorso del becco resta ad arco. La metà di sotto si stringe a V arrotondata, come nel tuo foglio: l’apertura diventa una mezzaluna invece di una «O». Il becco è anche un po’ meno spalancato.</dd></div>
+          <div><dt>Notte e tramonto</dt><dd>Le due immagini che mi avevi mandato erano piccole e il gioco le ingrandiva parecchio: si vedevano i quadretti. Le ho ridisegnate quattro volte più grandi con un programma di ingrandimento (Real-ESRGAN, gratuito, funziona senza servizi esterni). Il giorno era già grande e non l’ho toccato.</dd></div>
+          <div><dt>Scelte fatte</dt><dd>Resta la Lu vivace: la tenera è tolta. La scia è a scintille: il pulsante per cambiarla non c’è più.</dd></div>
+          <div><dt>Da sapere</dt><dd>La «Lu di prima» resta per confronto: il pulsante «Lu» passa dall’una all’altra, e ogni volta Lu viene vicino.</dd></div>
         </dl>
       </section>
       <aside class="card tasks" aria-label="Cosa provare">
@@ -252,25 +247,21 @@ window.Stili = {};
     import(url).then(function () { showMsg(''); mount(window.Stili.mondo); }, function (err) { mondoFallito(url, err); });
   }
 
-  // ---- L'ora del giorno, la scia e quale Lu ----
-  var seenSky = {}, TRAILS = ['scintille', 'nastro', 'nessuna'];
-  var LUS = ['b', 'a', 'prima'], LU_NAMES = { b: 'Lu vivace', a: 'Lu tenera', prima: 'Lu di prima' }, seenLu = { b: 1 };
+  // ---- L'ora del giorno e quale Lu (la scia è sempre a scintille: scelta di Lorenzo) ----
+  var seenSky = {};
+  var LUS = ['b', 'prima'], LU_NAMES = { b: 'Lu vivace', prima: 'Lu di prima' }, seenLu = { b: 1 };
   function luLabel() { $('luLbl').textContent = LU_NAMES[W.luKind]; }
   W.luChanged = luLabel;   // il mondo 3D la chiama se una Lu non si carica e resta quella di prima
   $('luBtn').addEventListener('click', function () {
     W.luKind = LUS[(LUS.indexOf(W.luKind) + 1) % LUS.length]; seenLu[W.luKind] = 1;
     luLabel();
-    if (seenLu.a && seenLu.prima) task('lu');
+    if (seenLu.prima && W.luKind === 'b') task('lu');      // il compito si spunta quando torna vicina la vivace, col sorriso
   });
   $('skySeg').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     W.sky = b.dataset.s; seenSky[W.sky] = 1;
     $('skySeg').querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
     if (seenSky.tramonto && seenSky.notte) task('cieli');
-  });
-  $('trailBtn').addEventListener('click', function () {
-    W.trail = TRAILS[(TRAILS.indexOf(W.trail) + 1) % TRAILS.length];
-    $('trailLbl').textContent = 'Scia: ' + W.trail;
   });
 
   function size() {
@@ -390,12 +381,12 @@ window.Stili = {};
   // ---- Compiti, uno alla volta ----
   var TASKS = [
     { id: 'gioca', t: 'Trascina il dito su e giù: Lu ti segue. Prendi 5 stelle e guardale il becco.' },
-    { id: 'lu', t: 'Tocca «Lu» in basso a destra: la Lu nuova viene vicino. Guardale gli occhi, poi prova le altre.' },
-    { id: 'cieli', t: 'Tocca «Tramonto» e poi «Notte»: sono i tuoi cieli dipinti.' },
+    { id: 'lu', t: 'Tocca «Lu» in basso a destra due volte: arriva la Lu di prima, poi torna vicina la vivace. Guarda il sorriso.' },
+    { id: 'cieli', t: 'Tocca «Notte» e poi «Tramonto»: i due cieli adesso sono nitidi.' },
     { id: 'pieno', t: 'Tocca «Ingrandisci» e gioca a tutto schermo, poi «Chiudi».' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
-  var KEY = 'lu-3d-bozza6-compiti', doneT = {};
+  var KEY = 'lu-3d-bozza7-compiti', doneT = {};
   try { doneT = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { doneT = {}; }
   function task(id) {
     if (doneT[id] || !TASKS.some(function (t) { return t.id === id; })) return;
@@ -413,21 +404,20 @@ window.Stili = {};
 
   // ---- Domande finali ----
   var QS = [
-    { id: 'q1', q: 'Quale Lu preferisci?', o: ['la vivace (occhi grandi, becco aperto)', 'la tenera (rosa chiaro, becco chiuso)', 'quella di prima', 'nessuna, ne disegno altre'] },
+    { id: 'q1', q: 'Il sorriso della Lu vivace adesso va bene?', o: ['sì', 'meglio, ma deve sorridere di più', 'troppo, era meglio prima'] },
     { id: 'q2', q: 'Lo sguardo adesso è quello dei tuoi disegni?', o: ['sì', 'meglio, ma non ancora', 'no, è ancora lontano'] },
-    { id: 'q3', q: 'Il becco adesso somiglia a quello del tuo disegno?', o: ['sì', 'meglio, ma non ancora', 'no'] },
+    { id: 'q3', q: 'Il cielo di notte adesso è nitido sul tuo iPhone?', o: ['sì', 'meglio, ma ancora sgranato', 'no'] },
     { id: 'q4', q: 'I cieli dipinti stanno bene dietro al mondo 3D?', o: ['sì', 'sì, ma il mondo davanti stona', 'no, meglio i cieli di prima'] },
     { id: 'q5', q: 'Quale cielo per la prima tappa?', o: ['Giorno', 'Tramonto', 'Notte', 'tutti e tre, uno per tappa'] },
-    { id: 'q6', q: 'Quale scia preferisci?', o: ['scintille', 'nastro di luce', 'nessuna'] },
-    { id: 'q7', q: 'Sul tuo iPhone scorre ancora bene?', o: ['sì', 'a scatti ogni tanto', 'a scatti sempre'] },
-    { id: 'q8', q: 'Cosa cambieresti ancora?', text: true }
+    { id: 'q6', q: 'Sul tuo iPhone scorre ancora bene?', o: ['sì', 'a scatti ogni tanto', 'a scatti sempre'] },
+    { id: 'q7', q: 'Cosa cambieresti ancora?', text: true }
   ];
   $('qList').innerHTML = QS.map(function (q) {
     return '<div class="q"><b>' + esc(q.q) + '</b>' + (q.text ? '<textarea id="' + q.id + '" aria-label="' + esc(q.q) + '"></textarea>'
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulla bozza 6 di Canta con Lu in 3D\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 7 di Canta con Lu in 3D\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }

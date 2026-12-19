@@ -19,8 +19,13 @@ VAR = {
               iris='#6b3a1e', brow='#5a2333', mouth='#a8324e',
               head=(0.92, 1.00, 0.80), hz=1.22, body=(0.72, 0.76, 0.78), bz=0.05, neck=0.14, pancia=(0.50, 0.58, -0.06),
               eye=dict(az=28, el=3, r=(0.12, 0.275, 0.30), iris=0.74, pupil=0.47, dentro=36, giu=6, lid=74, storto=14, ovale=0.88, brow=(0.038, 0.17, 0.036)), rim='#4a2430', chiaro=0.18,
-              becco=dict(W=0.28, HU=0.22, HD=0.23, L=0.46, Ld=0.40, th=0.035, giu=0.30, pitch=0, droop=0.025, pu=1.65, pd=1.9, hinge=-0.03, tondo=1), jaw=34, wings='bianche', tuft=[(8, 0.78, -80, 0.16), (-24, 0.58, -60, 0.13), (-54, 0.44, -42, 0.11)], coda=0.46, lean=0.16),
+              becco=dict(W=0.28, HU=0.22, HD=0.23, L=0.46, Ld=0.40, th=0.035, giu=0.30, pitch=0, droop=0.025, pu=1.65, pd=1.9, hinge=-0.03, tondo=1, ue=1.5, uk=0.8, sorriso=0.14, sl=0.7, sm=2, sq=1.5), jaw=27, wings='bianche', tuft=[(8, 0.78, -80, 0.16), (-24, 0.58, -60, 0.13), (-54, 0.44, -42, 0.11)], coda=0.46, lean=0.16),
 }
+# per le prove: LU_PROVA='{"sorriso": 0.1, "jaw": 30}' cambia i numeri del becco della variante b senza toccare il file
+if os.environ.get('LU_PROVA'):
+    for k, val in json.loads(os.environ['LU_PROVA']).items():
+        if k == 'jaw': VAR['b']['jaw'] = val
+        else: VAR['b']['becco'][k] = val
 
 def hexcol(h):
     h = h.lstrip('#'); r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
@@ -201,12 +206,18 @@ def build(v):
         # la base del becco segue la curva della faccia: ogni punto è spostato avanti o indietro quanto la faccia a quell'altezza
         q = O + FW * sx + Vector((0, y, 0)) + UP * z; q.x += headx(q.y, q.z) - O.x; return q
     zoff = lambda sx: -K['droop'] * max(0.0, sx / L) ** 2                  # la punta di sopra scende un filo, come un uncino
+    # il sorriso: vicino agli angoli della bocca (di lato e verso la base) la bocca sale, il dorso e la punta no.
+    # Le due metà salgono allo stesso modo, così restano unite e la riga della bocca, vista di fronte, è un arco all'insù.
+    S, SL = K.get('sorriso', 0.0), K.get('sl', 0.5) * L
+    def lift(sx, y, w, d=0.0):     # d: quanto il punto sta lontano dalla bocca (0 sul bordo, 1 sul dorso): il dorso non si muove
+        g = max(0.0, 1 - max(0.0, sx) / SL) ** 2
+        return S * g * min(1.0, abs(y) / max(w, 1e-4)) ** K.get('sm', 3) * (1 - d ** K['sq'] if 'sq' in K else 1)
     # pieno quasi fino alla punta, con il dorso tondo: di lato è un uncino, non un ago
     def wu(sx): t = min(1.0, max(0.0, sx / L)); return W * (1 - t ** 1.3) ** 0.85
     def hu(sx): t = min(1.0, max(0.0, sx / L)); return HU * (1 - t ** 1.6) ** 0.8
     def wd(sx):      # chiusa sta appena dentro quella di sopra; nella Lu col becco sempre aperto è più tonda, a U come nel foglio
         t = min(1.0, max(0.0, sx / Ld))
-        return (W - th * 0.5) * (1 - t ** 2) ** 0.6 if K.get('tondo') else (wu(sx) - th * 0.5) * (1 - t ** 3) ** 0.5
+        return (W - th * 0.5) * (1 - t ** K.get('ue', 2)) ** K.get('uk', 0.6) if K.get('tondo') else (wu(sx) - th * 0.5) * (1 - t ** 3) ** 0.5
     def hd(sx): t = min(1.0, max(0.0, sx / Ld)); return HD * (1 - t ** 1.4) ** 0.8
     orange = hexcol(v['beak'])[:3]; edge = mix(orange, (0.2, 0.04, 0.01), 0.3); deep = hexcol('#5e2219')[:3]
     def se(c, p): return math.copysign(abs(c) ** (2 / p), c)
@@ -224,7 +235,9 @@ def build(v):
                 a = math.pi * k / N; dep = abs(math.sin(a)) ** (2 / p)
                 loop.append((wi * se(math.cos(a), p), z0 + sign * hi * dep, mix(edge, deep, sstep(0.05, 0.7, dep))))
             loop.append(((w + wi) / 2, z0 - sign * e, orange))
-            for (y, z, c) in loop: verts.append(BP(sx, y, z) - origin); cols.append(c)
+            for (y, z, c) in loop:
+                d = max(0.0, min(1.0, sign * (z - z0) / max(h, 1e-4)))
+                verts.append(BP(sx, y, z + lift(sx, y, w, d)) - origin); cols.append(c)
         n = len(loop)
         for j in range(len(rows) - 1):
             for k in range(n): faces.append((j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k))
@@ -240,7 +253,7 @@ def build(v):
         return keep(o, 'beakp', parent, kind)
     zero = Vector((0, 0, 0))
     shell('becco sopra', L, wu, hu, 1, K['pu'], None, 'corpo', zero)
-    pj = BP(K['hinge'], 0, 0) + Vector((headx(W, O.z) - O.x, 0, 0))      # il perno passa per gli angoli della bocca
+    pj = BP(K['hinge'], W, lift(K['hinge'], W, W)); pj.y = 0               # il perno passa per gli angoli della bocca
     jaw = empty('perno becco', pj)
     shell('becco sotto', Ld, wd, hd, -1, K['pd'], jaw, 'becco', pj)
     # la lingua sta nel fondo della metà di sotto e si muove con lei; la gola scura chiude il vuoto verso la testa
@@ -251,7 +264,7 @@ def build(v):
     for sgn in (1, -1):
         sx = L * 0.13; a = math.pi / 2 - 0.42 * sgn; w, h = wu(sx), hu(sx)
         y, z = w * se(math.cos(a), K['pu']), zoff(sx) + h * abs(math.sin(a)) ** (2 / K['pu']); d = Vector((0, y, 0)) + UP * (z - zoff(sx)); d.normalize()
-        ball('narice', BP(sx, y, z) - d * 0.004, (0.013, 0.013, 0.013), 'nose', seg=SMALL)
+        ball('narice', BP(sx, y, z + lift(sx, y, w, (z - zoff(sx)) / h)) - d * 0.004, (0.013, 0.013, 0.013), 'nose', seg=SMALL)
 
     # ciuffo: tre piume curve, in fila, che si vedono bene di fianco
     top = hc + Vector((-0.02, 0, hr.z * 0.95))
