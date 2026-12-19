@@ -1,76 +1,102 @@
-// Coach Marks — first-use contextual tooltips
+// Coach Marks — short explanations, given where and when they are useful
 (function () {
     const STORAGE_KEY = 'coachMarksShown_v2';
     // No auto-dismiss timer: tooltips stay until the user advances. A timed
     // reading window is exactly the kind of pressure this app avoids, and
     // reading speed varies a lot — especially for the neurodivergent users
-    // this tool is built for. Advance by tapping anywhere or the Next button;
-    // Skip ends the tour. A counter shows how many steps remain.
+    // this tool is built for. Advance by tapping anywhere or the Avanti button;
+    // Salta ends. A counter shows how many steps remain.
+    //
+    // Three ways in (docs/decisioni.md, v146), nothing up front:
+    //  - CVCoach.hint(): after a mistake, one line inside the feedback on the
+    //    first tool for hearing better not yet explained (Solo, then
+    //    ARPEGGIATOR, then Timbre), while that tool glows. Inline, so it
+    //    covers neither the feedback nor the notes.
+    //  - CVCoach.tips(['settings']): the first time the settings open, the
+    //    marks of the menus in there.
+    //  - the ? button: the whole tour, again, settings included; it closes
+    //    the settings it opened.
+    // A mark or hint seen in one way is not repeated in another (same ids).
 
     const MARKS = [
         {
-            id: 'timbrePresets',
-            target: '#voice_instruments_frame',
-            text: "Different instruments for each voice help your brain separate the notes. On the path every step has three rungs: separate timbres, then the same one for the upper voices, then a single instrument. Tap a rung to change.",
-            pos: 'below'
-        },
-
-        {
-            id: 'arpeggioBtn',
-            target: '#arpeggio_btn',
-            text: "Plays the notes one by one, bottom to top. Great for hearing each voice individually.",
-            pos: 'above'
-        },
-        {
-            id: 'revealBtn',
-            target: '#reveal_btn',
-            text: "Shows the correct answer without counting it as wrong. Use it to learn, not to cheat.",
-            pos: 'above'
-        },
-        {
-            id: 'soloFrame',
-            target: '#solo_buttons_frame',
-            text: "Isolate a single voice to hear it clearly. It's one-shot: Solo deactivates automatically after each playback.",
+            id: 'playBtn',
+            target: '#play_btn',
+            text: "Tocca per ascoltare. Puoi riascoltare quante volte vuoi, senza penalità.",
             pos: 'above'
         },
         {
             id: 'answerBtns',
             target: '.answers-frame',
-            text: "Tap when you're ready. No timer, no pressure.",
+            text: "Rispondi quando vuoi: nessun timer, nessuna fretta.",
             pos: 'left'
         },
         {
-            id: 'voiceLeading',
-            target: '#voice_leading_menu',
-            text: "Drop-2 voicings spread the notes across a wider range — easier to hear each voice separately.",
-            pos: 'below'
-        },
-        {
-            id: 'tempo',
-            target: '#tempo_menu',
-            text: "Slower = more time to hear each voice. No shame in going slow.",
-            pos: 'below'
-        },
-        {
-            id: 'session',
-            target: '#session_size_menu',
-            text: "Short sessions work better for focus. Start with 5.",
-            pos: 'below'
-        },
-        {
-            id: 'playBtn',
-            target: '#play_btn',
-            text: "Tap to hear the chord. You can replay as many times as you want — no penalty.",
+            id: 'soloFrame',
+            target: '#solo_buttons_frame',
+            text: "I pulsanti Solo fanno sentire una voce da sola. Valgono per un ascolto: dopo si spengono da soli.",
             pos: 'above'
         },
         {
-            id: 'smartPractice',
+            id: 'arpeggioBtn',
+            target: '#arpeggio_btn',
+            text: "ARPEGGIATOR suona le note una alla volta, dal basso verso l'alto: aiuta a sentire ogni voce.",
+            pos: 'above'
+        },
+        {
+            id: 'revealBtn',
+            target: '#reveal_btn',
+            text: "REVEAL mostra la risposta giusta senza contarla come errore: serve per imparare.",
+            pos: 'above'
+        },
+        {
+            id: 'timbrePresets',
+            target: '#voice_instruments_frame',
+            text: "Uno strumento diverso per ogni voce aiuta l'orecchio a separarle. Nel percorso ogni tappa ha tre gradini: timbri separati, poi uguali per le voci in alto, poi un solo strumento. Tocca un gradino per cambiare.",
+            pos: 'below'
+        },
+        {
+            id: 'voiceLeading', when: 'settings',
+            target: '#voice_leading_menu',
+            text: "Voice Leading: con Drop-2 le note sono più distanti tra loro e ogni voce si sente meglio.",
+            pos: 'below'
+        },
+        {
+            id: 'tempo', when: 'settings',
+            target: '#tempo_menu',
+            text: "Tempo: più lento vuol dire più tempo per sentire ogni voce. Andare piano va benissimo.",
+            pos: 'below'
+        },
+        {
+            id: 'session', when: 'settings',
+            target: '#session_size_menu',
+            text: "Session: le sessioni brevi aiutano la concentrazione. Comincia con 5.",
+            pos: 'below'
+        },
+        {
+            id: 'smartPractice', when: 'settings',
             target: '#smart_practice_tour_anchor',
-            text: "Smart Practice tracks your weak spots and automatically focuses the exercises on the chords you struggle with the most.",
+            text: "Smart Practice ricorda gli errori e ti ripropone più spesso quello che ti riesce meno.",
             pos: 'below'
         }
     ];
+    const HINTS = [
+        { id: 'soloFrame', target: '#solo_buttons_frame',
+          text: "Per capire l'errore, ascolta una voce alla volta con i pulsanti Solo, qui sotto." },
+        { id: 'arpeggioBtn', target: '#arpeggio_btn',
+          text: "Prova ARPEGGIATOR, in alto: suona le note una alla volta, dal basso verso l'alto." },
+        { id: 'timbrePresets', target: '#voice_instruments_frame',
+          text: "La riga Timbre, in alto, sceglie gli strumenti: uno diverso per ogni voce aiuta a separarle." },
+    ];
+    const PROFILE_MARK = {
+        id: 'userProfile',
+        target: '#user_profile_btn',
+        text: "Accedi qui per salvare i progressi online ☁️",
+        pos: 'below'
+    };
 
+    let mode = null;            // 'tour' or 'tips' while something is on screen
+    let openedPanel = false;    // the tour opened the settings: it closes them
     let queue = [];
     let currentTimeout = null;
     let dismissHandler = null;
@@ -89,11 +115,11 @@
             const skip = document.createElement('button');
             skip.className = 'coach-skip';
             skip.type = 'button';
-            skip.textContent = 'Skip';
+            skip.textContent = 'Salta';
             const next = document.createElement('button');
             next.className = 'coach-next';
             next.type = 'button';
-            next.textContent = 'Next ›';
+            next.textContent = 'Avanti ›';
             bar.appendChild(prog);
             bar.appendChild(skip);
             bar.appendChild(next);
@@ -115,6 +141,25 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(shown)); } catch (e) {}
     }
     function getEl() { return document.getElementById('coach_mark'); }
+    function isVisible(sel) {
+        const t = document.querySelector(sel);
+        if (!t) return false;
+        const r = t.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+    }
+
+    // The tour closes the settings it opened; the student's own stay as they are.
+    function closeOpenedPanel() {
+        if (!openedPanel) return;
+        openedPanel = false;
+        document.getElementById('settings_collapsible')?.classList.remove('open');
+        const t = document.getElementById('settings_toggle');
+        if (t) t.textContent = '⚙';
+    }
+    function finish() {
+        closeOpenedPanel();
+        mode = null;
+    }
 
     // ── Core positioning ──────────────────────────────────────────────────────────
     // rect = getBoundingClientRect() of the target → already in viewport coordinates.
@@ -214,17 +259,23 @@
             hideCoachMark(() => setTimeout(() => onDone && onDone(), 200));
         }
         function endTour() {
+            // Salta on a moment's tips: the rest of them are not shown again.
+            if (mode === 'tips') queue.forEach(m => markShown(m.id));
             queue = [];
-            hideCoachMark();
+            hideCoachMark(finish);
         }
 
-        // Footer: progress counter + Skip + Next. Last step shows "Done" instead.
+        // Footer: progress counter + Salta + Avanti. Last step shows "Fatto";
+        // a tip on its own just "Ho capito".
         const bar  = getControls(el, done, endTour);
         const prog = bar.querySelector('.coach-progress');
         const next = bar.querySelector('.coach-next');
+        const skip = bar.querySelector('.coach-skip');
+        const single = !progress || progress.total <= 1;
         const isLast = progress && progress.pos >= progress.total;
-        if (prog) prog.textContent = progress ? (progress.pos + '/' + progress.total) : '';
-        if (next) next.textContent = isLast ? 'Done' : 'Next ›';
+        if (prog) prog.textContent = single ? '' : (progress.pos + '/' + progress.total);
+        if (skip) skip.hidden = single;
+        if (next) next.textContent = single ? 'Ho capito' : (isLast ? 'Fatto' : 'Avanti ›');
 
         // Position before revealing (prevents flash of wrong position)
         positionTooltip(el, rect, mark.pos);
@@ -256,19 +307,13 @@
     // ── Queue ─────────────────────────────────────────────────────────────────────
     function runQueue() {
         if (queue.length === 0) {
-            // NON chiudiamo il settings panel qui: l'utente potrebbe averlo aperto
-            // intenzionalmente e il tour non deve alterarne lo stato.
-            const shown = getShown();
-            if (!shown['userProfile']) {
-                setTimeout(() => {
-                    showCoachMark({
-                        id: 'userProfile',
-                        target: '#user_profile_btn',
-                        text: "Login here to save your Smart Practice progress on the cloud ☁️",
-                        pos: 'below'
-                    }, null, { pos: tourTotal, total: tourTotal });
-                }, 400); // Wait for CSS transition
+            closeOpenedPanel();
+            if (mode === 'tour' && !getShown()[PROFILE_MARK.id]) {
+                // After the panel has closed (its CSS has no transition).
+                setTimeout(() => showCoachMark(PROFILE_MARK, finish, { pos: tourTotal, total: tourTotal }), 400);
+                return;
             }
+            finish();
             return;
         }
         tourPos++;
@@ -285,34 +330,42 @@
             document.removeEventListener('touchstart', dismissHandler, true);
             dismissHandler = null;
         }
+        mode = 'tour';
         // ── Apri il pannello impostazioni per dare dimensioni valide agli elementi ─
+        // e ricordati di chiuderlo alla fine, se l'ha aperto il tour.
         const settingsPanel = document.getElementById('settings_collapsible');
         if (settingsPanel && !settingsPanel.classList.contains('open')) {
             settingsPanel.classList.add('open');
+            const t = document.getElementById('settings_toggle');
+            if (t) t.textContent = '⚙▴';
+            openedPanel = true;
         }
 
         hideCoachMark(() => {
             const shown = resetAll ? {} : getShown();
-            queue = MARKS.filter(m => {
-                if (shown[m.id]) return false;
-                const t = document.querySelector(m.target);
-                if (!t) return false;
-                // Skip elements with no visible size (e.g. settings panel closed)
-                const r = t.getBoundingClientRect();
-                return r.width > 0 && r.height > 0;
-            });
-            tourTotal = queue.length;
+            // Skip elements with no visible size (e.g. a hidden row)
+            queue = MARKS.filter(m => !shown[m.id] && isVisible(m.target));
+            const profile = !shown[PROFILE_MARK.id] && isVisible(PROFILE_MARK.target);
+            tourTotal = queue.length + (profile ? 1 : 0);
             tourPos   = 0;
-            if (queue.length > 0) setTimeout(runQueue, 400);
+            if (tourTotal > 0) setTimeout(runQueue, 400);
+            else finish();
         });
     }
 
-    // Avvio manuale post-splash screen
-    window._coachAutoStart = function() {
-        const shown  = getShown();
-        const anyNew = MARKS.some(m => !shown[m.id]);
-        if (anyNew) setTimeout(() => startTour(false), 500);
-    };
+    // The marks of one moment that have not been seen yet; nothing if
+    // something is already on screen.
+    function tips(groups) {
+        if (mode) return;
+        const shown = getShown();
+        const list = MARKS.filter(m => m.when && groups.includes(m.when) && !shown[m.id] && isVisible(m.target));
+        if (!list.length) return;
+        mode = 'tips';
+        queue = list;
+        tourTotal = list.length;
+        tourPos = 0;
+        runQueue();
+    }
 
     // ? button: reset and replay all
     document.addEventListener('DOMContentLoaded', () => {
@@ -327,4 +380,19 @@
     });
 
     window._coachStartTour = startTour;
+    // The next hint not yet seen (and its tool glows), or '' when all are.
+    function hint() {
+        const shown = getShown();
+        const h = HINTS.find(x => !shown[x.id] && isVisible(x.target));
+        if (!h) return '';
+        markShown(h.id);
+        const t = document.querySelector(h.target);
+        document.querySelectorAll('.tip-glow').forEach(e => e.classList.remove('tip-glow'));
+        void t.offsetWidth;                       // restart the animation
+        t.classList.add('tip-glow');
+        setTimeout(() => t.classList.remove('tip-glow'), 3800);
+        return h.text;
+    }
+
+    window.CVCoach = { tips, hint };
 })();

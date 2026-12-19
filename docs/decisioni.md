@@ -473,3 +473,47 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
 - **La farebbe rivedere:** il salto fra la tappa 3 (quattro note) e la 4 (cinque note) troppo grande; la voce
   centrale delle triadi molto più difficile delle altre (si potrebbe allenarla a parte); bicordi troppo facili
   anche con un timbro solo (si potrebbe superarli più in fretta).
+
+## 2026-12-19 · ClearVoicing: benvenuto e partenza senza audio automatico (v146)
+
+- **Richiesta di Lorenzo:** all'apertura il primo esercizio partiva subito con l'audio mentre era ancora aperta
+  la schermata delle impostazioni; per chi è nuovo, le impostazioni come primissima cosa distraggono e
+  confondono. Serve una progressione come nelle app dello stesso tipo: poche schermate iniziali, la scelta fra
+  impostazioni e percorso, poi un pulsante per scegliere l'esercizio e uno, ben visibile, per cominciare.
+- **Che cosa succedeva (verificato nel codice):** il tocco su START faceva tre cose insieme: sbloccava l'audio e
+  preparava la domanda, faceva partire il giro di presentazione (11 fumetti in inglese, che apriva le
+  impostazioni e non le richiudeva) e, appena i suoni erano carichi, premeva PLAY da solo.
+- **Decisione:**
+  - un benvenuto con un solo pulsante («Inizia»); per chi è nuovo una sola domanda, da dove partire (Generale
+    consigliato, Voci, Chitarra), con «Inizia il percorso» come scelta principale e «Prima le impostazioni» e
+    «Altri esercizi» come scelte secondarie. Chi torna vede «Continua» e dove era rimasto;
+  - nessun audio automatico: la domanda aspetta START, che lampeggia piano finché non lo si tocca;
+  - nessun giro all'ingresso: le spiegazioni arrivano quando servono. Dopo un errore, una riga dentro il
+    riscontro su uno strumento per sentire meglio (Solo, poi ARPEGGIATOR, poi Timbre), che si illumina; la prima
+    volta che si aprono le impostazioni, i fumetti dei loro menu. Il giro completo resta sul pulsante «?», e ora
+    richiude le impostazioni che apre.
+- **Motivo (pratiche consolidate):** le linee guida Apple sull'onboarding chiedono che sia veloce, facoltativo e
+  dentro l'esperienza, con le spiegazioni vicino a ciò che spiegano e nel momento in cui servono. Uno studio di
+  Nielsen Norman Group su 70 persone non ha trovato vantaggi nei tutorial iniziali (91% di compiti riusciti per
+  chi li leggeva, 94% per chi li saltava) e raccomanda di chiedere all'inizio solo ciò che serve per cominciare:
+  qui, da dove partire. La partenza senza audio automatico lascia il primo suono a un tocco dello studente, che
+  sull'iPhone è anche il modo più sicuro di sbloccare l'audio.
+- **Fonti:** https://developer.apple.com/design/human-interface-guidelines/onboarding ·
+  https://www.nngroup.com/articles/mobile-tutorials/ · https://www.nngroup.com/articles/mobile-app-onboarding/ ·
+  https://www.nngroup.com/articles/onboarding-tutorials/
+- **Scelte fatte in cantiere (facili da cambiare):**
+  - i link del Teleprompter video stanno nel benvenuto dentro un riquadro chiuso, invece che in vista;
+  - i fumetti e i testi d'aiuto sono stati tradotti in italiano; i nomi dei pulsanti (REVEAL, ARPEGGIATOR, Play
+    Next) restano come sono;
+  - il primo tentativo metteva i fumetti dopo la prima risposta: nelle schermate coprivano il riscontro
+    («Hear the difference») e le note, quindi sono diventati una riga dentro il riscontro.
+- **Scartate:**
+  - più schermate di presentazione (carosello): rallentano e, secondo lo studio citato, non aiutano;
+  - aprire le impostazioni per chi è nuovo: era proprio ciò che confondeva;
+  - far partire l'audio da solo all'ingresso, anche a impostazioni chiuse: il primo suono deve arrivare quando
+    lo studente è pronto;
+  - un pulsante START che lampeggia sempre: lampeggia solo finché la domanda non è stata ascoltata.
+- **La farebbe rivedere:** studenti nuovi che non trovano START anche con il lampeggio; chi sceglie un percorso
+  che non fa per lui e non trova come cambiarlo; richieste di un'introduzione su che cosa insegna l'app.
+- **Corretto insieme:** il riquadro «Loading high-fidelity audio…», nascosto, sporgeva dal bordo alto sui
+  telefoni stretti.

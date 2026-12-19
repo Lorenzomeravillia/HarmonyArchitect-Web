@@ -79,73 +79,110 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Event Delegation tracking for Solos
     document.getElementById("solo_buttons_frame")?.addEventListener("click", () => currentSoloUsed = true, true);
 
-    // ── PWA Start Overlay ──────────────────────────────────
+    // ── Welcome and start ──────────────────────────────────
+    // The welcome's button unlocks audio (on iOS it must happen inside a tap)
+    // without playing anything; the samples load while the student reads.
+    // Someone new then answers one question, where to start; anyone else goes
+    // back to where they were. Nothing plays until the student taps START,
+    // which pulses meanwhile (gui.updateVeil). The rest is explained in place,
+    // when it is needed (coach.js: CVCoach.tips), not in a tour up front.
+    // Why: Apple HIG on onboarding and NN/g on tutorials (docs/decisioni.md).
+    const WELCOME_KEY = 'cv_welcome_v1';
     let startOverlay = document.getElementById("start_overlay");
-    if (startOverlay) {
-        startOverlay.addEventListener("click", async (e) => {
-            if (e.target.tagName.toLowerCase() === 'a') {
-                return; // Let the link work!
-            }
-            startOverlay.style.display = "none";
+    let welcomeIsNew = false;           // set by fillWelcome() at the end of the start-up
 
-            // ── iOS Audio Session ────────────────────────────────
-            // The silence-<audio> activator (the AVAudioSession kick) is now
-            // owned entirely by the audio engine: unlockAndLoad() starts it
-            // synchronously inside this tap and waits for it to actually be
-            // playing BEFORE creating the AudioContext (a context minted
-            // under the pre-kick soloAmbient session is born unresumable).
-            // Do NOT play the activator here: play() flips el.paused to
-            // false synchronously, which would make the engine think the
-            // session is already switched and skip its wait.
-            try {
-                if ('mediaSession' in navigator) {
-                    navigator.mediaSession.metadata = new MediaMetadata({
-                        title: 'ClearVoicing',
-                        artist: 'Ear Training',
-                        album: 'ClearVoicing'
-                    });
-                    navigator.mediaSession.playbackState = 'playing';
-                }
-            } catch (e) {
-                if (window.audioEngine) window.audioEngine.logEvent('mediaSession setup THREW: ' + e.message);
-            }
-
-            // Must stay synchronous in the tap: the engine's session kick
-            // needs the live gesture to bless the activator's first play().
-            window.audioEngine.unlockAndLoad();
-            // Pre-load first challenge so PLAY is ready immediately
-            startNewChallenge();
-            if (!isIOS) {
-                if (document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen();
-                } else if (document.documentElement.webkitRequestFullscreen) {
-                    document.documentElement.webkitRequestFullscreen();
-                }
-            }
-            if (window._coachAutoStart) {
-                window._coachAutoStart();
-            }
-
-            // Frictionless start + audio watchdog. We wait for the engine to be
-            // actually READY (context running + samples loaded) before auto-playing
-            // the first chord, instead of firing on a blind timer that could hit
-            // before audio is up. If audio never comes up (the classic iOS unlock
-            // failure), we surface the real status on screen so it's diagnosable.
-            let _audioWaited = 0;
-            const _audioWatch = setInterval(() => {
-                _audioWaited += 250;
-                const eng = window.audioEngine;
-                if (eng && eng.ready) {
-                    clearInterval(_audioWatch);
-                    const pb = document.getElementById('play_btn');
-                    if (pb && !(window.cvChallenge && window.cvChallenge.played)) pb.click();
-                } else if (_audioWaited >= 4000) {
-                    clearInterval(_audioWatch);
-                    showAudioTrouble(eng ? eng.getAudioStatus() : 'audio engine missing');
-                }
-            }, 250);
-        });
+    function isNewStudent() {
+        if (localStorage.getItem(WELCOME_KEY)) return false;
+        let store = null;
+        try { store = JSON.parse(localStorage.getItem('cv_path_v1') || 'null'); } catch (e) {}
+        const used = localStorage.getItem(LEVEL_KEY) || localStorage.getItem('cv_familiarity') || localStorage.getItem(PROG_STYLE_KEY)
+            || localStorage.getItem('coachMarksShown_v2') || (store && store.units && Object.keys(store.units).length);
+        return !used;
     }
+
+    // Must stay synchronous in the tap: the engine's session kick needs the
+    // live gesture to bless the activator's first play(). The silence-<audio>
+    // activator is owned by the engine: do NOT play it here (see
+    // unlockAndLoad in audio_engine.js).
+    function unlockAudio() {
+        try {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: 'ClearVoicing',
+                    artist: 'Ear Training',
+                    album: 'ClearVoicing'
+                });
+                navigator.mediaSession.playbackState = 'playing';
+            }
+        } catch (e) {
+            if (window.audioEngine) window.audioEngine.logEvent('mediaSession setup THREW: ' + e.message);
+        }
+        window.audioEngine.unlockAndLoad();
+        if (!isIOS) {
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.documentElement.webkitRequestFullscreen) {
+                document.documentElement.webkitRequestFullscreen();
+            }
+        }
+    }
+
+    // Into the exercise: the first question is ready, silent, START pulsing.
+    // then: 'settings' opens the settings, 'exercise' the exercise sheet.
+    function enterApp(then) {
+        try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+        startOverlay.style.display = 'none';
+        // After the question is ready: building it closes the settings.
+        Promise.resolve(startNewChallenge()).then(() => {
+            if (then === 'settings') {
+                openSettings();
+                if (window.CVCoach) window.CVCoach.tips(['settings']);
+            } else if (then === 'exercise') openExerciseSheet();
+        });
+        watchAudio();
+    }
+
+    // Audio watchdog: if the engine is not up a few seconds after entering,
+    // show the real status on screen (the classic iOS unlock failure).
+    function watchAudio() {
+        let waited = 0;
+        const t = setInterval(() => {
+            waited += 250;
+            const eng = window.audioEngine;
+            if (eng && eng.ready) clearInterval(t);
+            else if (waited >= 4000) {
+                clearInterval(t);
+                showAudioTrouble(eng ? eng.getAudioStatus() : 'audio engine missing');
+            }
+        }, 250);
+    }
+
+    // The path chosen on the welcome becomes the current exercise.
+    function choosePath(pathId) {
+        CVCurriculum.setCurrentPath(pathId);
+        localStorage.setItem(PLAY_MODE_KEY, 'Path');
+        const menu = document.getElementById('play_mode_menu');
+        if (menu) menu.value = 'Path';
+        syncStyleVisibility();
+        repopulateLevels();
+        repopulateKeys();
+        updateExerciseSummary();
+    }
+    const chosenPath = () => (document.querySelector('.welcome-path[aria-checked="true"]') || {}).dataset?.path || 'generale';
+
+    document.getElementById('welcome_start')?.addEventListener('click', () => {
+        unlockAudio();
+        if (!welcomeIsNew) { enterApp(); return; }
+        document.getElementById('welcome_home').hidden = true;
+        document.getElementById('welcome_choice').hidden = false;
+        startOverlay.scrollTop = 0;
+    });
+    document.querySelectorAll('.welcome-path').forEach(b => b.addEventListener('click', () => {
+        document.querySelectorAll('.welcome-path').forEach(o => o.setAttribute('aria-checked', o === b ? 'true' : 'false'));
+    }));
+    document.getElementById('welcome_go')?.addEventListener('click', () => { choosePath(chosenPath()); enterApp(); });
+    document.getElementById('welcome_settings')?.addEventListener('click', () => { choosePath(chosenPath()); enterApp('settings'); });
+    document.getElementById('welcome_free')?.addEventListener('click', () => { choosePath(chosenPath()); enterApp('exercise'); });
 
     // Visible, only-on-failure audio diagnostic. Appears as a tappable banner so
     // the user can report exactly where audio breaks (context state, sample load,
@@ -413,7 +450,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     settingsToggle?.addEventListener("click", () => {
         if (settingsPanel?.classList.contains("open")) closeSettings();
-        else openSettings();
+        else {
+            openSettings();
+            // The first time, a few words on what is in there.
+            if (window.CVCoach) setTimeout(() => window.CVCoach.tips(['settings']), 350);
+        }
     });
 
     // ── Gentle resume on first touchstart (iOS fallback) ───
@@ -664,6 +705,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
         if (hearBtn) hearBtn.style.display = canCompare ? '' : 'none';
+        // After a mistake, one line on a tool for hearing it better, the first
+        // not yet explained: inside the feedback, so it hides nothing.
+        const tip = document.getElementById('fb_tip');
+        if (tip) {
+            const text = !correct && !revealed && window.CVCoach ? window.CVCoach.hint() : '';
+            tip.textContent = text || '';
+            tip.hidden = !text;
+        }
         const over = sessionOver();
         if (status && over && !revealed) status.textContent += ' Sessione finita: ' + sessionCorrect + ' su ' + getSessionSize() + '.';
         if (nextBtn) nextBtn.textContent = over ? 'Vedi il risultato' : 'Play Next';
@@ -1180,17 +1229,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     repopulateKeys();
     updateExerciseSummary();
 
+    // The welcome: "Inizia" for someone new, "Continua" and where they left
+    // off for anyone else.
+    (function fillWelcome() {
+        welcomeIsNew = isNewStudent();
+        if (welcomeIsNew) return;
+        const btn = document.getElementById('welcome_start');
+        if (btn) btn.textContent = 'Continua';
+        const resume = document.getElementById('welcome_resume');
+        if (!resume) return;
+        let where;
+        if (getPlayMode() === 'path') {
+            const pathId = CVCurriculum.currentPathId(), unitId = CVCurriculum.currentUnitId(pathId);
+            where = 'percorso ' + CVCurriculum.getPath(pathId).name.replace(/^\P{L}+/u, '') + ' · '
+                + CVCurriculum.unitNumber(pathId, unitId) + '. ' + CVCurriculum.unitById(unitId).name;
+        } else where = (document.getElementById('exercise_summary') || {}).textContent || '';
+        resume.textContent = 'Riprendi da: ' + where;
+        resume.hidden = !where;
+    })();
+
     // ── Reactive Auto-Regeneration ──────────────────────────
     function handleReactiveRegen() {
         // Only trigger mid-session regeneration if the app is visibly running
         if (document.getElementById("start_overlay")?.style.display === "none") {
+            // Switch play button back to START first: the new question's
+            // veil names the button it shows.
+            const playBtn = document.getElementById('play_btn');
+            if (playBtn && playBtn.textContent === '▶ PLAY') playBtn.textContent = '▶ START';
             resetSession();
             startNewChallenge();
             if (navigator.vibrate) navigator.vibrate(10);
-            
-            // Switch play button back back to START visually if it was green
-            const playBtn = document.getElementById('play_btn');
-            if (playBtn && playBtn.textContent === '▶ PLAY') playBtn.textContent = '▶ START';
         }
     }
     

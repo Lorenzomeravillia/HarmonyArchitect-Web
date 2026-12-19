@@ -636,6 +636,9 @@ canvas {
     min-height: 18px;
 }
 .fb-status-ok { color: var(--cyan); }
+/* A tip inside the feedback, after a mistake: it covers nothing. */
+.fb-tip { margin: 0; padding: 0 8px; font-size: 13px; line-height: 1.35; text-align: center; color: var(--text-muted); }
+.fb-tip[hidden] { display: none; }
 .fb-status-no { color: #C9D4E8; }
 .inline-fb-hear {
     background: rgba(255,255,255,0.06);
@@ -721,12 +724,17 @@ canvas {
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.05em;
-    transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    /* Hidden for real when away: on narrow screens the text wraps and the
+       toast (and its shadow) used to peek in from the top edge. */
+    visibility: hidden;
+    transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s linear 0.4s;
     pointer-events: none;
     backdrop-filter: blur(8px);
 }
 .loading-toast.visible {
     top: 25px;
+    visibility: visible;
+    transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s;
 }
 .loading-toast .spinner {
     width: 16px;
@@ -1512,4 +1520,87 @@ canvas {
     border: none;
     cursor: pointer;
     margin-top: 2px;
+}
+
+/* ── Welcome (start overlay) ─────────────────────────────────────────────
+   Two screens at most: the welcome, and for someone new one question (where
+   to start). Everything else is explained in place, when it is needed. */
+.welcome {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-main); color: var(--text-primary);
+    overflow-y: auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.welcome-screen {
+    width: 100%; max-width: 420px; margin: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center;
+}
+.welcome-screen[hidden] { display: none; }
+.welcome-icon { border-radius: 18px; box-shadow: 0 4px 24px rgba(46, 196, 182, 0.2); }
+.welcome-logo { margin-top: 4px; }
+.welcome-tagline { color: var(--text-muted); font-size: 17px; line-height: 1.4; margin: 0 0 6px; }
+.welcome-cta {
+    min-width: 220px; min-height: 56px; padding: 14px 40px;
+    border: none; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(135deg, var(--start-from), var(--start-to)); color: #fff;
+    font-size: 20px; font-weight: 700; letter-spacing: 0.02em;
+    box-shadow: 0 0 24px rgba(74, 101, 165, 0.5);
+}
+.welcome-resume { color: var(--text-muted); font-size: 14px; margin: -6px 0 0; }
+.welcome-foot { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.welcome-build { color: var(--cyan); font-size: 11px; font-family: monospace; opacity: 0.8; margin: 0; }
+.welcome-extra { font-size: 12px; color: var(--text-muted); }
+.welcome-extra summary { cursor: pointer; padding: 6px 10px; }
+.welcome-links { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+.welcome-links a {
+    background: var(--overlay-soft); color: var(--text-primary); padding: 8px; border-radius: 6px;
+    text-decoration: none; font-weight: 700; text-align: center;
+}
+.welcome-title { font-size: 22px; margin: 0; }
+.welcome-paths { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.welcome-path {
+    width: 100%; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 14px 16px; border-radius: 14px;
+    background: var(--bg-panel); color: var(--text-primary);
+    border: 2px solid var(--border-panel);
+}
+.welcome-path b { font-size: 17px; }
+.welcome-path small { font-size: 14px; color: var(--text-muted); line-height: 1.35; }
+.welcome-path em { font-size: 12px; font-style: normal; font-weight: 700; color: var(--cyan); }
+.welcome-path[aria-checked="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.welcome-note { font-size: 13px; color: var(--text-muted); margin: -4px 0 0; }
+.welcome-secondary { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.welcome-link {
+    min-height: 44px; padding: 8px 16px; border-radius: 22px; cursor: pointer;
+    background: transparent; color: var(--text-primary);
+    border: 1px solid var(--overlay-border); font-size: 15px;
+}
+
+/* Phones held sideways: the three paths side by side, so the button is in view. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .welcome { padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .welcome-screen { gap: 10px; }
+    .welcome-choice { max-width: 760px; }
+    .welcome-paths { flex-direction: row; }
+    .welcome-path { flex: 1; padding: 10px 12px; }
+    .welcome-path small { font-size: 13px; }
+    .welcome-title { font-size: 19px; }
+    .welcome-icon { width: 56px; height: 56px; }
+    .welcome-cta { min-height: 48px; padding: 10px 32px; font-size: 18px; }
+    .welcome-foot { margin-top: 4px; }
+}
+
+/* START pulses softly while the question on screen has not been heard yet.
+   The delay keeps it still when the question is played right away (Play Next). */
+#play_btn.cta-pulse { animation: ctaPulse 1.8s ease-in-out 0.8s infinite; }
+@keyframes ctaPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(85, 239, 196, 0); }
+    50%      { box-shadow: 0 0 0 4px rgba(85, 239, 196, 0.55), 0 0 22px rgba(85, 239, 196, 0.5); }
+}
+/* The control a feedback tip talks about glows a few times. */
+.tip-glow { animation: ctaPulse 1.2s ease-in-out 3; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+    #play_btn.cta-pulse { animation: none; box-shadow: 0 0 0 3px var(--cyan); }
+    .tip-glow { animation: none; box-shadow: 0 0 0 3px var(--cyan); }
 }

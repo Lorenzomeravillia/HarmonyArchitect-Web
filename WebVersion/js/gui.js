@@ -757,14 +757,24 @@ class GUI {
     // The card over the empty staff: what is being asked, and the button
     // that shows the notes as a declared help. Gone once the notes are out.
     updateVeil() {
+        const ch = window.cvChallenge;
+        // Nothing plays on its own: while a question waits to be heard, START
+        // pulses (css: .cta-pulse) so it is clear what to tap first.
+        const play = document.getElementById('play_btn');
+        if (play) play.classList.toggle('cta-pulse', !!ch && !ch.played);
         const veil = document.getElementById('staff_veil');
         if (!veil) return;
-        const ch = window.cvChallenge;
         const hidden = this.notesHidden();
         veil.hidden = !hidden;
         if (!hidden) return;
         const prompt = document.getElementById('veil_prompt');
         if (prompt) prompt.textContent = ch.prompt || 'Ascolta';
+        const sub = document.getElementById('veil_sub');
+        if (sub) {
+            const label = play ? play.textContent.replace(/[^A-Za-zÀ-ÿ ]/g, '').trim() : 'START';
+            sub.textContent = ch.played ? 'Ascolta: le note compaiono dopo la risposta.'
+                : 'Tocca ' + (label || 'START') + ' per ascoltare. Riascolta quanto vuoi: non c\'è un tempo limite.';
+        }
         const btn = document.getElementById('show_notes_btn');
         if (btn) btn.hidden = !ch.played;
         const note = document.getElementById('veil_help_note');

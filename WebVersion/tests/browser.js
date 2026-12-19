@@ -62,8 +62,18 @@ module.exports = async function browserTests({ chromium }, check) {
   const engine = fakeEngine();
   const problems = [];
 
+  // Dal benvenuto all'esercizio: la domanda è pronta ma non suona finché non si tocca START.
+  const enter = async (page) => {
+    await page.locator('#welcome_start').click();
+    await page.waitForFunction(() => document.getElementById('start_overlay').style.display === 'none' && window.cvChallenge && window.cvChallenge.voicings, null, { timeout: 5000 });
+  };
+  const listen = async (page) => {
+    await page.locator('#play_btn').click();
+    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.played, null, { timeout: 5000 });
+  };
   // Una pagina nuova, come un telefono, con la memoria che si vuole e il giro di presentazione già visto.
-  const open = async (storage = {}) => {
+  // fresh: come chi apre l'app per la prima volta (si ferma sul benvenuto).
+  const open = async (storage = {}, fresh = false) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => problems.push('errore: ' + e.message));
@@ -77,12 +87,13 @@ module.exports = async function browserTests({ chromium }, check) {
     await page.addInitScript(([seen, st]) => {
       if (sessionStorage.getItem('__seeded')) return;           // solo alla prima apertura: un ricaricamento tiene la memoria
       sessionStorage.setItem('__seeded', '1');
-      localStorage.setItem('coachMarksShown_v2', JSON.stringify(Object.fromEntries(seen.map(id => [id, true]))));
+      if (seen) localStorage.setItem('coachMarksShown_v2', JSON.stringify(Object.fromEntries(seen.map(id => [id, true]))));
       for (const [k, v] of Object.entries(st)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
-    }, [TOUR_SEEN, storage]);
+    }, [fresh ? null : TOUR_SEEN, storage]);
     await page.goto(base + '/');
-    await page.locator('#start_overlay button').click();
-    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.played, null, { timeout: 5000 });
+    if (fresh) return page;
+    await enter(page);
+    await listen(page);
     return page;
   };
   const state = (page) => page.evaluate(() => ({
@@ -112,8 +123,110 @@ module.exports = async function browserTests({ chromium }, check) {
   const DEGREE = /^(Root|[b#]*\d+)/;
 
   try {
+    // ── Benvenuto: chi è nuovo sceglie da dove partire, poi niente suona da solo ──
+    const look = (page) => page.evaluate(() => {
+      const vis = (id) => { const e = document.getElementById(id); return !!e && !e.hidden && e.getBoundingClientRect().height > 0; };
+      const mark = document.getElementById('coach_mark');
+      return {
+        overlay: document.getElementById('start_overlay').style.display !== 'none',
+        home: vis('welcome_home'), choice: vis('welcome_choice'),
+        cta: document.getElementById('welcome_start').textContent,
+        resume: vis('welcome_resume') ? document.getElementById('welcome_resume').textContent : '',
+        paths: [...document.querySelectorAll('.welcome-path')].map(b => b.dataset.path + (b.getAttribute('aria-checked') === 'true' ? '*' : '')),
+        settings: document.getElementById('settings_collapsible').classList.contains('open'),
+        toggle: document.getElementById('settings_toggle').textContent,
+        sheet: !document.getElementById('exercise_modal').hidden,
+        sounds: (window.__audio || []).filter(e => e.chord || e.pitch !== undefined).length,
+        played: !!(window.cvChallenge && window.cvChallenge.played),
+        unit: window.cvChallenge ? window.cvChallenge.unitId : null,
+        pulse: document.getElementById('play_btn').classList.contains('cta-pulse'),
+        sub: document.getElementById('veil_sub').textContent,
+        tip: mark.classList.contains('hidden') || mark.style.opacity === '0' ? '' : mark.querySelector('.coach-text').textContent,
+        tipStep: (mark.querySelector('.coach-progress') || {}).textContent || '',
+        tipNext: (mark.querySelector('.coach-next') || {}).textContent || '',
+        seen: Object.keys(JSON.parse(localStorage.getItem('coachMarksShown_v2') || '{}')).sort().join(','),
+        fbTip: document.getElementById('fb_tip').hidden ? '' : document.getElementById('fb_tip').textContent,
+        glow: [...document.querySelectorAll('.tip-glow')].map(e => e.id).join(','),
+      };
+    });
+    let page = await open({}, true);
+    let w = await look(page);
+    check('benvenuto: chi è nuovo vede una schermata sola, con «Inizia»', w.overlay && w.home && !w.choice && w.cta === 'Inizia' && !w.resume, JSON.stringify(w));
+    check('benvenuto: niente impostazioni e niente suoni prima di iniziare', !w.settings && w.sounds === 0 && !w.tip, JSON.stringify(w));
+    await page.locator('#welcome_start').click();
+    w = await look(page);
+    check('benvenuto: poi una domanda sola, da dove partire (Generale consigliato)',
+      w.overlay && !w.home && w.choice && JSON.stringify(w.paths) === JSON.stringify(['generale*', 'voci', 'chitarra']), JSON.stringify(w));
+    await page.locator('.welcome-path[data-path="voci"]').click();
+    await page.locator('#welcome_go').click();
+    await page.waitForFunction(() => document.getElementById('start_overlay').style.display === 'none' && window.cvChallenge && window.cvChallenge.voicings, null, { timeout: 5000 });
+    await page.waitForTimeout(1500);                              // il tempo in cui prima partiva da solo
+    w = await look(page);
+    check('benvenuto: «Inizia il percorso» porta alla prima tappa del percorso scelto', w.unit === 'v-2' && !w.overlay, JSON.stringify(w));
+    check('benvenuto: la prima domanda non suona da sola', w.sounds === 0 && !w.played, JSON.stringify(w));
+    check('benvenuto: impostazioni chiuse e nessun fumetto all\'ingresso', !w.settings && !w.tip, JSON.stringify(w));
+    check('START lampeggia e il velo dice di toccarlo', w.pulse && /^Tocca START per ascoltare\./.test(w.sub), JSON.stringify(w));
+    await page.locator('#play_btn').click();
+    await page.waitForTimeout(100);
+    w = await look(page);
+    check('toccato START si sente la domanda e il lampeggio si ferma', w.sounds > 0 && w.played && !w.pulse && /^Ascolta: le note/.test(w.sub), JSON.stringify(w));
+    await answer(page, false);
+    w = await look(page);
+    check('dopo il primo errore, dentro il riscontro, una riga sui pulsanti Solo, che si illuminano',
+      /^Per capire l'errore, ascolta una voce alla volta con i pulsanti Solo/.test(w.fbTip) && w.glow === 'solo_buttons_frame' && w.seen === 'soloFrame', JSON.stringify(w));
+    check('dopo una risposta nessun fumetto copre il riscontro o le note', !w.tip, w.tip);
+    await next(page);
+    await answer(page, true);
+    w = await look(page);
+    check('dopo una risposta giusta nessun suggerimento', !w.fbTip && !w.tip, JSON.stringify(w));
+    await next(page);
+    await answer(page, false);
+    w = await look(page);
+    check('al secondo errore il suggerimento dopo: ARPEGGIATOR', /^Prova ARPEGGIATOR/.test(w.fbTip) && w.glow === 'arpeggio_btn' && w.seen === 'arpeggioBtn,soloFrame', JSON.stringify(w));
+    await page.reload();
+    w = await look(page);
+    check('chi torna vede «Continua» e dove era rimasto', w.home && w.cta === 'Continua' && w.resume === 'Riprendi da: percorso Voci · 1. Bicordi', JSON.stringify(w));
+    await page.locator('#welcome_start').click();
+    await page.waitForFunction(() => document.getElementById('start_overlay').style.display === 'none' && window.cvChallenge && window.cvChallenge.voicings, null, { timeout: 5000 });
+    w = await look(page);
+    check('chi torna entra subito, senza la domanda sul percorso, e niente suona da solo', !w.overlay && w.unit === 'v-2' && w.sounds === 0 && w.pulse, JSON.stringify(w));
+    await page.context().close();
+
+    page = await open({}, true);
+    await page.locator('#welcome_start').click();
+    await page.locator('#welcome_settings').click();
+    await page.waitForTimeout(500);
+    w = await look(page);
+    check('«Prima le impostazioni» apre le impostazioni con la prima spiegazione', w.settings && w.toggle === '⚙▴' && /^Voice Leading/.test(w.tip) && w.tipStep === '1/4' && w.sounds === 0, JSON.stringify(w));
+    await page.context().close();
+
+    page = await open({}, true);
+    await page.locator('#welcome_start').click();
+    await page.locator('.welcome-path[data-path="chitarra"]').click();
+    await page.locator('#welcome_free').click();
+    w = await look(page);
+    check('«Altri esercizi» apre la scelta dell\'esercizio', w.sheet && !w.overlay && w.unit === 'c-mm' && w.sounds === 0, JSON.stringify(w));
+    await page.context().close();
+
+    // Il giro completo dal pulsante «?»: apre le impostazioni e alla fine le richiude.
+    page = await open();
+    await page.locator('#coach_btn').click();
+    await page.waitForTimeout(900);
+    w = await look(page);
+    check('il giro «?» parte, in italiano, con le impostazioni aperte', w.settings && /^Tocca per ascoltare/.test(w.tip) && w.tipStep === '1/11', JSON.stringify(w));
+    for (let i = 0; i < 14 && (await look(page)).tip; i++) { await page.locator('.coach-next').click(); await page.waitForTimeout(800); }
+    w = await look(page);
+    check('alla fine del giro le impostazioni si richiudono', !w.tip && !w.settings && w.toggle === '⚙', JSON.stringify(w));
+    await page.locator('#coach_btn').click();
+    await page.waitForTimeout(900);
+    await page.locator('.coach-skip').click();
+    await page.waitForTimeout(500);
+    w = await look(page);
+    check('anche «Salta» richiude le impostazioni aperte dal giro', !w.tip && !w.settings, JSON.stringify(w));
+    await page.context().close();
+
     // ── Ascolto al buio ────────────────────────────────────────────────────
-    let page = await open();
+    page = await open();
     let s = await state(page);
     check('al buio: prima della risposta il pentagramma è vuoto', s.notes === 0 && s.veil, JSON.stringify(s));
     check('al buio: la scheda dice che cosa si chiede', s.prompt === 'Maggiore o minore?', s.prompt);
@@ -266,8 +379,8 @@ module.exports = async function browserTests({ chromium }, check) {
     check('scala: la risposta va al gradino su cui è stata data',
       s.path.units['g-mm'].rungs[1].recent === '1' && s.path.units['g-mm'].recent === '' && s.path.units['g-mm'].rung === 1, JSON.stringify(s.path));
     await page.reload();
-    await page.locator('#start_overlay button').click();
-    await page.waitForFunction(() => window.cvChallenge && window.cvChallenge.played, null, { timeout: 5000 });
+    await enter(page);
+    await listen(page);
     t = await timbre(page);
     check('chi ha iniziato dal percorso ci resta anche riaprendo l\'app', await page.evaluate(() => window.cvChallenge.unitId === 'g-mm'));
     check('scala: il gradino resta quello anche riaprendo l\'app', t.rungs[1] === '2 Uguali*' && t.preset === 'Clarinetti', JSON.stringify(t));

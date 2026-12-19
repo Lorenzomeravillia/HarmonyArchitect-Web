@@ -40,7 +40,7 @@
     <meta name="description" content="Ear training reimagined. Different instruments for each voice make chords transparent. No timers, no pressure — learn at your pace.">
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=31">
+    <link rel="stylesheet" href="css/style.css?v=32">
 
     <!-- WebAudioFontPlayer (cross-browser, iOS-compatible) -->
     <script src="https://surikov.github.io/webaudiofont/npm/dist/WebAudioFontPlayer.js"></script>
@@ -197,7 +197,7 @@
                      a declared help. -->
                 <div id="staff_veil" class="staff-veil" hidden>
                     <p id="veil_prompt" class="veil-prompt"></p>
-                    <p class="veil-sub">Ascolta: le note compaiono dopo la risposta.</p>
+                    <p id="veil_sub" class="veil-sub">Ascolta: le note compaiono dopo la risposta.</p>
                     <button id="show_notes_btn" class="veil-btn" type="button" hidden>Mostra le note</button>
                     <p id="veil_help_note" class="veil-help" hidden></p>
                 </div>
@@ -209,6 +209,8 @@
             <!-- Inline Feedback Controls (Thumb Zone) -->
             <div id="inline_feedback" class="inline-feedback-controls">
                 <span id="fb_status" class="fb-status"></span>
+                <!-- After a mistake, one line on a tool not yet explained (coach.js: hint). -->
+                <p id="fb_tip" class="fb-tip" hidden></p>
                 <div class="inline-fb-row">
                     <button id="hear_difference_btn" class="btn inline-fb-btn inline-fb-hear" style="display:none;">Hear the difference</button>
                     <button id="next_popup_replay" class="btn inline-fb-btn inline-fb-replay">Replay</button>
@@ -284,27 +286,60 @@
         <p class="coach-text"></p>
     </div>
 
-    <!-- PWA Fullscreen Start Overlay -->
-    <div id="start_overlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg-main);z-index:9999;display:flex;align-items:center;justify-content:center;color:var(--text-primary);flex-direction:column;gap:28px;">
-        <img src="assets/icons/cv-app-icon.png" alt="ClearVoicing" width="80" height="80" style="border-radius: 18px; box-shadow: 0 4px 24px rgba(46, 196, 182, 0.2);" loading="eager">
-        <img src="assets/logos/cv-logo-full.svg" alt="ClearVoicing" height="32" style="margin-top: 16px;">
-        <p style="color:var(--cyan);font-size:12px;margin-top:-20px;font-family:monospace;">BUILD 2026-12-19 · v145 — Niente zoom col doppio tocco su iPhone</p>
-        <p style="color:var(--text-muted);font-size:15px;margin:0;text-align:center;">Start hearing every single voice.</p>
-        <button style="background:linear-gradient(135deg,var(--start-from),var(--start-to));color:#fff;border:none;border-radius:16px;font-size:20px;font-weight:700;padding:18px 44px;cursor:pointer;letter-spacing:0.04em;box-shadow:0 0 24px rgba(74,101,165,0.5);margin-top:12px;">▶ START TRAINING</button>
-        
-        <!-- TEMPORARY TELEPROMPTER LINKS -->
-        <div style="margin-top: 15px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 90vw;">
-            <a href="teleprompter.html?sim=vid1" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">V1</a>
-            <a href="teleprompter.html?sim=vid2" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">V2</a>
-            <a href="teleprompter.html?sim=vid3" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">V3</a>
-            <a href="teleprompter.html?sim=vid4" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">V4</a>
-            <a href="teleprompter.html?sim=vid5" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">V5</a>
-            <a href="teleprompter.html?sim=v6a" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">6A</a>
-            <a href="teleprompter.html?sim=v6b" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">6B</a>
-            <a href="teleprompter.html?sim=v6c" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">6C</a>
-            <a href="teleprompter.html?sim=v6d" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">6D</a>
-            <a href="teleprompter.html?sim=v6e" target="_blank" style="background:#333; color:white; padding:8px; text-decoration:none; font-size:12px; border-radius:6px; text-align:center; font-weight:bold;">6E</a>
-        </div>
+    <!-- Welcome. The first tap also unlocks audio on iOS (it needs a tap).
+         Someone new answers one question, where to start; anyone else goes
+         straight back to where they were. Nothing plays until START. -->
+    <div id="start_overlay" class="welcome" style="display:flex;">
+        <section id="welcome_home" class="welcome-screen">
+            <img src="assets/icons/cv-app-icon.png" alt="" width="80" height="80" class="welcome-icon" loading="eager">
+            <img src="assets/logos/cv-logo-full.svg" alt="ClearVoicing" height="32" class="welcome-logo">
+            <p class="welcome-tagline">Impara a sentire ogni voce dentro gli accordi.</p>
+            <button id="welcome_start" class="welcome-cta" type="button">Inizia</button>
+            <p id="welcome_resume" class="welcome-resume" hidden></p>
+            <div class="welcome-foot">
+                <p class="welcome-build">BUILD 2026-12-19 · v146 — Benvenuto e partenza senza audio automatico</p>
+                <!-- Teleprompter for the videos: kept, out of the way. -->
+                <details class="welcome-extra">
+                    <summary>Teleprompter video</summary>
+                    <div class="welcome-links">
+                    <a href="teleprompter.html?sim=vid1" target="_blank">V1</a>
+                    <a href="teleprompter.html?sim=vid2" target="_blank">V2</a>
+                    <a href="teleprompter.html?sim=vid3" target="_blank">V3</a>
+                    <a href="teleprompter.html?sim=vid4" target="_blank">V4</a>
+                    <a href="teleprompter.html?sim=vid5" target="_blank">V5</a>
+                    <a href="teleprompter.html?sim=v6a" target="_blank">6A</a>
+                    <a href="teleprompter.html?sim=v6b" target="_blank">6B</a>
+                    <a href="teleprompter.html?sim=v6c" target="_blank">6C</a>
+                    <a href="teleprompter.html?sim=v6d" target="_blank">6D</a>
+                    <a href="teleprompter.html?sim=v6e" target="_blank">6E</a>
+                    </div>
+                </details>
+            </div>
+        </section>
+        <section id="welcome_choice" class="welcome-screen welcome-choice" hidden>
+            <h2 class="welcome-title">Da dove vuoi partire?</h2>
+            <div class="welcome-paths" role="radiogroup" aria-label="Percorso">
+                <button class="welcome-path" type="button" role="radio" aria-checked="true" data-path="generale">
+                    <b>Generale</b>
+                    <small>Riconoscere accordi e progressioni: dal maggiore e minore fino al jazz.</small>
+                    <em>Consigliato per cominciare</em>
+                </button>
+                <button class="welcome-path" type="button" role="radio" aria-checked="false" data-path="voci">
+                    <b>Voci</b>
+                    <small>Seguire le singole voci dentro l&rsquo;accordo, partendo da due note.</small>
+                </button>
+                <button class="welcome-path" type="button" role="radio" aria-checked="false" data-path="chitarra">
+                    <b>&#127928; Chitarra</b>
+                    <small>Accordi e giri in posizione aperta, con il suono della chitarra.</small>
+                </button>
+            </div>
+            <button id="welcome_go" class="welcome-cta" type="button">Inizia il percorso</button>
+            <p class="welcome-note">Potrai cambiare quando vuoi dal pulsante &laquo;Esercizio&raquo;, in alto.</p>
+            <div class="welcome-secondary">
+                <button id="welcome_settings" class="welcome-link" type="button">Prima le impostazioni</button>
+                <button id="welcome_free" class="welcome-link" type="button">Altri esercizi</button>
+            </div>
+        </section>
     </div>
 
     <!-- Exercise picker sheet. These are the same <select> elements that used
@@ -373,22 +408,22 @@
         </div>
     </div>
 
-    <script src="js/supabase-client.js?v=145"></script>
-    <script src="js/adaptive.js?v=145"></script>
+    <script src="js/supabase-client.js?v=146"></script>
+    <script src="js/adaptive.js?v=146"></script>
     <!-- In a Capacitor iOS build window.Capacitor is injected before app JS.
          This bridge is a no-op in Safari/PWA/desktop and keeps those paths unchanged. -->
-    <script src="js/native_audio_bridge.js?v=145"></script>
-    <script src="js/audio_engine.js?v=145"></script>
-    <script src="js/music_engine.js?v=145"></script>
-    <script src="js/content.js?v=145"></script>
-    <script src="js/exercises/common.js?v=145"></script>
-    <script src="js/exercises/chord.js?v=145"></script>
-    <script src="js/exercises/progression.js?v=145"></script>
-    <script src="js/exercises/voice.js?v=145"></script>
-    <script src="js/curriculum.js?v=145"></script>
-    <script src="js/gui.js?v=145"></script>
-    <script src="js/coach.js?v=145"></script>
-    <script src="js/main.js?v=145"></script>
+    <script src="js/native_audio_bridge.js?v=146"></script>
+    <script src="js/audio_engine.js?v=146"></script>
+    <script src="js/music_engine.js?v=146"></script>
+    <script src="js/content.js?v=146"></script>
+    <script src="js/exercises/common.js?v=146"></script>
+    <script src="js/exercises/chord.js?v=146"></script>
+    <script src="js/exercises/progression.js?v=146"></script>
+    <script src="js/exercises/voice.js?v=146"></script>
+    <script src="js/curriculum.js?v=146"></script>
+    <script src="js/gui.js?v=146"></script>
+    <script src="js/coach.js?v=146"></script>
+    <script src="js/main.js?v=146"></script>
 
 </body>
 </html>
