@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Canta con Lu in 3D · bozza 5</title>
+<title>Canta con Lu in 3D · bozza 6</title>
 <meta name="robots" content="noindex">
 <base href="/vesti/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,7 +142,7 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 <div class="page">
   <header class="top">
     <h1>Canta con Lu in 3D</h1>
-    <p>Bozza 5. Gli occhi delle due Lu nuove adesso sono inclinati «a tetto» come nei tuoi fogli: le due iridi, ovali, convergono verso l’alto. Tocca «Lu» nella scena: quella nuova viene vicino, guardale gli occhi.</p>
+    <p>Bozza 6. Il becco adesso è una piramide cava divisa in due, come nei tuoi fogli: gli angoli della bocca restano uniti e, a becco aperto, si vede l’interno. Le iridi ora convergono verso l’alto. Tocca «Lu» nella scena: quella nuova viene vicino.</p>
   </header>
 
   <div class="seg" id="skySeg" role="group" aria-label="Ora del giorno">
@@ -169,13 +169,12 @@ body.full .trailBtn, body.full .luBtn { bottom: 78px; }
 
     <div class="side">
       <section class="card" id="info">
-        <h2>Cosa è cambiato dalla bozza 4</h2>
+        <h2>Cosa è cambiato dalla bozza 5</h2>
         <dl class="facts">
-          <div><dt>Occhi a tetto</dt><dd>Ho misurato i tuoi fogli: ogni occhio è un ovale inclinato, con la cima verso il centro del viso. I miei erano dritti e paralleli. Adesso sono inclinati di 13-14 gradi, e le iridi con loro.</dd></div>
-          <div><dt>Le iridi</dt><dd>Sono ovali, non più tonde. Stanno più verso il becco e più in basso, fino quasi a toccare il bordo interno: il bianco resta solo sopra e di fuori.</dd></div>
-          <div><dt>Le sopracciglia</dt><dd>Salgono verso il centro, come nei disegni. Prima scendevano, e davano un’aria severa.</dd></div>
-          <div><dt>Ciglia e luce</dt><dd>La riga scura è più spessa in alto e di fuori, come una riga di ciglia; la palpebra a riposo quasi non si vede. Il punto di luce grande è in alto a destra, come nei tuoi fogli.</dd></div>
-          <div><dt>Da sapere</dt><dd>La «Lu di prima» è rimasta com’era, per confronto. Tramonto e notte sono ancora le immagini piccole, quindi un po’ sfocate.</dd></div>
+          <div><dt>Il becco</dt><dd>Non più due coni pieni, ma una piramide cava: la base è un rombo sulla faccia, divisa in due lungo la bocca. La metà sotto gira su un perno che passa per i due angoli della bocca, quindi gli angoli restano sempre uniti. A becco aperto si vede l’interno scuro con la lingua. In alto ci sono le due narici.</dd></div>
+          <div><dt>Attaccato alla faccia</dt><dd>La base del becco segue la curva della testa: non resta più un vuoto fra la parte sopra e quella sotto.</dd></div>
+          <div><dt>Le iridi</dt><dd>Nella bozza 5 convergevano verso il basso, al contrario dei tuoi fogli: avevo girato l’inclinazione dalla parte sbagliata. Adesso l’ho misurata: nella vivace occhi e iridi pendono di 11-15 gradi «a tetto», come nel disegno. Le iridi sono anche più spostate verso il becco, fin quasi al bordo.</dd></div>
+          <div><dt>Da sapere</dt><dd>Visto di lato il becco è ancora un po’ più piccolo che nel foglio; di fronte e di tre quarti, come si vede nel gioco, le misure sono quelle del disegno. La «Lu di prima» è rimasta com’era, per confronto.</dd></div>
         </dl>
       </section>
       <aside class="card tasks" aria-label="Cosa provare">
@@ -396,7 +395,7 @@ window.Stili = {};
     { id: 'pieno', t: 'Tocca «Ingrandisci» e gioca a tutto schermo, poi «Chiudi».' },
     { id: 'copy', t: 'Rispondi alle domande in fondo e tocca «Copia le risposte».' }
   ];
-  var KEY = 'lu-3d-bozza5-compiti', doneT = {};
+  var KEY = 'lu-3d-bozza6-compiti', doneT = {};
   try { doneT = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { doneT = {}; }
   function task(id) {
     if (doneT[id] || !TASKS.some(function (t) { return t.id === id; })) return;
@@ -416,7 +415,7 @@ window.Stili = {};
   var QS = [
     { id: 'q1', q: 'Quale Lu preferisci?', o: ['la vivace (occhi grandi, becco aperto)', 'la tenera (rosa chiaro, becco chiuso)', 'quella di prima', 'nessuna, ne disegno altre'] },
     { id: 'q2', q: 'Lo sguardo adesso è quello dei tuoi disegni?', o: ['sì', 'meglio, ma non ancora', 'no, è ancora lontano'] },
-    { id: 'q3', q: 'Il resto di Lu (testa, becco, corpo, ali) somiglia al disegno?', o: ['sì, va bene così', 'si riconosce, ma è troppo semplice', 'no, non le somiglia'] },
+    { id: 'q3', q: 'Il becco adesso somiglia a quello del tuo disegno?', o: ['sì', 'meglio, ma non ancora', 'no'] },
     { id: 'q4', q: 'I cieli dipinti stanno bene dietro al mondo 3D?', o: ['sì', 'sì, ma il mondo davanti stona', 'no, meglio i cieli di prima'] },
     { id: 'q5', q: 'Quale cielo per la prima tappa?', o: ['Giorno', 'Tramonto', 'Notte', 'tutti e tre, uno per tappa'] },
     { id: 'q6', q: 'Quale scia preferisci?', o: ['scintille', 'nastro di luce', 'nessuna'] },
@@ -428,7 +427,7 @@ window.Stili = {};
       : '<div class="opts">' + q.o.map(function (o, i) { return '<label><input type="radio" name="' + q.id + '" id="' + q.id + '_' + i + '" value="' + esc(o) + '">' + esc(o) + '</label>'; }).join('') + '</div>') + '</div>';
   }).join('');
   $('copyAns').addEventListener('click', function () {
-    var text = 'Risposte sulla bozza 5 di Canta con Lu in 3D\n' + QS.map(function (q) {
+    var text = 'Risposte sulla bozza 6 di Canta con Lu in 3D\n' + QS.map(function (q) {
       var a;
       if (q.text) a = $(q.id).value.trim();
       else { var c = document.querySelector('input[name="' + q.id + '"]:checked'); a = c ? c.value : ''; }

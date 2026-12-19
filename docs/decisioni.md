@@ -489,3 +489,30 @@ Le decisioni dell'app principale ClearVoicing stanno in `WebVersion/AI_MEMORY.md
 - **Non verificato:** l'iPhone vero e Safari.
 - **La farebbe rivedere:** come per la bozza 4. Se lo sguardo non convince ancora, si passa a un modello fatto da un
   servizio immagine-3D o da un modellatore, partendo dal foglio scelto.
+
+## 2026-12-19 · Canta con Lu in 3D: bozza 6 (becco a piramide cava, occhi davvero «a tetto»)
+
+- **Osservazione di Lorenzo sulla bozza 5:** il becco sembrava due coni di plastica pieni piantati nella faccia,
+  con un vuoto fra la parte sopra e quella sotto; nei suoi fogli è una piramide cava, aperta dentro, e le estremità
+  delle due metà si toccano agli angoli della bocca. Inoltre le iridi convergevano verso il basso, non verso l'alto.
+- **Correzione di un mio errore:** nella bozza 5 avevo scritto «occhi a tetto», ma nel modello l'inclinazione era
+  stata girata dalla parte opposta (a V) dopo un controllo a occhio sbagliato. Adesso è misurata due volte: sui
+  fogli (vivace: occhi +8 / -12 gradi, iridi +11 / -14) e sul modello, proiettato di fronte (vivace: occhi +4 / -4,
+  iridi +14 / -14; tenera: iridi +18 / -18). Le sopracciglia sono state separate dagli occhi e non sono cambiate:
+  salgono verso il centro, come nei fogli.
+- **Decisione sul becco:** ogni metà è un guscio cavo con la sezione a rombo arrotondato, spesso, con il bordo
+  tondo; la metà sotto gira su un perno che passa per i due angoli della bocca, così gli angoli restano uniti a
+  becco aperto o chiuso. La base segue la curva della faccia. Dentro: gola scura e, nella vivace (becco aperto),
+  la lingua. Sopra, due narici. Nella vivace la metà sotto è a U, come nel foglio; nella tenera il becco è chiuso.
+- **Misure del becco rispetto alla distanza fra gli occhi (modello / foglio):** vivace larghezza 0,65 / 0,64,
+  sopra gli angoli 0,24 / 0,26, sotto 0,33 / 0,37; tenera 0,62 / 0,62, 0,24 / 0,26, 0,21 / 0,21.
+- **Alternativa scartata:** tenere i coni pieni e solo dipingere una bocca scura fra i due. Di tre quarti si
+  vedeva comunque il vuoto all'attacco e mancava l'interno aperto che c'è nei disegni.
+- **Verificato:** fogli affiancati ai modelli di fronte, di tre quarti e di lato; primo piano e battito di ciglia
+  nel gioco; 134 prove con tocchi veri su iPhone SE e iPhone 13 simulati, tutte passate; le 97 prove del progetto
+  passano ancora.
+- **Non verificato:** l'iPhone vero e Safari.
+- **Da sapere:** visto di lato il becco resta un po' più piccolo che nel foglio (la testa tonda ne copre la base);
+  nel gioco Lu si vede di tre quarti, dove le misure tornano.
+- **La farebbe rivedere:** se il becco convince ma il resto no, il passo successivo resta un modello fatto da un
+  servizio immagine-3D o da un modellatore, partendo dal foglio scelto.
