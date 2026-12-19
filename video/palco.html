@@ -47,6 +47,10 @@ body{font-family:Inter,system-ui,sans-serif;color:#F4F7FF;
 #outro .logo{height:96px;margin:0 0 14px;opacity:0;transition:opacity .4s ease}
 #outro .logo svg{height:96px;width:384px;display:block}
 #outro .logo.on{opacity:1}
+/* finale senza schede: logo e invito grandi */
+#outro.grande{top:640px}
+#outro.grande .logo,#outro.grande .logo svg{height:170px;width:680px}
+#outro.grande .cta{font-size:54px;padding:24px 56px;margin-top:44px}
 .card{display:flex;align-items:center;background:#16224A;border:2px solid #2B3B6E;border-radius:30px;padding:22px 28px;
  opacity:0;transform:translateY(30px) scale(.97);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
 .card.on{opacity:1;transform:none}
@@ -69,6 +73,7 @@ body{font-family:Inter,system-ui,sans-serif;color:#F4F7FF;
 .sc-dots{height:250px;display:flex;flex-direction:column-reverse;align-items:center;gap:14px}
 .sc-dots i{display:block;width:36px;height:36px;border-radius:50%}
 .sc-col b{display:block;font-weight:900;font-size:38px;margin-top:14px}
+.sc-col b.sc-n{font-size:64px;margin-top:18px;color:#55EFC4}
 .sc-col small{display:block;font-weight:700;font-size:24px;color:#A9B8DA;margin-top:4px}
 .sc-timbri{display:flex;align-items:center;gap:12px;margin-top:30px;opacity:0;transform:translateY(20px);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
 .sc-timbri.on{opacity:1;transform:none}
@@ -125,7 +130,7 @@ window.nodot=()=>d.classList.remove('on','down');
 const svgLogo={};
 window.preloadLogo=async url=>{if(!svgLogo[url])svgLogo[url]=(await (await fetch(url)).text()).replace(/<\?xml[^>]*\?>/,'');
  await document.fonts.load('700 52px "Playfair Display"');return true};
-window.outro=(cards,cta,logo)=>{$('win').classList.add('away');const o=$('outro');
+window.outro=(cards,cta,logo)=>{$('win').classList.add('away');const o=$('outro');o.classList.toggle('grande',!(cards&&cards.length));
  o.innerHTML=(logo?`<div class="logo">${svgLogo[logo]||''}</div>`:'')+(cards||[]).map(c=>`<div class="card"><b>${esc(c.n)}</b><span>${esc(c.t)}<small>${esc(c.s||'')}</small></span></div>`).join('')+(cta?`<div class="cta">${esc(cta)}</div>`:'');
  const lg=o.querySelector('.logo');if(lg)setTimeout(()=>lg.classList.add('on'),40);
  o.querySelectorAll('.card,.cta').forEach((c,i)=>setTimeout(()=>c.classList.add('on'),200+i*280))};

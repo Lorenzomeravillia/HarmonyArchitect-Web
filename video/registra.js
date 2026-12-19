@@ -89,20 +89,24 @@ let pagina=null;
   let b=await l.boundingBox();for(let i=0;fermo&&i<15;i++){await wait(60);const c=await l.boundingBox();
    const fermo=Math.abs(c.x-b.x)<1&&Math.abs(c.y-b.y)<1;b=c;if(fermo)break}
   return {x:b.x+b.width/2,y:b.y+b.height/2,b}};
+ // ogni scritta che compare, con l'istante: serve a controllare che si legga in tempo (leggibilita.py)
+ let tZero=null;const testi=[];const scritta=(tipo,t)=>testi.push([tZero==null?0:(Date.now()-tZero)/1000,tipo,t]);
  const h={page,frame,wait,box,
-  cap:(t,s,now)=>page.evaluate(([t,s,n])=>cap(t,s,n),[t,s||'',!!now]),
-  say:(t,now)=>page.evaluate(([t,n])=>say(t,n),[t,!!now]),
+  cap:(t,s,now)=>{scritta('titolo',[t,s].filter(Boolean).join(' / '));return page.evaluate(([t,s,n])=>cap(t,s,n),[t,s||'',!!now])},
+  say:(t,now)=>{scritta('pillola',t||'');return page.evaluate(([t,n])=>say(t,n),[t,!!now])},
   big:t=>page.evaluate(t=>big(t),t),
   camera:(top,ms,s)=>page.evaluate(([t,m,s])=>camera(t,m,s),[top,ms,s]),
   nodot:()=>page.evaluate(()=>nodot()),
   dot:async sel=>{const p=await box(sel);await page.evaluate(([x,y])=>dot(x,y,true),[p.x,p.y])},
-  outro:(cards,cta,logo)=>page.evaluate(([c,t,l])=>outro(c,t,l),[cards,cta,logo]),
+  outro:(cards,cta,logo)=>{scritta('finale',[...(cards||[]).map(c=>[c.n,c.t,c.s].filter(Boolean).join(' ')),cta||''].filter(Boolean).join(' / '));
+   return page.evaluate(([c,t,l])=>outro(c,t,l),[cards,cta,logo])},
   mark:null,
  };
  if(COP.prepara)await COP.prepara(h);                             // prima del lampo: non entra nel video
  await wait(500);
  await page.evaluate(()=>{window.__snd=[]});
  await page.evaluate(()=>flash());const tStart=(Date.now()-t0)/1000;const LEAD=.45;
+ tZero=t0+(tStart+LEAD)*1000;
  const ev=[];const mark=k=>ev.push([(Date.now()-t0)/1000-tStart-LEAD,k]);h.mark=mark;
  // un tocco "vero": il dito arriva, preme (cerchio pieno + onda), rilascia
  h.tap=async(sel,o={})=>{const {hold=140,after=420,glide=380}=o;
@@ -129,7 +133,7 @@ let pagina=null;
  const vStart=fi/60+LEAD,dur=tEnd-tStart-LEAD;
  const suoni=snd.map(s=>({...s,t:(s.t-t0)/1000-tStart-LEAD})).filter(s=>s.t>=0);
  const evf=path.join(OUT,'eventi.json');
- fs.writeFileSync(evf,JSON.stringify({durata:dur,tocchi:ev.filter(e=>e[0]>=0),suoni,musica:h.musica||COP.musica||null},null,1));
+ fs.writeFileSync(evf,JSON.stringify({durata:dur,tocchi:ev.filter(e=>e[0]>=0),suoni,musica:h.musica||COP.musica||null,testi:testi.map(([t,k,x])=>[Math.max(0,t),k,x])},null,1));
  const wav=path.join(OUT,'colonna.wav');
  execFileSync('python3',[path.join(__dirname,'colonna.py'),evf,wav],{stdio:'inherit'});
  const mp4=path.join(OUT,COP.uscita||'reel.mp4');

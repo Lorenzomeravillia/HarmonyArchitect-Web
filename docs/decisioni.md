@@ -590,4 +590,13 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
 - **La farebbe rivedere:** i dati veri (quanti restano oltre i 3 secondi e fino alla fine); un pubblico diverso da
   quello scelto (per esempio insegnanti o cori interi); commenti che mostrano che «Quante note senti?» non è
   chiaro.
+- **Revisione dopo la prima visione di Lorenzo:** troppo testo che scorreva troppo in fretta. Misurato: 14 scritte
+  su 17 restavano meno del tempo per leggerle due volte a 3 parole al secondo (regola delle guide sul testo nei
+  video brevi: https://www.overseeros.com/blog/how-long-should-on-screen-text-stay-youtube ·
+  https://www.ssw.com.au/rules/post-production-do-you-give-enough-time-to-read-texts-in-your-videos).
+  Decisione: un titolo per scena, niente sottotitoli, niente schede di testo, niente nomi degli accordi e delle
+  voci. Tolte le scene «Non è colpa tua» (con la fonte) e «Il resto ti sfugge» (suonare a orecchio, trascrivere,
+  cantare in coro): il loro contenuto va nella didascalia del post (`video/didascalia.txt`). Il finale è logo e
+  «Link in bio». Risultato: 34 s, 10 scritte, tutte leggibili in tempo; il controllo è `video/leggibilita.py`.
+  Il silenzio di 2 s mentre la fascia si apre è ora riempito dalle quattro note dell'accordo, dal basso in su.
 

@@ -8,7 +8,7 @@
 //   voci.lampo(i)              un lampo su tutte le voci dell'accordo i
 //   voci.via()                 nasconde il grafico
 //   carte(items) / carte(null) schede con icona disegnata (chitarra, spartito, coro)
-//   scala() / scala(null)      i livelli: da 2 a 5 voci, poi i tre gradini di timbro
+//   scala(o) / scala(null)     i livelli: da 2 a 5 voci, poi i tre gradini di timbro; {semplice:true}: solo pallini e numeri
 //   logoGrande(url, frase)     il logo grande al centro con una frase sotto; logoGrande(null) lo toglie
 //   fonte(testo)               una riga piccola con la fonte di un'affermazione; fonte(null) la toglie
 //   app(on)                    mostra o nasconde la finestra con l'app
@@ -176,15 +176,17 @@
     const old = $('scala');
     if (old) { old.classList.add('via'); setTimeout(() => old.remove(), 420); }
     if (on === null) return;
+    const semplice = !!(on && on.semplice);
     const box = document.createElement('div'); box.id = 'scala';
     const cols = [[2, 'Bicordi'], [3, 'Triadi'], [4, '+ il basso'], [5, 'Settime']];
     const colori = n => n === 2 ? [COL[1], COL[3]] : n === 3 ? [COL[1], COL[2], COL[3]] : n === 4 ? [COL[0], COL[1], COL[2], COL[3]] : [COL[0], COL[1], COL[2], '#E8873D', COL[3]];
     box.innerHTML = `<div class="sc-cols">` + cols.map(([n, t]) =>
-      `<div class="sc-col"><div class="sc-dots">${colori(n).map(c => `<i style="background:${c}"></i>`).join('')}</div><b>${n} voci</b><small>${t}</small></div>`).join('') +
-      `</div><div class="sc-timbri"><span>Strumenti diversi</span><em>→</em><span>Tutti uguali</span><em>→</em><span>Uno solo</span></div>`;
+      `<div class="sc-col"><div class="sc-dots">${colori(n).map(c => `<i style="background:${c}"></i>`).join('')}</div>` +
+      (semplice ? `<b class="sc-n">${n}</b>` : `<b>${n} voci</b><small>${t}</small>`) + `</div>`).join('') + `</div>` +
+      (semplice ? '' : `<div class="sc-timbri"><span>Strumenti diversi</span><em>→</em><span>Tutti uguali</span><em>→</em><span>Uno solo</span></div>`);
     layer().appendChild(box);
     box.querySelectorAll('.sc-col').forEach((c, i) => setTimeout(() => c.classList.add('on'), 100 + i * 330));
-    setTimeout(() => box.querySelector('.sc-timbri').classList.add('on'), 100 + 4 * 330 + 150);
+    const tb = box.querySelector('.sc-timbri'); if (tb) setTimeout(() => tb.classList.add('on'), 100 + 4 * 330 + 150);
   }
 
   function logoGrande(url, frase) {

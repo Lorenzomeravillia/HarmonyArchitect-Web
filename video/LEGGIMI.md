@@ -6,7 +6,7 @@ l'app vera. I video **non** stanno nel repository: si rigenerano con un comando.
 | Copione | Video | Cosa racconta |
 |---|---|---|
 | `copione.js` | `out/clearvoicing-reel.mp4` (30 s) | una funzione: la sfida «quale voce si muove?» |
-| `copione-generale.js` | `out-generale/clearvoicing-presentazione.mp4` (37 s) | l'app in generale: il bisogno, poi il metodo |
+| `copione-generale.js` | `out-generale/clearvoicing-presentazione.mp4` (34 s) | l'app in generale: il bisogno, poi il metodo |
 
 ## Rifarlo
 
@@ -16,6 +16,7 @@ Dalla radice del repository:
 python3 video/scarica_campioni.py      # solo la prima volta: i campioni che l'app non ospita
 node video/registra.js                                                   # il Reel della sfida
 node video/registra.js video/copione-generale.js video/out-generale      # la presentazione generale
+python3 video/leggibilita.py video/out-generale/eventi.json             # ogni scritta si legge in tempo?
 ```
 
 Il risultato è nella cartella indicata (di solito `video/out/`):
@@ -67,20 +68,35 @@ sassofono, Si♭ → Si). Se l'app cambia il modo di scegliere le domande, il se
 ## Il copione della presentazione generale (`copione-generale.js`)
 
 Segue lo schema classico della pubblicità: prima il bisogno di chi guarda, poi il prodotto. Chi guarda è
-il protagonista; l'app è la guida che gli dà un metodo.
+il protagonista; l'app è la guida che gli dà un metodo. Un titolo per scena, senza sottotitoli: i
+dettagli stanno nella didascalia del post (`didascalia.txt`).
 
-| Tempo | Scena | Schema |
+| Tempo | Titolo | Cosa si vede e si sente |
 |---|---|---|
-| 0–4 s | «Quante note *senti*?»: tre accordi al pianoforte, disegnati come un'unica fascia bianca; poi «Sono *quattro*» e la fascia si apre in quattro linee colorate | aggancio: domanda d'ascolto e risposta che sorprende |
-| 4–9 s | «Senti *la più alta*», poi «Non è *colpa tua*: l'orecchio dà la precedenza alla voce più alta» (con la fonte) | problema, con empatia e un dato vero |
-| 9–13 s | «Il resto *ti sfugge*»: suonare a orecchio, trascrivere, cantare in un coro | quanto costa il problema |
-| 13–21 s | «Immagina di sentirle *tutte*»: ogni voce suona da sola, poi tutte insieme, «Ogni voce, *chiara*» | il desiderio, fatto sentire |
-| 21–24 s | «L'orecchio *si allena*» e il logo | la guida |
-| 24–33 s | Il piano in tre passi, con l'app vera: ascolta, rispondi, sali di livello | il metodo |
-| 33–37 s | «Senti *ogni voce*», tre schede, «Link in bio» | l'invito |
+| 0–3 s | «Quante note *senti*?» | tre accordi al pianoforte, disegnati come un'unica fascia bianca |
+| 3–5 s | «Sono *quattro*» | la fascia si apre in quattro linee colorate mentre le quattro note entrano dal basso in su |
+| 5–9 s | «Senti *la più alta*» | resta accesa solo la voce in alto |
+| 9–14 s | «Immagina di sentirle *tutte*» | ogni voce suona da sola, con un punto che la percorre |
+| 14–17 s | «Ogni voce, *chiara*» | tutte le voci insieme, accese |
+| 17–20 s | «L'orecchio *si allena*» | il logo |
+| 20–26 s | «Quale voce *si muove*?» | l'app vera: START, i due accordi, la risposta giusta, le note |
+| 26–30 s | «Da *2 a 5* voci» | la scala dei livelli |
+| 30–34 s | «Senti *ogni voce*» | logo e «Link in bio» |
 
 L'esempio musicale è un II–V–I in Do a quattro voci (Rem7 → Sol7 → Domaj7): le voci interne si muovono
 di mezzo tono, proprio il movimento che di solito sfugge.
+
+## Leggibilità
+
+`leggibilita.py` legge `eventi.json` e controlla ogni scritta: deve restare almeno 1,5 s e almeno il tempo
+per leggerla due volte a 3 parole al secondo (titolo e sottotitolo contano insieme). La regola è più
+lenta dei sottotitoli dei film perché intanto si guardano le immagini. Misure al 19/12/2026:
+
+| Video | Scritte troppo veloci |
+|---|---|
+| presentazione generale, prima versione (37 s) | 14 su 17 |
+| presentazione generale, versione attuale (34 s) | 0 su 10 |
+| Reel della sfida (`copione.js`) | 9 su 12 |
 
 ## Regole per Instagram usate qui
 
