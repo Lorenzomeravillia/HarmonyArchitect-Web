@@ -1549,13 +1549,6 @@ canvas {
 .welcome-resume { color: var(--text-muted); font-size: 14px; margin: -6px 0 0; }
 .welcome-foot { margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .welcome-build { color: var(--cyan); font-size: 11px; font-family: monospace; opacity: 0.8; margin: 0; }
-.welcome-extra { font-size: 12px; color: var(--text-muted); }
-.welcome-extra summary { cursor: pointer; padding: 6px 10px; }
-.welcome-links { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
-.welcome-links a {
-    background: var(--overlay-soft); color: var(--text-primary); padding: 8px; border-radius: 6px;
-    text-decoration: none; font-weight: 700; text-align: center;
-}
 .welcome-title { font-size: 22px; margin: 0; }
 .welcome-paths { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .welcome-path {

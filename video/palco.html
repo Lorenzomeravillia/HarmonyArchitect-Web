@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Palco del video</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Playfair+Display:wght@700&display=block" rel="stylesheet">
+<style>
+/* Palco di un Reel (1080×1920, verticale). L'app vera sta in una finestra ingrandita, con una
+   "telecamera" che si sposta sulla parte in uso. Scritte e app stanno nella zona che Instagram non
+   copre: niente di importante nel 14% in alto, nel 26% in basso e a destra oltre 930 px.
+   Lo pilota registra.js con: cap(), say(), big(), camera(), finestra(), dot(), press(), release(),
+   nodot(), outro(), flash(). */
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;color:#F4F7FF;
+ background:radial-gradient(120% 70% at 50% 30%,#1C2A55 0%,#0A1128 62%,#070C1D 100%)}
+#caps{position:absolute;left:90px;right:150px;top:286px;height:170px}
+.cap{position:absolute;left:0;right:0;top:0;transition:opacity .28s ease,transform .4s cubic-bezier(.23,1,.32,1)}
+.cap.out{opacity:0;transform:translateY(-16px)}
+.cap.pre{opacity:0;transform:translateY(18px)}
+.cap h1{font-weight:900;font-size:74px;line-height:1.02;letter-spacing:-.02em;margin:0}
+.cap h1 em{font-style:normal;color:#55EFC4}
+.cap p{font-weight:700;font-size:34px;line-height:1.2;margin:10px 0 0;color:#A9B8DA}
+#say{position:absolute;left:90px;top:470px;display:flex;align-items:center;max-width:840px;
+ background:#F4F7FF;color:#0A1128;border-radius:999px;padding:12px 26px 12px 16px;font-weight:800;font-size:32px;line-height:1.15;
+ box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:0;transform:translateY(8px) scale(.98);transition:opacity .25s ease,transform .4s cubic-bezier(.23,1,.32,1)}
+#say.on{opacity:1;transform:none}
+#say i{flex:none;width:26px;height:26px;border-radius:50%;border:4px solid #2EC4B6;margin-right:14px}
+#say span{transition:opacity .11s ease}
+#say span.swap{opacity:0}
+#win{position:absolute;left:150px;top:560px;width:780px;height:860px;border-radius:44px;overflow:hidden;background:#0A1128;
+ border:6px solid #2B3B6E;box-shadow:0 34px 80px rgba(0,0,0,.55);transition:opacity .4s ease,transform .6s cubic-bezier(.23,1,.32,1)}
+#win.away{opacity:0;transform:translateY(60px) scale(.94)}
+#app{position:absolute;left:0;top:0;border:0;transform-origin:0 0;display:block;transition:transform .7s cubic-bezier(.45,0,.2,1)}
+#big{position:absolute;left:150px;top:560px;width:780px;height:860px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:8}
+#big b{font-weight:900;font-size:300px;line-height:1;color:#fff;text-shadow:0 10px 50px rgba(0,0,0,.7),0 0 4px rgba(0,0,0,.6);opacity:0;transform:scale(1.25);transition:opacity .18s ease,transform .45s cubic-bezier(.23,1,.32,1)}
+#big b.on{opacity:.92;transform:scale(1)}
+#dot{position:absolute;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;background:rgba(255,255,255,.45);border:5px solid #fff;
+ box-shadow:0 6px 22px rgba(0,0,0,.35);opacity:0;transform:scale(.6);pointer-events:none;z-index:10;transition:opacity .2s ease,transform .2s ease}
+#dot.on{opacity:.9;transform:scale(1)}
+#dot.down{transform:scale(.82);background:#2EC4B6;opacity:.8;border-color:#2EC4B6;transition:opacity .2s ease,transform .09s ease,background-color .09s ease}
+#dot.glide{transition:opacity .2s ease,transform .2s ease,left .38s cubic-bezier(.45,0,.2,1),top .38s cubic-bezier(.45,0,.2,1)}
+.ripple{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:5px solid #55EFC4;pointer-events:none;z-index:9;animation:rip 560ms cubic-bezier(.23,1,.32,1) forwards}
+@keyframes rip{from{transform:scale(.6);opacity:.95}to{transform:scale(2.1);opacity:0}}
+#outro{position:absolute;left:90px;right:150px;top:560px;display:grid;gap:20px;pointer-events:none}
+#outro .logo{height:96px;margin:0 0 14px;opacity:0;transition:opacity .4s ease}
+#outro .logo svg{height:96px;width:384px;display:block}
+#outro .logo.on{opacity:1}
+.card{display:flex;align-items:center;background:#16224A;border:2px solid #2B3B6E;border-radius:30px;padding:22px 28px;
+ opacity:0;transform:translateY(30px) scale(.97);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.card.on{opacity:1;transform:none}
+.card b{font-weight:900;font-size:62px;line-height:1;min-width:150px;color:#55EFC4;letter-spacing:-.02em}
+.card span{font-weight:800;font-size:34px;line-height:1.2}
+.card small{display:block;font-size:26px;color:#A9B8DA;font-weight:700;margin-top:4px}
+.cta{margin-top:18px;justify-self:start;background:linear-gradient(135deg,#4A65A5,#2EC4B6);border-radius:999px;padding:18px 40px;
+ font-weight:900;font-size:40px;opacity:0;transform:translateY(20px);transition:opacity .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.cta.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div id="sync" style="position:absolute;left:0;top:0;width:14px;height:14px;z-index:99"></div>
+<div id="caps"></div>
+<div id="say"><i></i><span></span></div>
+<div id="win"><iframe id="app" name="app" title="App"></iframe></div>
+<div id="big"><b></b></div>
+<div id="dot"></div>
+<div id="outro"></div>
+<script>
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const $=id=>document.getElementById(id);
+// L'app: viewport w×h, ingrandita di s e centrata in orizzontale nella finestra.
+let S=1,W=390,TOP=0;
+window.finestra=(w,h,s)=>{W=w;S=s;const a=$('app');a.style.width=w+'px';a.style.height=h+'px';camera(0,0)};
+// La telecamera: mostra l'app a partire dalla riga top (in pixel dell'app); s cambia l'ingrandimento.
+window.camera=(top,ms,s)=>{TOP=top;if(s)S=s;const a=$('app');a.style.transitionDuration=(ms==null?700:ms)+'ms';
+ const x=Math.round((780-12-W*S)/2);a.style.transform=`translate(${x}px,${-Math.round(top*S)}px) scale(${S})`};
+let curCap=null;
+// Titolo: *parola* diventa colorata. now=true: compare subito (il primo fotogramma del video).
+window.cap=(t,s,now)=>{const box=$('caps');if(curCap){const o=curCap;o.classList.add('out');setTimeout(()=>o.remove(),420)}
+ const c=document.createElement('div');c.className='cap'+(now?'':' pre');
+ c.innerHTML=`<h1>${esc(t).replace(/\*(.+?)\*/g,'<em>$1</em>')}</h1>${s?`<p>${esc(s)}</p>`:''}`;
+ const prima=!!curCap;box.appendChild(c);if(!now){void c.offsetWidth;setTimeout(()=>c.classList.remove('pre'),prima?260:110)}curCap=c};
+window.say=(t,now)=>{const e=$('say'),sp=e.querySelector('span');if(!t){e.classList.remove('on');return}
+ if(!e.classList.contains('on')){sp.textContent=t;if(now)e.style.transition='none';void e.offsetWidth;e.classList.add('on');if(now){void e.offsetWidth;e.style.transition=''}return}
+ sp.classList.add('swap');setTimeout(()=>{sp.textContent=t;sp.classList.remove('swap')},110)};
+// Numero grande sopra la finestra (conto alla rovescia); null lo toglie.
+window.big=t=>{const b=$('big').querySelector('b');if(t==null){b.classList.remove('on');return}
+ b.classList.remove('on');b.textContent=t;void b.offsetWidth;b.classList.add('on')};
+const d=$('dot');
+window.dot=(x,y,glide)=>{d.classList.toggle('glide',!!glide&&d.classList.contains('on'));d.style.left=x+'px';d.style.top=y+'px';d.classList.add('on')};
+window.press=()=>{d.classList.add('down');const r=document.createElement('div');r.className='ripple';r.style.left=d.style.left;r.style.top=d.style.top;document.body.appendChild(r);setTimeout(()=>r.remove(),650)};
+window.release=()=>d.classList.remove('down');
+window.nodot=()=>d.classList.remove('on','down');
+// Finale: logo, schede e invito. cards=[{n,t,s}], cta='Link in bio'
+// Il logo SVG va messo dentro la pagina (non come <img>): solo così usa il suo carattere (Playfair Display).
+const svgLogo={};
+window.preloadLogo=async url=>{if(!svgLogo[url])svgLogo[url]=(await (await fetch(url)).text()).replace(/<\?xml[^>]*\?>/,'');
+ await document.fonts.load('700 52px "Playfair Display"');return true};
+window.outro=(cards,cta,logo)=>{$('win').classList.add('away');const o=$('outro');
+ o.innerHTML=(logo?`<div class="logo">${svgLogo[logo]||''}</div>`:'')+(cards||[]).map(c=>`<div class="card"><b>${esc(c.n)}</b><span>${esc(c.t)}<small>${esc(c.s||'')}</small></span></div>`).join('')+(cta?`<div class="cta">${esc(cta)}</div>`:'');
+ const lg=o.querySelector('.logo');if(lg)setTimeout(()=>lg.classList.add('on'),40);
+ o.querySelectorAll('.card,.cta').forEach((c,i)=>setTimeout(()=>c.classList.add('on'),200+i*280))};
+// Lampo verde nell'angolo: serve per allineare l'audio (resta fuori dal video finale).
+window.flash=()=>{const e=$('sync');e.style.background='#00ff00';setTimeout(()=>{e.style.background='transparent'},350)};
+</script>
+</body>
+</html>

@@ -502,7 +502,7 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
   https://www.nngroup.com/articles/mobile-tutorials/ · https://www.nngroup.com/articles/mobile-app-onboarding/ ·
   https://www.nngroup.com/articles/onboarding-tutorials/
 - **Scelte fatte in cantiere (facili da cambiare):**
-  - i link del Teleprompter video stanno nel benvenuto dentro un riquadro chiuso, invece che in vista;
+  - i link del Teleprompter video stanno nel benvenuto dentro un riquadro chiuso, invece che in vista (tolti del tutto nella v147, vedi sotto);
   - i fumetti e i testi d'aiuto sono stati tradotti in italiano; i nomi dei pulsanti (REVEAL, ARPEGGIATOR, Play
     Next) restano come sono;
   - il primo tentativo metteva i fumetti dopo la prima risposta: nelle schermate coprivano il riscontro
@@ -517,3 +517,38 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
   che non fa per lui e non trova come cambiarlo; richieste di un'introduzione su che cosa insegna l'app.
 - **Corretto insieme:** il riquadro «Loading high-fidelity audio…», nascosto, sporgeva dal bordo alto sui
   telefoni stretti.
+
+## 2026-12-19 · ClearVoicing: via i Teleprompter, Reel di presentazione di prova (v147)
+
+- **Richiesta di Lorenzo:** togliere i Teleprompter e fare un video di presentazione di circa 30 secondi sulle
+  funzioni più interessanti, con un aggancio iniziale costruito sulle pratiche consigliate per Instagram: i primi
+  secondi devono farsi guardare, il resto è per chi è interessato.
+- **Teleprompter:** tolti `WebVersion/teleprompter.html` e il riquadro con i suoi 10 link nel benvenuto (v147).
+  Non toccati: `WebVersion/js/video-sim.js` (un vecchio simulatore che l'app non carica più),
+  `WebVersion/test-simulation.html` e i copioni in `file strategia claude /cv-video-scripts.md`.
+- **Video:** cartella `video/` nella radice (istruzioni in `video/LEGGIMI.md`). Si gira con l'app vera; l'audio si
+  ricostruisce con gli stessi campioni e lo stesso missaggio dell'app, quindi si sente ciò che sentirebbe uno
+  studente. Il video (MP4) non va nel repository.
+- **Struttura (30 s):** sfida d'ascolto subito («Quale voce si muove?», accordi entro il primo secondo, conto
+  alla rovescia, risposta solo dopo); risposta e riascolto con le note; Solo; il percorso da due a cinque note;
+  la scala dei timbri (strumenti diversi, poi tutti clarinetti, poi una chitarra); finale con logo, tre schede e
+  «Provala: link in bio».
+- **Motivo:** le guide sui Reel concordano che chi scorre decide nei primi 1-3 secondi, che serve testo grande
+  dal primo fotogramma (molti guardano senza audio), un cambio di inquadratura ogni 2-3 secondi e nessuna
+  intro con il logo. Una domanda la cui risposta arriva dopo («circuito aperto») trattiene; una sfida
+  d'ascolto è anche la promessa esatta dell'app. Fonti (quasi tutte blog di aziende del settore, non
+  documentazione ufficiale di Instagram): https://www.opus.pro/blog/instagram-reels-hook-formulas ·
+  https://later.com/blog/scroll-stopping-content/ · https://www.inro.social/blog/instagram-reels-3-second-hook-leads ·
+  https://www.kapwing.com/video-editor/instagram-reels/safe-zone ·
+  https://www.inman.com/2025/03/07/head-of-instagram-reveals-secrets-to-social-media-success/
+- **Scelte fatte in cantiere (facili da cambiare nel copione):**
+  - musica solo nel finale: sotto gli accordi coprirebbe le voci da riconoscere;
+  - seme 16: la prima domanda è Sol minore → Sol maggiore e si muove la voce di mezzo (il sassofono, Si♭ → Si);
+  - dopo la risposta si tocca Replay con le note visibili, per non lasciare 4 secondi di silenzio;
+  - testi fra 286 e 1250 px dall'alto e lontani dal bordo destro, dove Instagram mette didascalia e pulsanti.
+- **Da fare prima di pubblicarlo davvero:** citare i campioni (tonejs-instruments di Nicholas Brosowsky, licenza
+  CC-BY 3.0) nella didascalia; nell'app si vedono ancora scritte in inglese (PLAY, REVEAL, «That's the one»).
+- **Scartate:** intro con il logo (fa scorrere via); voce narrante (serve una voce vera e il video deve funzionare
+  anche muto); musica per tutta la durata (copre le voci).
+- **La farebbe rivedere:** i dati veri del Reel (quanti restano oltre i 3 secondi); un pubblico che non conosce
+  gli accordi e non capisce la domanda; l'app che cambia il modo di scegliere le domande (il seme va ricercato).

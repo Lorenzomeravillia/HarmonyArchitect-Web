@@ -82,4 +82,4 @@ Questo documento traccia le decisioni architetturali, i bug fix critici e le sce
 - **`startNewChallenge()` chiude le impostazioni** (dopo un'attesa interna): per aprirle all'ingresso bisogna aspettare che la domanda sia pronta, come fa `enterApp`.
 - **Spiegazioni al momento giusto** (`coach.js`, testi in italiano): dopo un errore, una riga dentro il riscontro (`#fb_tip`, `CVCoach.hint()`) sul primo strumento non ancora spiegato fra Solo, ARPEGGIATOR e Timbre, che intanto si illumina (`.tip-glow`); la prima volta che si aprono le impostazioni, i fumetti dei loro menu (`CVCoach.tips(['settings'])`). *Non mettere fumetti dopo una risposta*: coprivano il riscontro e le note. Gli id sono quelli del giro: ciò che si è visto in un modo non torna nell'altro.
 - **Il giro «?»** apre le impostazioni e le richiude alla fine o con «Salta» (solo se le aveva aperte lui).
-- I link del Teleprompter video sono nel benvenuto, dentro un riquadro chiuso.
+- I Teleprompter video (`teleprompter.html` e i suoi link nel benvenuto) sono stati tolti nella v147, su richiesta di Lorenzo. Il video di presentazione si fa con `video/` nella radice del repository (vedi `video/LEGGIMI.md`).
