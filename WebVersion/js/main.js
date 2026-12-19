@@ -776,10 +776,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             { cat: 'prog',  title: 'Progressions' },
             { cat: 'voice', title: 'Voci' }
         ];
-        // "v2/3": the second voice from the top, of three.
+        // "v2/3b": the second voice from the top, of three over a bass.
         const voiceName = (key) => {
-            const [rank, n] = key.split('/');
-            return (rank === 'v1' ? 'Voce alta' : 'Voce ' + rank.slice(1)) + ' di ' + n;
+            const [rank, set] = key.split('/');
+            return (rank === 'v1' ? 'Voce alta' : 'Voce ' + rank.slice(1)) + ' di ' + parseInt(set, 10)
+                + (/b$/.test(set) ? ' + basso' : '');
         };
 
         let html = '';
@@ -1513,7 +1514,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             overrides = window.adaptiveEngine.selectNextChallengeOverrides(plan.type === 'progression'
                 ? { mode: 'progression', progressions: plan.config.pool.map(CVContent.templateLabel), roots: ROOTS, rootPinned: keyIsPinned }
                 : plan.type === 'voice'
-                ? { mode: 'voice', voices: CVExercises.voice.ranks(plan.config.pairs).map((r, _, all) => all.length + ':' + r) }
+                ? { mode: 'voice', voices: CVExercises.voice.ranks(plan.config).map(r => CVExercises.voice.setKey(plan.config) + ':' + r) }
                 : { mode: 'single', qualities: plan.config.qualities, roots: ROOTS, rootPinned: keyIsPinned });
         }
         if (overrides && overrides.forceRoot && !keyIsPinned) root = overrides.forceRoot;

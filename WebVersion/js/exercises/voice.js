@@ -12,8 +12,9 @@
 const X = window.CVExercises = window.CVExercises || {};
 
 // Voice slots of the upper voices, bottom to top (the engine's convention:
-// 0 = bass, 6 = top, inner voices from 3 up; see AI_MEMORY.md).
-const SLOTS = { 3: [3, 4, 6], 4: [3, 4, 5, 6] };
+// 0 = bass, 6 = top, inner voices from 3 up; see AI_MEMORY.md). Two voices
+// take the outer slots, so in Clear Mix they are clarinet and flute.
+const SLOTS = { 2: [3, 6], 3: [3, 4, 6], 4: [3, 4, 5, 6] };
 const LOW = 48, HIGH = 81, CENTRE = 72;     // upper voices between C3 and A5, the top near C5
 
 const midiOf = (n) => Math.round(69 + 12 * Math.log2(n.frequency / 440));
@@ -39,15 +40,26 @@ function difference(a, b) {
     return diff && Math.abs(diff.semitones) <= 2 ? diff : null;
 }
 
+// How many voices a step uses: `size` upper voices (default: all the chord
+// tones), and the bass under them unless bass is false.
+const sizeOf = (cfg) => cfg.size || window.musicEngine.CHORD_SPELL[cfg.pairs[0][0]].length;
+const hasBass = (cfg) => cfg.bass !== false;
+
 X.voice = {
     type: 'voice',
     difference,
     // The voices a step asks about, as ranks from the top: v1 is the top voice.
-    ranks(pairs) {
-        const n = window.musicEngine.CHORD_SPELL[pairs[0][0]].length;
-        return SLOTS[n].map((_, k) => 'v' + (k + 1));
+    ranks(cfg) {
+        return SLOTS[sizeOf(cfg)].map((_, k) => 'v' + (k + 1));
     },
-    // config: { pairs: [['', 'm'], ['', 'aug'], …] }: qualities one voice apart
+    // The step's set of voices, as a short key: '2', '3', '3b' (three voices
+    // and the bass), '4b'. Smart Practice and the progress map keep voices of
+    // different sets apart: the second voice of three, alone or over a bass,
+    // is not the same thing to hear.
+    setKey(cfg) { return sizeOf(cfg) + (hasBass(cfg) ? 'b' : ''); },
+    // config: { pairs: [['', 'm'], ['', 'aug'], …]: qualities one voice apart,
+    //           size: how many upper voices (2 = a dyad: the moving tone and
+    //                 one other tone of the chord), bass: false for none }
     // env:    { root, forced: a rank Smart Practice wants ('v2'), or null, rng }
     generate(config, env = {}) {
         const me = window.musicEngine;
@@ -67,9 +79,17 @@ X.voice = {
             return { upper, bass: v.find(n => n.voiceIdx === 0) };
         };
         const A = byDegree(qa), B = byDegree(qb);
-        const degrees = me.CHORD_SPELL[qa].map(([, lo]) => lo + 1);
-        const n = degrees.length;
+        const all = me.CHORD_SPELL[qa].map(([, lo]) => lo + 1);
+        const n = sizeOf(config);
+        const bassOn = hasBass(config);
         const slots = SLOTS[n];
+        // The chord tones that sound: all of them, or (fewer voices than
+        // tones) the moving one and others drawn at random, in chord order.
+        const moving = all[diff.index];
+        const others = all.filter(d => d !== moving);
+        while (others.length > n - 1) others.splice(Math.floor(rng() * others.length), 1);
+        const degrees = all.filter(d => d === moving || others.includes(d));
+        const at = degrees.indexOf(moving);
 
         // The voice that moves is chosen FIRST, evenly (or by Smart Practice),
         // then the inversion that puts the moving chord tone there. Left to
@@ -78,7 +98,7 @@ X.voice = {
         const ranks = slots.map((_, k) => 'v' + (k + 1));
         const rank = ranks.includes(env.forced) ? env.forced : ranks[Math.floor(rng() * n)];
         const pos = n - parseInt(rank.slice(1), 10);            // 0 = lowest upper voice
-        const rot = (diff.index - pos + n) % n;
+        const rot = (at - pos + n) % n;
         const order = degrees.map((_, k) => degrees[(rot + k) % n]);
 
         // Close position, each note the next one above; then the octave that
@@ -98,7 +118,7 @@ X.voice = {
         const shift = best ? best.shift : 48;
         let bass = midiOf(A.bass);
         while (bass >= Math.min(stackA[0], stackB[0]) + shift) bass -= 12;
-        const chord = (side, stack) => [moved(side.bass, bass, 0)]
+        const chord = (side, stack) => (bassOn ? [moved(side.bass, bass, 0)] : [])
             .concat(order.map((d, k) => moved(side.upper[d], stack[k] + shift, slots[k])));
 
         const slot = slots[pos];
@@ -113,8 +133,9 @@ X.voice = {
             symbols,
             fixedVoicings: [chord(A, stackA), chord(B, stackB)],
             keyContext: null,
-            meta: { mode: 'voice', voice: rank, voices: n, root, pair: C.qualityKey(qa) + '→' + C.qualityKey(qb) },
-            fam: { cat: 'voice', key: rank + '/' + n },
+            meta: { mode: 'voice', voice: rank, voices: n, bass: bassOn, set: X.voice.setKey(config), root,
+                    pair: C.qualityKey(qa) + '→' + C.qualityKey(qb) },
+            fam: { cat: 'voice', key: rank + '/' + X.voice.setKey(config) },
             itemKey: rank,
             label: symbols.join(' → '),
             prompt: 'Quale voce cambia?',

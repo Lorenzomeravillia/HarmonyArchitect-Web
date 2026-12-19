@@ -162,17 +162,36 @@ module.exports = async function browserTests({ chromium }, check) {
     await page.context().close();
 
     // ── Quale voce cambia? (percorso «Voci») ───────────────────────────────
-    const VOCI = { cv_path_v1: { path: 'voci', current: {}, units: {} } };
     const lines = (page) => page.evaluate(() => [...document.querySelectorAll('.answer-btn')].map(b => b.innerText.replace(/\n/g, ' / ')));
+
+    // La prima tappa: bicordi, due note e nessun basso.
+    page = await open({ cv_path_v1: { path: 'voci', current: {}, units: {} } });
+    s = await state(page);
+    let labels = await lines(page);
+    await page.waitForTimeout(1800);
+    let played = await page.evaluate(() => window.__audio.filter(e => e.chord).map(e => e.chord.join('')));
+    check('bicordi: il percorso Voci parte da due note sole',
+      s.type === 'voice' && s.unit === 'v-2' && played.length >= 2 && played.every(c => c === '36'), s.unit + ' ' + played.join(' '));
+    check('bicordi: due risposte, sopra e sotto, con lo strumento',
+      JSON.stringify(labels) === JSON.stringify(['Alta / Flauto', 'Voce 2 / Clarinetto']), labels.join(' | '));
+    check('bicordi: niente pulsante Solo per il basso', JSON.stringify(s.solo) === JSON.stringify(['Voce 2', 'Alta']), s.solo.join(', '));
+    await answer(page, true);
+    s = await state(page);
+    check('bicordi: dopo la risposta si vedono le quattro note', s.notes === 4 && s.path.units['v-2'].recent === '1', s.notes + ' ' + JSON.stringify(s.path));
+    await page.context().close();
+
+    // La terza tappa: triadi con il basso (le prime due già superate).
+    const VOCI = { cv_path_v1: { path: 'voci', current: { voci: 'v-tri' },
+      units: { 'v-2': { recent: '', items: {}, done: true }, 'v-3': { recent: '', items: {}, done: true } } } };
     page = await open(VOCI);
     s = await state(page);
     check('voci: la domanda è al buio e dice che cosa chiede', s.type === 'voice' && s.unit === 'v-tri' && s.notes === 0 && s.veil && s.prompt === 'Quale voce cambia?', JSON.stringify(s));
-    let labels = await lines(page);
+    labels = await lines(page);
     check('voci: le risposte sono le voci dall\'alto al basso, con lo strumento',
       JSON.stringify(labels) === JSON.stringify(['Alta / Flauto', 'Voce 2 / Sassofono', 'Voce 3 / Clarinetto']), labels.join(' | '));
     check('voci: i pulsanti Solo hanno gli stessi nomi delle risposte', ['Basso', 'Voce 3', 'Voce 2', 'Alta'].every(t => s.solo.includes(t)), s.solo.join(', '));
     await page.waitForTimeout(1800);                            // il secondo accordo arriva dopo un tempo
-    const played = await page.evaluate(() => window.__audio.filter(e => e.chord).map(e => e.chord.length + ':' + e.chordIdx));
+    played = await page.evaluate(() => window.__audio.filter(e => e.chord).map(e => e.chord.length + ':' + e.chordIdx));
     check('voci: si sentono i due accordi, uno dopo l\'altro', played.includes('4:0') && played.includes('4:1'), played.join(' '));
     await answer(page, true);
     s = await state(page);
@@ -289,10 +308,10 @@ module.exports = async function browserTests({ chromium }, check) {
     check('scala: nel percorso Chitarra niente gradini', t.rungs.length === 0 && t.presets === 4, JSON.stringify(t));
     await page.context().close();
 
-    page = await open({ cv_path_v1: { path: 'voci', current: {}, units: { 'v-tri': { recent: '', items: {}, rung: 1 } } } });
+    page = await open({ cv_path_v1: { path: 'voci', current: {}, units: { 'v-2': { recent: '', items: {}, rung: 1 } } } });
     labels = await lines(page);
     t = await timbre(page);
-    check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2', 'Voce 3']), labels.join(' | '));
+    check('scala + voci: con le voci alte sullo stesso strumento le risposte hanno solo il nome', t.preset === 'Clarinetti' && JSON.stringify(labels) === JSON.stringify(['Alta', 'Voce 2']), labels.join(' | '));
     await page.context().close();
 
     check('nessun errore o avviso nella pagina', problems.length === 0, problems.slice(0, 3).join(' | '));

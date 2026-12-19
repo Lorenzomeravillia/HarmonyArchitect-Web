@@ -307,7 +307,8 @@ console.log('Percorso a tappe');
         } else if (u.type === 'voice') {
             // Every pair one voice apart, and all with the same number of voices.
             if (!u.pairs.length || u.pairs.some(([a, b]) => !X.voice.difference(a, b))
-                || new Set(u.pairs.flat().map(q => me.CHORD_SPELL[q].length)).size !== 1) broken.push(u.id);
+                || new Set(u.pairs.flat().map(q => me.CHORD_SPELL[q].length)).size !== 1
+                || (u.size && (u.size < 2 || u.size > me.CHORD_SPELL[u.pairs[0][0]].length))) broken.push(u.id);
         } else if (!(C.PROG_STYLES[u.style] && C.PROG_STYLES[u.style][u.level])) broken.push(u.id);
     }
     check('ogni tappa usa accordi e lezioni che esistono', broken.length === 0, broken.join(', '));
@@ -434,7 +435,7 @@ console.log('Quale voce cambia?');
     const bad = { one: [], order: [], range: [], bass: [], spell: [], answer: [] };
     const hits = {};
     for (const u of units) for (const root of ROOTS12) for (const pair of u.pairs) for (let k = 0; k < 12; k++) {
-        const ch = X.voice.generate({ pairs: [pair] }, { root, rng: r });
+        const ch = X.voice.generate({ ...CUR.unitConfig(u), pairs: [pair] }, { root, rng: r });
         const [a, b] = X.voicings(ch, true);
         const id = ch.label + ' ' + ch.answer;
         made++;
@@ -443,12 +444,16 @@ console.log('Quale voce cambia?');
         if (a.length !== b.length || b.some((n, i) => n.voiceIdx !== slots[i]) || changed.length !== 1
             || Math.abs(midiOf(changed[0]) - midiOf(b[a.indexOf(changed[0])])) > 2) bad.one.push(id);
         else if ('voice:' + changed[0].voiceIdx !== ch.answer || !ch.options.includes(ch.answer)) bad.answer.push(id);
+        const want = (u.size || me.CHORD_SPELL[u.pairs[0][0]].length) + (u.bass === false ? 0 : 1);
+        if (a.length !== want) bad.one.push(id + ' (' + a.length + ' note invece di ' + want + ')');
         for (const v of [a, b]) {
             const m = v.slice().sort((x, y) => x.voiceIdx - y.voiceIdx).map(midiOf);
             if (m.some((x, i) => i && x <= m[i - 1])) bad.order.push(id);
-            if (m.slice(1).some(x => x < 48 || x > 81) || m[m.length - 1] - m[1] > 12) bad.range.push(id);
+            const up = v.filter(n => n.voiceIdx > 0).map(midiOf);
+            if (up.some(x => x < 48 || x > 81) || Math.max(...up) - Math.min(...up) > 12) bad.range.push(id);
         }
-        if (midiOf(a[0]) !== midiOf(b[0]) || a[0].voiceIdx !== 0 || a[0].degree !== 1) bad.bass.push(id);
+        if (u.bass === false ? a.some(n => n.voiceIdx === 0)
+            : (midiOf(a[0]) !== midiOf(b[0]) || a[0].voiceIdx !== 0 || a[0].degree !== 1)) bad.bass.push(id);
         // The names are the engine's own for each chord (C → Cm: E becomes Eb, not D#).
         ch.symbols.forEach((sym, i) => {
             const own = new Set(me.generateVoicing(sym, 'C3', false, null, null).map(n => n.name));
@@ -461,12 +466,12 @@ console.log('Quale voce cambia?');
     check('la risposta è proprio la voce che si muove', bad.answer.length === 0, bad.answer.slice(0, 4).join('; '));
     check('le voci restano in ordine, dal basso all\'alto', bad.order.length === 0, bad.order.slice(0, 4).join('; '));
     check('le voci alte stanno entro un\'ottava, in un registro comodo', bad.range.length === 0, bad.range.slice(0, 4).join('; '));
-    check('il basso tiene la fondamentale e non si muove', bad.bass.length === 0, bad.bass.slice(0, 4).join('; '));
+    check('il basso tiene la fondamentale e non si muove (e manca dove la tappa non lo vuole)', bad.bass.length === 0, bad.bass.slice(0, 4).join('; '));
     check('le note sono scritte come nell\'accordo a cui appartengono', bad.spell.length === 0, bad.spell.slice(0, 4).join('; '));
     // Each voice is the answer about as often as the others (within a third
     // of the fair share), so no position can be guessed.
     const uneven = units.flatMap(u => {
-        const ranks = X.voice.ranks(u.pairs);
+        const ranks = X.voice.ranks(u);
         const total = ranks.reduce((t, k) => t + (hits[u.id + ' ' + k] || 0), 0);
         return ranks.filter(k => Math.abs((hits[u.id + ' ' + k] || 0) - total / ranks.length) > total / ranks.length / 3).map(k => u.id + ' ' + k);
     });
@@ -486,8 +491,28 @@ console.log('Quale voce cambia?');
     check('il ripasso può chiedere una voce precisa',
         ['v1', 'v2', 'v3'].every(k => X.voice.generate({ pairs: [['', 'm'], ['m', 'dim']] }, { root: 'G', forced: k, rng: rng(4) }).meta.voice === k));
     check('per il percorso ogni voce è un elemento da sapere',
-        JSON.stringify(CUR.itemsOf(units[0])) === '["v1","v2","v3"]' && JSON.stringify(CUR.itemsOf(units[1])) === '["v1","v2","v3","v4"]'
-        && cm.itemKey === 'v1');
+        JSON.stringify(units.map(u => CUR.itemsOf(u).join(','))) === '["v1,v2","v1,v2,v3","v1,v2,v3","v1,v2,v3,v4"]'
+        && cm.itemKey === 'v1', JSON.stringify(units.map(u => CUR.itemsOf(u))));
+    check('il percorso aggiunge una nota per tappa: 2, 3, 3 + basso, 4 + basso',
+        JSON.stringify(units.map(u => X.voice.setKey(CUR.unitConfig(u)))) === '["2","3","3b","4b"]');
+
+    // Dyads: two notes of the chord, one of them the moving one.
+    const dy = X.voice.generate({ pairs: [['', 'm']], size: 2, bass: false }, { root: 'C', forced: 'v2', rng: () => 0 });
+    const [da, db] = X.voicings(dy, true);
+    check('bicordo: due note, nessun basso, due risposte (sopra e sotto)',
+        da.length === 2 && db.length === 2 && !da.some(n => n.voiceIdx === 0)
+        && JSON.stringify(dy.options) === '["voice:6","voice:3"]' && dy.answer === 'voice:3',
+        JSON.stringify({ a: da.map(n => n.name + n.voiceIdx), b: db.map(n => n.name + n.voiceIdx), ans: dy.answer }));
+    check('bicordo: a muoversi è la nota che distingue i due accordi (Mi → Mi bemolle)',
+        da.find(n => n.voiceIdx === 3).name === 'E' && db.find(n => n.voiceIdx === 3).name === 'Eb', da.map(n => n.name).join(' ') + ' → ' + db.map(n => n.name).join(' '));
+    // With a dyad the other tone is drawn: over many questions both others appear.
+    const partners = new Set();
+    const r3 = rng(9);
+    for (let i = 0; i < 60; i++) {
+        const q = X.voice.generate({ pairs: [['', 'm']], size: 2, bass: false }, { root: 'D', rng: r3 });
+        X.voicings(q, true).flat().forEach(n => { if (n.degree !== 3) partners.add(n.degree); });
+    }
+    check('bicordo: la nota ferma è a volte la fondamentale, a volte la quinta', partners.has(1) && partners.has(5), [...partners].join(','));
 
     // Smart Practice: it learns which voice is weak and asks for it again,
     // without ever leaving the voices the step has.
@@ -495,17 +520,19 @@ console.log('Quale voce cambia?');
     const ae = new AE();
     ae.isEnabled = true;
     const T0 = 1_000_000_000_000;
-    for (let i = 0; i < 4; i++) ae.recordResult({ mode: 'voice', voice: 'v2', voices: 3, root: 'C' }, 'voice:6', false, T0);
-    for (let i = 0; i < 4; i++) ae.recordResult({ mode: 'voice', voice: 'v1', voices: 3, root: 'C' }, 'voice:6', true, T0);
+    for (let i = 0; i < 4; i++) ae.recordResult({ mode: 'voice', voice: 'v2', voices: 3, set: '3b', root: 'C' }, 'voice:6', false, T0);
+    for (let i = 0; i < 4; i++) ae.recordResult({ mode: 'voice', voice: 'v1', voices: 3, set: '3b', root: 'C' }, 'voice:6', true, T0);
     const asked = {};
     const r2 = rng(3);
     for (let i = 0; i < 200; i++) {
-        const o = ae.selectNextChallengeOverrides({ mode: 'voice', voices: ['3:v1', '3:v2', '3:v3'] }, { now: T0 + 100_000, rng: r2 });
+        const o = ae.selectNextChallengeOverrides({ mode: 'voice', voices: ['3b:v1', '3b:v2', '3b:v3'] }, { now: T0 + 100_000, rng: r2 });
         if (o) asked[JSON.stringify(o)] = (asked[JSON.stringify(o)] || 0) + 1;
     }
     check('il ripasso richiama la voce che si sbaglia', Object.keys(asked).length > 0 && Object.keys(asked).every(k => k === '{"forceVoice":"v2"}'), JSON.stringify(asked));
-    const other = ae.selectNextChallengeOverrides({ mode: 'voice', voices: ['4:v1', '4:v2', '4:v3', '4:v4'] }, { now: T0 + 100_000, rng: () => 0.1 });
+    const other = ae.selectNextChallengeOverrides({ mode: 'voice', voices: ['4b:v1', '4b:v2', '4b:v3', '4b:v4'] }, { now: T0 + 100_000, rng: () => 0.1 });
     check('una voce debole nelle triadi non viene chiesta nelle settime', other === null || !('forceVoice' in other), JSON.stringify(other));
+    const bare = ae.selectNextChallengeOverrides({ mode: 'voice', voices: ['3:v1', '3:v2', '3:v3'] }, { now: T0 + 100_000, rng: () => 0.1 });
+    check('…né nelle triadi senza basso', bare === null || !('forceVoice' in bare), JSON.stringify(bare));
     localStorage.removeItem('cv_srs_v1');
 }
 

@@ -54,7 +54,7 @@
             // Which voice the student misses, among how many: "3:v2" is the
             // middle voice of three. The root is not recorded: it says
             // nothing about hearing a voice.
-            if (meta.mode === 'voice') return [['voice', meta.voices + ':' + meta.voice]];
+            if (meta.mode === 'voice') return [['voice', meta.set + ':' + meta.voice]];
             return [];
         }
 
@@ -93,7 +93,7 @@
         // level or style can be forced, whatever is stored:
         //   { mode: 'single', qualities: ['', 'm', ...], roots: [...], rootPinned }
         //   { mode: 'progression', progressions: ['I – V', ...], roots: [...], rootPinned }
-        //   { mode: 'voice', voices: ['3:v1', '3:v2', '3:v3'] }
+        //   { mode: 'voice', voices: ['3b:v1', '3b:v2', '3b:v3'] }  (set key : voice, see exercises/voice.js)
         // Returns { forceQuality } | { forceProgression } | { forceRoot } | { forceVoice } | null.
         selectNextChallengeOverrides(ctx, { now = Date.now(), rng = Math.random } = {}) {
             if (!this.isEnabled || !ctx) return null;

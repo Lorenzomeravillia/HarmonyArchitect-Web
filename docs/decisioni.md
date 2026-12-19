@@ -443,3 +443,33 @@ le regole tecniche da non rompere stanno in `WebVersion/AI_MEMORY.md`.
 - **Corretto insieme:** chi iniziava dal percorso, alla seconda apertura dell'app si ritrovava in modalità
   libera senza averla scelta (bastava aver dato una risposta). Ora chi ha risposte nel percorso riapre nel
   percorso.
+
+## 2026-12-19 · ClearVoicing: il percorso «Voci» parte dai bicordi (v142)
+
+- **Richiesta di Lorenzo, dopo la prova della v141:** con tutte le voci insieme il percorso «Voci» è difficile;
+  a volte rispondeva solo riconoscendo lo strumento. Ha un problema nel distinguere le voci di un accordo, come
+  la media dei musicisti che non ci hanno lavorato: servono livelli di difficoltà. Dubbio: partire dai bicordi o
+  direttamente dalle triadi.
+- **Decisione:** si parte dai bicordi, e ogni tappa aggiunge **una nota che suona**:
+  1. Bicordi: due note, si muove quella sopra o quella sotto (2 risposte);
+  2. Triadi senza basso: tre note (3 risposte);
+  3. Triadi con il basso: quattro note, il basso fermo (3 risposte; era la prima tappa della v141);
+  4. Settime con il basso: cinque note (4 risposte).
+  Ogni tappa ha i tre gradini di timbro, come prima.
+- **Motivo:** la prima tappa della v141 faceva già suonare quattro note (tre voci e il basso): il salto
+  iniziale era quello più difficile. Con due note la domanda diventa «sopra o sotto?», che si può imparare a
+  sentire da zero; poi si aggiunge una nota alla volta, sempre con domande che lo studente sa già fare.
+- **I bicordi vengono dagli stessi accordi** (Do → Do minore: Mi–Sol diventa Mib–Sol, oppure Do–Mi diventa
+  Do–Mib): la nota ferma è scelta a caso fra le altre dell'accordo. Così resta un ascolto di accordi veri, e
+  la tappa dopo aggiunge semplicemente la terza nota.
+- **Rispondere riconoscendo lo strumento** è proprio l'aiuto del primo gradino («Separati»). Per questo la
+  tappa si supera solo sull'ultimo gradino, con un timbro unico.
+- **Scartate:**
+  - partire dalle triadi senza basso: tre note e tre risposte subito, per chi non ha mai seguito una voce;
+  - bicordi fatti di intervalli qualsiasi (non presi da un accordo): più varietà, ma un esercizio diverso da
+    quello delle tappe dopo;
+  - una tappa di settime senza basso: sei tappe in tutto; si può aggiungere se il salto da 4 a 5 note risulta
+    troppo grande.
+- **La farebbe rivedere:** il salto fra la tappa 3 (quattro note) e la 4 (cinque note) troppo grande; la voce
+  centrale delle triadi molto più difficile delle altre (si potrebbe allenarla a parte); bicordi troppo facili
+  anche con un timbro solo (si potrebbe superarli più in fretta).
